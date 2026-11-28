@@ -84,6 +84,52 @@ describe("Relative strength view", () => {
     expect(card).toHaveTextContent("None of the change is load.");
   });
 
+  describe("the split bar keeps its zero in the same place", () => {
+    const pct = (el: Element | null, prop: "left" | "width"): number => parseFloat((el as HTMLElement).style[prop]);
+    const part = (card: HTMLElement, name: string) => card.querySelector(`[data-part="${name}"]`);
+
+    it("draws what raised the ratio to the right of zero, load first", () => {
+      render(<RelativeStrengthTab workouts={two} scans={[]} weighIns={weights} />);
+      const card = screen.getByRole("region", { name: "Back Squat" });
+      const load = part(card, "load");
+      const weight = part(card, "weight");
+      expect(pct(load, "left")).toBeCloseTo(50, 5);
+      expect(pct(weight, "left")).toBeCloseTo(pct(load, "left") + pct(load, "width"), 5);
+    });
+
+    it("draws a lighter load to the left of zero and a lighter body weight to the right, with nothing drawn over anything", () => {
+      // 230 lb at 200 lb is 1.15, 210 lb at 190 lb is 1.11: the ratio fell.
+      render(<RelativeStrengthTab workouts={[squat("01/05/2025", 230), squat("04/05/2025", 210)]} scans={[]} weighIns={[weighIn("2025-01-05", 200), weighIn("2025-04-05", 190)]} />);
+      const card = screen.getByRole("region", { name: "Back Squat" });
+      const key = within(card).getByRole("list", { name: "What moved the ratio" });
+      expect(key).toHaveTextContent("Lighter load took back");
+      expect(key).toHaveTextContent("Lighter body weight added");
+      expect(card).toHaveTextContent("↓");
+      const load = part(card, "load");
+      const weight = part(card, "weight");
+      // Load ends at zero (the center) and runs left; body weight starts at zero and runs right.
+      expect(pct(load, "left") + pct(load, "width")).toBeCloseTo(50, 5);
+      expect(pct(weight, "left")).toBeCloseTo(50, 5);
+      expect(within(card).getByRole("img", { name: /^The ratio fell / })).toBeInTheDocument();
+    });
+
+    it("keeps zero at the center whatever the lift did", () => {
+      const { unmount } = render(<RelativeStrengthTab workouts={two} scans={[]} weighIns={weights} />);
+      const rising = screen.getByRole("region", { name: "Back Squat" });
+      expect(part(rising, "zero")?.className).toContain("left-1/2");
+      unmount();
+      render(<RelativeStrengthTab workouts={[squat("01/05/2025", 230), squat("04/05/2025", 210)]} scans={[]} weighIns={[weighIn("2025-01-05", 200), weighIn("2025-04-05", 190)]} />);
+      expect(part(screen.getByRole("region", { name: "Back Squat" }), "zero")?.className).toContain("left-1/2");
+    });
+
+    it("names the two ends of the axis", () => {
+      render(<RelativeStrengthTab workouts={two} scans={[]} weighIns={weights} />);
+      const card = screen.getByRole("region", { name: "Back Squat" });
+      expect(card).toHaveTextContent("Ratio falls");
+      expect(card).toHaveTextContent("Ratio rises");
+    });
+  });
+
   it("calls a small body-weight change within normal variation", () => {
     render(<RelativeStrengthTab workouts={two} scans={[]} weighIns={[weighIn("2025-01-05", 190), weighIn("2025-04-05", 189)]} />);
     expect(screen.getByRole("region", { name: "Back Squat" })).toHaveTextContent("within normal variation");

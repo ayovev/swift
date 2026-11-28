@@ -182,13 +182,24 @@ function Part({ text }: { text: string }) {
 function WhatMoved({ change, bandLb }: { change: NonNullable<RelativeStrengthLift["change"]>; bandLb: number }) {
   const { from, to, parts } = change;
   const { loadX, weightX, ratioDelta, ratioPct } = parts;
-  const loadEnd = loadX;
-  const weightEnd = loadX + weightX;
-  const lo = Math.min(0, loadEnd, weightEnd, ratioDelta);
-  const hi = Math.max(0, loadEnd, weightEnd, ratioDelta);
-  const span = hi - lo || 1;
-  const pos = (v: number): number => ((v - lo) / span) * 100;
-  const seg = (a: number, b: number) => ({ left: `${pos(Math.min(a, b))}%`, width: `${(Math.abs(b - a) / span) * 100}%` });
+  // A diverging bar with its zero fixed at the center of every card: what raised the ratio stacks to the right of it, what lowered it to the
+  // left (load first, then body weight), and the net tick marks the sum. A part never draws over another, so a side that takes change back
+  // sits on the other side of zero. The scale is fitted to the card, so a bar's length means something only beside its own figures.
+  let right = 0;
+  let left = 0;
+  const stacks: { key: "load" | "weight"; from: number; to: number }[] = [];
+  for (const [key, x] of [["load", loadX], ["weight", weightX]] as const) {
+    if (Math.abs(x) < 1e-9) continue;
+    if (x > 0) {
+      stacks.push({ key, from: right, to: right + x });
+      right += x;
+    } else {
+      stacks.push({ key, from: left + x, to: left });
+      left += x;
+    }
+  }
+  const half = (Math.max(right, -left, Math.abs(ratioDelta)) || 1) * 1.08;
+  const pos = (v: number): number => 50 + (v / half) * 50;
 
   const shown = shownParts(parts);
   const loadLine = partText("load", parts);
@@ -196,7 +207,7 @@ function WhatMoved({ change, bandLb }: { change: NonNullable<RelativeStrengthLif
   const share = whatMovedShare(change);
   const up = ratioDelta > 0.005;
   const down = ratioDelta < -0.005;
-  const netRight = pos(ratioDelta) > 70;
+  const netEdge = pos(ratioDelta) > 78 ? "right" : pos(ratioDelta) < 22 ? "left" : "middle";
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -216,14 +227,31 @@ function WhatMoved({ change, bandLb }: { change: NonNullable<RelativeStrengthLif
         </span>
         <span className="text-sm whitespace-nowrap text-muted-foreground tabular">({signed(ratioPct)}%)</span>
       </p>
-      <div className="pt-6 pb-6" role="img" aria-label={`The ratio ${up ? "rose" : down ? "fell" : "did not change"} ${ratioDeltaText(shown.net).replace(/^[+−]/, "")}: ${loadLine}, ${weightLine}.`}>
+      <div className="pt-6" role="img" aria-label={`The ratio ${up ? "rose" : down ? "fell" : "did not change"} ${ratioDeltaText(shown.net).replace(/^[+−]/, "")}: ${loadLine}, ${weightLine}.`}>
         <div className="relative h-[18px] rounded-sm bg-muted">
-          <span className="absolute -top-1 -bottom-1 w-px bg-muted-foreground" style={{ left: `${pos(0)}%` }} />
-          <span className="absolute inset-y-0 rounded-l-sm bg-foreground" style={seg(0, loadEnd)} />
-          {Math.abs(weightX) > 1e-9 ? <span className="absolute inset-y-0 outline-[1.5px] -outline-offset-[1.5px] outline-muted-foreground" style={{ ...seg(loadEnd, weightEnd), backgroundImage: HATCH }} /> : null}
-          <span className="absolute -top-1.5 -bottom-1.5 -ml-[1.5px] w-[3px] rounded-sm bg-primary" style={{ left: `${pos(ratioDelta)}%` }}>
-            <span className={cn("absolute bottom-full pb-0.5 text-xs font-semibold whitespace-nowrap text-accent-link", netRight ? "right-[-1.5px]" : "left-1/2 -translate-x-1/2")}>net {ratioDeltaText(shown.net)}</span>
+          {stacks.map((st) =>
+            st.key === "load" ? (
+              <span key={st.key} data-part="load" className="absolute inset-y-0 bg-foreground" style={{ left: `${pos(st.from)}%`, width: `${((st.to - st.from) / half) * 50}%` }} />
+            ) : (
+              <span key={st.key} data-part="weight" className="absolute inset-y-0 outline-[1.5px] -outline-offset-[1.5px] outline-muted-foreground" style={{ left: `${pos(st.from)}%`, width: `${((st.to - st.from) / half) * 50}%`, backgroundImage: HATCH }} />
+            )
+          )}
+          <span data-part="zero" className="absolute -top-[5px] -bottom-[5px] left-1/2 z-10 -ml-[0.75px] w-[1.5px] bg-foreground" />
+          <span className="absolute -top-2 -bottom-2 z-20 -ml-[1.5px] w-[3px] rounded-sm bg-primary" style={{ left: `${pos(ratioDelta)}%` }}>
+            <span
+              className={cn(
+                "absolute bottom-full pb-0.5 text-xs font-semibold whitespace-nowrap text-accent-link",
+                netEdge === "right" ? "right-[-1.5px]" : netEdge === "left" ? "left-[-1.5px]" : "left-1/2 -translate-x-1/2"
+              )}
+            >
+              net {ratioDeltaText(shown.net)}
+            </span>
           </span>
+        </div>
+        <div className="mt-2 grid grid-cols-[1fr_auto_1fr] text-[11.5px] text-muted-foreground" aria-hidden>
+          <span>Ratio falls</span>
+          <span className="font-semibold text-foreground">0</span>
+          <span className="text-right">Ratio rises</span>
         </div>
       </div>
       <ul className="flex flex-wrap gap-x-[18px] gap-y-1 text-sm" aria-label="What moved the ratio">
