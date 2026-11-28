@@ -166,8 +166,8 @@ const signed = (x: number, digits = 1): string => (Math.abs(x) < 0.5 * 10 ** -di
  */
 type Tone = "pos" | "neg";
 const TONE = {
-  pos: { bg: "bg-positive", text: "text-positive", outline: "outline-positive", css: "var(--positive)" },
-  neg: { bg: "bg-negative", text: "text-negative", outline: "outline-negative", css: "var(--negative)" },
+  pos: { bg: "bg-positive", text: "text-positive", outline: "border-positive", css: "var(--positive)" },
+  neg: { bg: "bg-negative", text: "text-negative", outline: "border-negative", css: "var(--negative)" },
 } as const;
 const hatch = (css: string): string => `repeating-linear-gradient(135deg, ${css} 0 4px, transparent 4px 7px)`;
 /** The two halves of the bar's track: what lowers the ratio on the left, what raises it on the right. */
@@ -250,7 +250,7 @@ function WhatMoved({ change, bandLb }: { change: NonNullable<RelativeStrengthLif
             return st.key === "load" ? (
               <span key={st.key} data-part="load" data-tone={tone} className={cn("absolute inset-y-0 forced-colors:bg-[CanvasText]", TONE[tone].bg)} style={box} />
             ) : (
-              <span key={st.key} data-part="weight" data-tone={tone} className={cn("absolute inset-y-0 outline-[1.5px] -outline-offset-[1.5px] forced-colors:bg-[Highlight] forced-colors:outline-[CanvasText]", TONE[tone].outline)} style={{ ...box, backgroundImage: hatch(TONE[tone].css) }} />
+              <span key={st.key} data-part="weight" data-tone={tone} className={cn("absolute inset-y-0 border-[1.5px] bg-clip-padding forced-colors:bg-[Highlight] forced-colors:border-[CanvasText]", TONE[tone].outline)} style={{ ...box, backgroundImage: hatch(TONE[tone].css) }} />
             );
           })}
           <span data-part="zero" className="absolute -top-[5px] -bottom-[5px] left-1/2 z-10 -ml-[0.75px] w-[1.5px] bg-foreground forced-colors:bg-[CanvasText]" />
@@ -279,7 +279,7 @@ function WhatMoved({ change, bandLb }: { change: NonNullable<RelativeStrengthLif
           </span>
         </li>
         <li className="flex items-center gap-1.5">
-          <span className={cn("inline-block h-2.5 w-3.5 rounded-[2px] outline-[1.5px] -outline-offset-[1.5px] forced-colors:bg-[Highlight] forced-colors:outline-[CanvasText]", TONE[weightTone].outline)} style={{ backgroundImage: hatch(TONE[weightTone].css) }} aria-hidden />
+          <span className={cn("inline-block h-2.5 w-3.5 rounded-[2px] border-[1.5px] bg-clip-padding forced-colors:bg-[Highlight] forced-colors:border-[CanvasText]", TONE[weightTone].outline)} style={{ backgroundImage: hatch(TONE[weightTone].css) }} aria-hidden />
           <span>
             <Part text={weightLine} tone={weightTone} />
           </span>

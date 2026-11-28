@@ -129,7 +129,7 @@ describe("Relative strength view", () => {
       expect(part(card, "load")).toHaveAttribute("data-tone", "pos");
       expect(part(card, "load")?.className).toContain("bg-positive");
       expect(part(card, "weight")).toHaveAttribute("data-tone", "neg");
-      expect(part(card, "weight")?.className).toContain("outline-negative");
+      expect(part(card, "weight")?.className).toContain("border-negative");
       expect((part(card, "weight") as HTMLElement).style.backgroundImage).toContain("repeating-linear-gradient");
       expect((part(card, "load") as HTMLElement).style.backgroundImage).toBe("");
       unmount();
