@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { VERDICT_STYLE, headlineLabelClass } from "@/components/dashboard/progress/verdictMark";
-import { CONTRAST_TEXT, contrastRatio, isOutOfGamut, type Oklch } from "@/lib/theme/contrast";
+import { CONTRAST_TEXT, CONTRAST_UI, contrastRatio, isOutOfGamut, type Oklch } from "@/lib/theme/contrast";
 
 /**
  * A verdict that went the athlete's way is a fixed green (--positive, index.css), not the accent: with the red accent, Up in the
@@ -59,4 +59,23 @@ describe("the positive green", () => {
     expect(headlineLabelClass("Declining")).toBe("text-destructive");
     expect(headlineLabelClass("Steady")).toBe("text-foreground");
   });
+});
+
+/**
+ * Relative strength's split bar draws a part that raised the ratio in --positive and one that took change back in --negative, as a fill on
+ * the matching half of its track (--positive-subtle on the right, --negative-subtle on the left) and on the card. A fill is a graphical
+ * object, so it needs 3:1 (WCAG 1.4.11) against both, in both modes. The text tests above already imply it; this names the rule for the bar.
+ */
+describe("the split bar's fills (Relative strength)", () => {
+  for (const [name, fill, tint] of [
+    ["positive", tokens("positive"), tokens("positive-subtle")],
+    ["negative", tokens("negative"), tokens("negative-subtle")],
+  ] as const) {
+    for (const mode of ["light", "dark"] as const) {
+      it(`${name} reads as a fill on its half of the track and on the card in ${mode} mode`, () => {
+        expect(contrastRatio(fill[mode], tint[mode])).toBeGreaterThanOrEqual(CONTRAST_UI);
+        expect(contrastRatio(fill[mode], CARD[mode])).toBeGreaterThanOrEqual(CONTRAST_UI);
+      });
+    }
+  }
 });

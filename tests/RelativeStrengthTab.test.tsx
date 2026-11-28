@@ -122,6 +122,43 @@ describe("Relative strength view", () => {
       expect(part(screen.getByRole("region", { name: "Back Squat" }), "zero")?.className).toContain("left-1/2");
     });
 
+    it("colors a part by the way it pushed the ratio and keeps its pattern: raised is positive, took back is negative", () => {
+      // Load up and body weight up: load raised the ratio, the heavier body weight took change back.
+      const { unmount } = render(<RelativeStrengthTab workouts={[squat("01/05/2025", 200), squat("04/05/2025", 230)]} scans={[]} weighIns={[weighIn("2025-01-05", 180), weighIn("2025-04-05", 195)]} />);
+      let card = screen.getByRole("region", { name: "Back Squat" });
+      expect(part(card, "load")).toHaveAttribute("data-tone", "pos");
+      expect(part(card, "load")?.className).toContain("bg-positive");
+      expect(part(card, "weight")).toHaveAttribute("data-tone", "neg");
+      expect(part(card, "weight")?.className).toContain("outline-negative");
+      expect((part(card, "weight") as HTMLElement).style.backgroundImage).toContain("repeating-linear-gradient");
+      expect((part(card, "load") as HTMLElement).style.backgroundImage).toBe("");
+      unmount();
+      // Ratio fell: the lighter load took change back (negative), the lighter body weight added (positive).
+      render(<RelativeStrengthTab workouts={[squat("01/05/2025", 230), squat("04/05/2025", 210)]} scans={[]} weighIns={[weighIn("2025-01-05", 200), weighIn("2025-04-05", 190)]} />);
+      card = screen.getByRole("region", { name: "Back Squat" });
+      expect(part(card, "load")).toHaveAttribute("data-tone", "neg");
+      expect(part(card, "load")?.className).toContain("bg-negative");
+      expect(part(card, "weight")).toHaveAttribute("data-tone", "pos");
+      expect(card.innerHTML).toContain("text-negative");
+    });
+
+    it("carries system colors for forced-colors mode, which drops fills, so the bar stays two different, visible fills", () => {
+      render(<RelativeStrengthTab workouts={two} scans={[]} weighIns={weights} />);
+      const card = screen.getByRole("region", { name: "Back Squat" });
+      expect(part(card, "load")?.className).toContain("forced-colors:bg-[CanvasText]");
+      expect(part(card, "weight")?.className).toContain("forced-colors:bg-[Highlight]");
+      expect(part(card, "zero")?.className).toContain("forced-colors:bg-[CanvasText]");
+    });
+
+    it("keeps the net tick and its label neutral, so no accent can clash with a part's color", () => {
+      render(<RelativeStrengthTab workouts={two} scans={[]} weighIns={weights} />);
+      const card = screen.getByRole("region", { name: "Back Squat" });
+      const label = within(card).getByText(/^net \+/);
+      expect(label.className).toContain("text-foreground");
+      expect(label.parentElement?.className).toContain("bg-foreground");
+      expect(label.parentElement?.className).not.toMatch(/primary|accent/);
+    });
+
     it("names the two ends of the axis", () => {
       render(<RelativeStrengthTab workouts={two} scans={[]} weighIns={weights} />);
       const card = screen.getByRole("region", { name: "Back Squat" });

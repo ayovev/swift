@@ -158,16 +158,29 @@ function LiftCard({ lift, bandLb }: { lift: RelativeStrengthLift; bandLb: number
 /** "+46.9", "−8.2", and "0" for no change, so a flat side never reads as a signed zero. */
 const signed = (x: number, digits = 1): string => (Math.abs(x) < 0.5 * 10 ** -digits ? "0" : `${x > 0 ? "+" : "−"}${Math.abs(x).toFixed(digits)}`);
 
-const HATCH = "repeating-linear-gradient(135deg, var(--muted-foreground) 0 4px, transparent 4px 7px)";
+/**
+ * Color says which way a part pushed the ratio (green raised it, red took change back: the same two fixed tokens as a verdict, used for
+ * "added" and "took back", not as a judgment that a lighter body weight is good), and the fill says which side it is (solid load, hatched
+ * body weight), so neither rests on color. The tick at the net and the zero line are neutral on purpose: an accent tick turned red with the
+ * red accent and vanished on a same-colored segment.
+ */
+type Tone = "pos" | "neg";
+const TONE = {
+  pos: { bg: "bg-positive", text: "text-positive", outline: "outline-positive", css: "var(--positive)" },
+  neg: { bg: "bg-negative", text: "text-negative", outline: "outline-negative", css: "var(--negative)" },
+} as const;
+const hatch = (css: string): string => `repeating-linear-gradient(135deg, ${css} 0 4px, transparent 4px 7px)`;
+/** The two halves of the bar's track: what lowers the ratio on the left, what raises it on the right. */
+const TRACK = "linear-gradient(90deg, var(--negative-subtle) 50%, var(--positive-subtle) 50%)";
 
-/** A part's sentence with its figure in bold: "Heavier load added **0.31×**", "**No change** from load". */
-function Part({ text }: { text: string }) {
+/** A part's sentence with its figure in bold and the color of its direction: "Heavier load added **0.31×**", "**No change** from load". */
+function Part({ text, tone }: { text: string; tone: Tone | null }) {
   if (text.startsWith("No change")) return <><b>No change</b>{text.slice("No change".length)}</>;
   const i = text.lastIndexOf(" ");
   return (
     <>
       {text.slice(0, i + 1)}
-      <b className="tabular">{text.slice(i + 1)}</b>
+      <b className={cn("tabular", tone && TONE[tone].text)}>{text.slice(i + 1)}</b>
     </>
   );
 }
@@ -202,6 +215,8 @@ function WhatMoved({ change, bandLb }: { change: NonNullable<RelativeStrengthLif
   const pos = (v: number): number => 50 + (v / half) * 50;
 
   const shown = shownParts(parts);
+  const loadTone: Tone | null = Math.abs(parts.loadLog) < 1e-12 ? null : loadX > 0 ? "pos" : "neg";
+  const weightTone: Tone = weightX > 0 ? "pos" : "neg";
   const loadLine = partText("load", parts);
   const weightLine = partText("weight", parts);
   const share = whatMovedShare(change);
@@ -221,26 +236,28 @@ function WhatMoved({ change, bandLb }: { change: NonNullable<RelativeStrengthLif
           →
         </span>
         <span className="text-2xl font-semibold tabular">{ratioText(to.ratio)}</span>
-        <span className={cn("font-semibold tabular", up && "text-positive")}>
+        <span className={cn("font-semibold tabular", up && "text-positive", down && "text-negative")}>
           <span aria-hidden>{up ? "↑ " : down ? "↓ " : "– "}</span>
           {ratioDeltaText(shown.net)}
         </span>
         <span className="text-sm whitespace-nowrap text-muted-foreground tabular">({signed(ratioPct)}%)</span>
       </p>
       <div className="pt-6" role="img" aria-label={`The ratio ${up ? "rose" : down ? "fell" : "did not change"} ${ratioDeltaText(shown.net).replace(/^[+−]/, "")}: ${loadLine}, ${weightLine}.`}>
-        <div className="relative h-[18px] rounded-sm bg-muted">
-          {stacks.map((st) =>
-            st.key === "load" ? (
-              <span key={st.key} data-part="load" className="absolute inset-y-0 bg-foreground" style={{ left: `${pos(st.from)}%`, width: `${((st.to - st.from) / half) * 50}%` }} />
+        <div className="relative h-[18px] rounded-sm forced-colors:border forced-colors:border-[CanvasText]" style={{ backgroundImage: TRACK }}>
+          {stacks.map((st) => {
+            const tone: Tone = st.to > 0 ? "pos" : "neg";
+            const box = { left: `${pos(st.from)}%`, width: `${((st.to - st.from) / half) * 50}%` };
+            return st.key === "load" ? (
+              <span key={st.key} data-part="load" data-tone={tone} className={cn("absolute inset-y-0 forced-colors:bg-[CanvasText]", TONE[tone].bg)} style={box} />
             ) : (
-              <span key={st.key} data-part="weight" className="absolute inset-y-0 outline-[1.5px] -outline-offset-[1.5px] outline-muted-foreground" style={{ left: `${pos(st.from)}%`, width: `${((st.to - st.from) / half) * 50}%`, backgroundImage: HATCH }} />
-            )
-          )}
-          <span data-part="zero" className="absolute -top-[5px] -bottom-[5px] left-1/2 z-10 -ml-[0.75px] w-[1.5px] bg-foreground" />
-          <span className="absolute -top-2 -bottom-2 z-20 -ml-[1.5px] w-[3px] rounded-sm bg-primary" style={{ left: `${pos(ratioDelta)}%` }}>
+              <span key={st.key} data-part="weight" data-tone={tone} className={cn("absolute inset-y-0 outline-[1.5px] -outline-offset-[1.5px] forced-colors:bg-[Highlight] forced-colors:outline-[CanvasText]", TONE[tone].outline)} style={{ ...box, backgroundImage: hatch(TONE[tone].css) }} />
+            );
+          })}
+          <span data-part="zero" className="absolute -top-[5px] -bottom-[5px] left-1/2 z-10 -ml-[0.75px] w-[1.5px] bg-foreground forced-colors:bg-[CanvasText]" />
+          <span className="absolute -top-2 -bottom-2 z-20 -ml-[1.5px] w-[3px] rounded-sm bg-foreground ring-[1.5px] ring-card forced-colors:bg-[CanvasText] forced-colors:ring-[Canvas]" style={{ left: `${pos(ratioDelta)}%` }}>
             <span
               className={cn(
-                "absolute bottom-full pb-0.5 text-xs font-semibold whitespace-nowrap text-accent-link",
+                "absolute bottom-full pb-0.5 text-xs font-semibold whitespace-nowrap text-foreground",
                 netEdge === "right" ? "right-[-1.5px]" : netEdge === "left" ? "left-[-1.5px]" : "left-1/2 -translate-x-1/2"
               )}
             >
@@ -248,23 +265,23 @@ function WhatMoved({ change, bandLb }: { change: NonNullable<RelativeStrengthLif
             </span>
           </span>
         </div>
-        <div className="mt-2 grid grid-cols-[1fr_auto_1fr] text-[11.5px] text-muted-foreground" aria-hidden>
-          <span>Ratio falls</span>
+        <div className="mt-2 grid grid-cols-[1fr_auto_1fr] text-[11.5px]" aria-hidden>
+          <span className="text-negative">Ratio falls</span>
           <span className="font-semibold text-foreground">0</span>
-          <span className="text-right">Ratio rises</span>
+          <span className="text-right text-positive">Ratio rises</span>
         </div>
       </div>
       <ul className="flex flex-wrap gap-x-[18px] gap-y-1 text-sm" aria-label="What moved the ratio">
         <li className="flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-3.5 rounded-[2px] bg-foreground" aria-hidden />
+          <span className={cn("inline-block h-2.5 w-3.5 rounded-[2px] forced-colors:bg-[CanvasText]", loadTone ? TONE[loadTone].bg : "bg-muted-foreground")} aria-hidden />
           <span>
-            <Part text={loadLine} />
+            <Part text={loadLine} tone={loadTone} />
           </span>
         </li>
         <li className="flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-3.5 rounded-[2px] outline-[1.5px] -outline-offset-[1.5px] outline-muted-foreground" style={{ backgroundImage: HATCH }} aria-hidden />
+          <span className={cn("inline-block h-2.5 w-3.5 rounded-[2px] outline-[1.5px] -outline-offset-[1.5px] forced-colors:bg-[Highlight] forced-colors:outline-[CanvasText]", TONE[weightTone].outline)} style={{ backgroundImage: hatch(TONE[weightTone].css) }} aria-hidden />
           <span>
-            <Part text={weightLine} />
+            <Part text={weightLine} tone={weightTone} />
           </span>
         </li>
       </ul>
@@ -311,8 +328,8 @@ function PointsTable({ lift }: { lift: RelativeStrengthLift }) {
 
 const CONFIG: ChartConfig = {
   ratio: { label: "Ratio", color: "var(--primary)" },
-  load: { label: "Load", color: "var(--foreground)" },
-  weight: { label: "Body weight", color: "var(--muted-foreground)" },
+  load: { label: "Load", color: "var(--chart-1)" },
+  weight: { label: "Body weight", color: "var(--chart-6)" },
 };
 
 function RatioChart({ lift, mode }: { lift: RelativeStrengthLift; mode: Mode }) {
@@ -377,8 +394,8 @@ function RatioChart({ lift, mode }: { lift: RelativeStrengthLift; mode: Mode }) 
             <Line dataKey="ratio" type="linear" stroke="var(--primary)" strokeWidth={2} dot={dot("var(--primary)")} isAnimationActive={false} />
           ) : (
             <>
-              <Line dataKey="load" type="linear" stroke="var(--foreground)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
-              <Line dataKey="weight" type="linear" stroke="var(--muted-foreground)" strokeWidth={1.5} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
+              <Line dataKey="load" type="linear" stroke="var(--chart-1)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+              <Line dataKey="weight" type="linear" stroke="var(--chart-6)" strokeWidth={1.5} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
               <Line dataKey="ratioIdx" type="linear" stroke="var(--primary)" strokeWidth={2.5} dot={dot("var(--primary)")} isAnimationActive={false} />
             </>
           )}
@@ -392,8 +409,8 @@ function RatioChart({ lift, mode }: { lift: RelativeStrengthLift; mode: Mode }) 
 /** The key for the "Load and body weight" chart: each line has its own dash and weight, so color is not the only thing telling them apart. */
 function PartsKey() {
   const items = [
-    { label: "Load", dash: undefined, width: 1.5, stroke: "var(--foreground)" },
-    { label: "Body weight", dash: "5 4", width: 1.5, stroke: "var(--muted-foreground)" },
+    { label: "Load", dash: undefined, width: 1.5, stroke: "var(--chart-1)" },
+    { label: "Body weight", dash: "5 4", width: 1.5, stroke: "var(--chart-6)" },
     { label: "Ratio (load ÷ body weight)", dash: undefined, width: 3, stroke: "var(--primary)" },
   ];
   return (
