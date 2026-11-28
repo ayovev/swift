@@ -288,7 +288,7 @@ describe("whatMovedShare", () => {
   });
 
   it("says when the two sides pulled against each other", () => {
-    expect(whatMovedShare(change([200, 180], [230, 195]))).toBe("Load and body weight moved against each other.");
+    expect(whatMovedShare(change([200, 180], [230, 195]))).toBe("Load and body weight pulled the ratio in opposite directions.");
   });
 
   it("says nothing when nothing moved", () => {

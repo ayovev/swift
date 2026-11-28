@@ -75,7 +75,7 @@ describe("Relative strength view", () => {
     const key = within(card).getByRole("list", { name: "What moved the ratio" });
     expect(key).toHaveTextContent("Heavier load added 0.16×");
     expect(key).toHaveTextContent("Heavier body weight took back 0.09×");
-    expect(card).toHaveTextContent("Load and body weight moved against each other.");
+    expect(card).toHaveTextContent("Load and body weight pulled the ratio in opposite directions.");
     unmount();
     render(<RelativeStrengthTab workouts={[squat("01/05/2025", 225), squat("04/05/2025", 225)]} scans={[]} weighIns={[weighIn("2025-01-05", 200), weighIn("2025-04-05", 180)]} />);
     card = screen.getByRole("region", { name: "Back Squat" });

@@ -220,7 +220,7 @@ export function whatMovedShare(change: NonNullable<RelativeStrengthLift["change"
     if (parts.loadShare >= RS_SHARE_HALF) return "About half of the change is load.";
     return "A little of the change is load.";
   }
-  if (parts.loadLog * parts.weightLog < 0) return "Load and body weight moved against each other.";
+  if (parts.loadLog * parts.weightLog < 0) return "Load and body weight pulled the ratio in opposite directions.";
   return null;
 }
 
