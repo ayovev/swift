@@ -178,7 +178,7 @@ undoes any of it. The rules that hold everywhere (the full account, with the mea
 - **components**: `Dashboard.tsx` renders every view (`tabs.ts` → `ALL_TABS`): Overview,
   Workouts, Lifts (`LiftHistoryTab.tsx`, tab id `lift-history`: the lift, benchmark and PR cards,
   for the selected range), the ten GPP domains, the three modalities, Movements, Body Comp, and the Insights views
-  (Progress, Timeline), grouped for navigation into
+  (Progress, Timeline, Relative strength), grouped for navigation into
   five sections (see "Architecture: dashboard layout" below). A
   single `DomainTab` drives all ten domain tabs and a single `ModalityTab` all three modality
   tabs — they differ in data, not structure. Body Comp is its own component (`BodyCompTab.tsx`),
@@ -366,6 +366,21 @@ body fat have no band, because nothing compares them.
   fewer than 5 distinct characters; long predictable passphrases rate "Strong" (pinned in `tests/passphrase.test.ts`). Argon2id would be a new
   `encoding` via `kdf.name`. There is no passphrase recovery, by design.
 
+## Architecture: relative strength
+
+`insights/relativeStrength.ts` behind `RelativeStrengthTab.tsx` (tab id `relative-strength`, under Insights) divides each RX lift's heaviest **logged** load by body weight on the day it was lifted.
+It reads the same `buildProgressSubjects` output as Progress and the same pooled body-weight series as the body-context lines; there is no new dataset, so nothing about it syncs, backs up or
+persists. Read the file's header comment before changing it. The rules that apply everywhere:
+
+- **The lift side is a logged fact, never an estimate.** It is `ProgressSubject.entries[].logged` (heaviest load, then more reps, then more recent), and the reps are shown beside it. It never reads
+  `ProgressSession.value`, which is the estimated 1RM; a heavy 5 and a heavy single are not equivalent, so ratios compare within a lift over time, not across lifts.
+- **A missing weigh-in never disqualifies a lift.** Which set is best is decided by load alone. Body weight comes from a ladder (that day, interpolated, nearest within the window, then the nearest reading at any
+  distance), the rung travels with the point (`weightSource`), and the last rung is marked approximate in words and drawn as a hollow dot. Only with no readings at all is there no ratio.
+- **What moved the ratio is arithmetic, never a cause.** ratio = load / body weight, so `decomposeChange` splits a change exactly in log terms (`tests/relativeStrength.test.ts` checks the parts sum to the whole).
+  The words say what each side did ("load +30 lb, body weight −7 lb"), and never why. The chart's "Load and body weight" mode indexes both to 100 so the ratio can be read as one line over the other.
+- **It changes no verdict, count, gate or label**, and body composition still never feeds Progress. Its thresholds are `RS_*` in `insightConfig.ts`, and the lift and ratio are the only numbers; no tiers, standards or grades.
+- Value-free analytics only: the existing `tab_viewed`, and `chart_view_toggled` for the Chart / Table switch.
+
 ## Architecture: the Timeline
 
 An entry (`types/timeline.ts`) is something the athlete changed or something that happened: a kind (`initiation`: "changed" or "happened"), an area
@@ -453,7 +468,7 @@ home. Read the header comments of the files named here before moving anything be
   onto their own row). Overview (the front page, on its own), Training (Workouts and Lifts, then the ten GPP
   domains, three modalities and Movements — a classification of those same workouts, not separate
   data, which is what their group headers are there to say), Body (Body Comp) and Insights
-  (Progress, Timeline) and Reports (the Progress report, a printable page; see "Architecture: reports"). The views
+  (Progress, Timeline, Relative strength) and Reports (the Progress report, a printable page; see "Architecture: reports"). The views
   inside a section are a plain row of tabs under the page title, never a dropdown, so every
   sibling is visible; a one-view section shows no second row. Where a section mixes two kinds of
   view (Training's Domains and Modalities), each group's label sits *above* its tabs as a

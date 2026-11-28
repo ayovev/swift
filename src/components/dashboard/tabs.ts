@@ -8,6 +8,8 @@ export const LIFT_HISTORY_TAB = "lift-history";
 export const BODY_COMP_TAB = "body-comp";
 export const LIFTS_TAB = "lifts";
 export const TIMELINE_TAB = "timeline";
+/** Insights → Relative strength: each RX lift's heaviest logged load over body weight, and what moved the ratio. */
+export const RELATIVE_STRENGTH_TAB = "relative-strength";
 export const MOVEMENTS_TAB = "movements";
 /** Reports → Progress report (docs/reports.md). The one report in the first version. */
 export const REPORTS_TAB = "report-progress";
@@ -31,6 +33,7 @@ export interface TabDescriptor {
     | "Body composition"
     | "Progress"
     | "Timeline"
+    | "Relative strength"
     | "Reports";
 }
 
@@ -40,14 +43,14 @@ export interface TabDescriptor {
  * identity of each view (its value and short label), which analytics
  * (`tab_viewed`) and the tab content in Dashboard.tsx key off.
  *
- * All 24 tabs: Overview, the running Workouts list, Lifts (every lift and
+ * All 25 tabs: Overview, the running Workouts list, Lifts (every lift and
  * benchmark session and every PR, for the selected range; see LiftHistoryTab), ten GPP domains, three
  * modalities, Movements (any one movement, or a family of them, across the
  * log; see MovementsTab), Body Comp — built from a wholly separate InBody upload,
  * always present in the nav even before any InBody data is loaded (see
  * BodyCompTab) — Progress, the verdict on each lift and benchmark (see LiftsTab,
  * `lib/analytics/insights`), and Timeline, the athlete's own entries laid beside
- * those verdicts (see TimelineTab), the Progress report, a printable page of those verdicts (see ReportsTab), the Training mix report, a printable page of what the training was made of (see TrainingMixTab), the Body and training report, body readings beside training (see BodyTrainingTab), and the Skills report, which movements were done as prescribed (see SkillsTab).
+ * those verdicts (see TimelineTab), Relative strength, each RX lift's heaviest logged load over body weight (see RelativeStrengthTab), the Progress report, a printable page of those verdicts (see ReportsTab), the Training mix report, a printable page of what the training was made of (see TrainingMixTab), the Body and training report, body readings beside training (see BodyTrainingTab), and the Skills report, which movements were done as prescribed (see SkillsTab).
  */
 export const ALL_TABS: TabDescriptor[] = [
   { value: OVERVIEW_TAB, label: "Overview", group: "Overview" },
@@ -67,6 +70,7 @@ export const ALL_TABS: TabDescriptor[] = [
   { value: BODY_COMP_TAB, label: "Body Comp", group: "Body composition" },
   { value: LIFTS_TAB, label: "Progress", group: "Progress" },
   { value: TIMELINE_TAB, label: "Timeline", group: "Timeline" },
+  { value: RELATIVE_STRENGTH_TAB, label: "Relative strength", group: "Relative strength" },
   { value: REPORTS_TAB, label: "Progress report", group: "Reports" },
   { value: TRAINING_MIX_REPORT_TAB, label: "Training mix report", group: "Reports" },
   { value: BODY_TRAINING_REPORT_TAB, label: "Body and training report", group: "Reports" },

@@ -31,7 +31,13 @@ Nutrition, Health, Travel or Other), a start date and an end date or Ongoing.
 Entries sit on one axis above the verdicts. For something you changed, Swift
 also shows how your lifts and benchmarks compared during it against just before
 it. An entry is context: it never changes a verdict, and Swift never says it
-caused one.
+caused one. **Relative strength** divides the heaviest load you logged for each
+RX lift by your body weight on the day you lifted it. It uses the logged load,
+not an estimated 1RM, and it needs an InBody file or a weigh-in. A lift logged
+far from any reading still counts, with the nearest reading and a mark that the
+ratio is approximate. Under each lift it shows how much of the change in ratio
+was load and how much was body weight (a lower body weight raises the ratio),
+as numbers and never as a reason.
 
 **Finding your way around.** The header has four sections. **Overview** is where
 things stand now, from your whole history: days trained, your most recent PR,
@@ -40,7 +46,7 @@ holds your workout list, Lifts (every lift, benchmark and PR), the ten GPP
 domains, the three modalities and a Movements view, where you can pick one
 movement or a whole family, such as every kind of clean, and narrow it to
 dumbbell, kettlebell or barbell when your workouts say which. **Body** is body
-composition. **Insights** is Progress and Timeline. The date range and grouping
+composition. **Insights** is Progress, Timeline and Relative strength. The date range and grouping
 sit under each page's title as a sentence you can click: "Showing all time,
 grouped by month." To see the workouts behind a chart point, click or tap it, or
 focus the chart and use the arrow keys and Enter. On a domain, modality or

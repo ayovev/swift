@@ -151,3 +151,12 @@ export const PV_HEADLINE_MIN_COUNTED = 3;
 
 /** Compared sessions spanning more than this many days earn a long-gap note (24 months). */
 export const PV_LONG_GAP_DAYS = 730;
+
+// ── Relative strength (insights/relativeStrength.ts) ────────────────────
+// Logged load over body weight. Both tunable; validate against another athlete's export before trusting them.
+
+/** A change in ratio is attributed to load when load's share of it is above this: "Most of the change is load." Same cut as the body-context lines. */
+export const RS_SHARE_MOST = 0.75;
+
+/** Below this share, load is "a little" of the change; between the two, "about half". Same cut as the body-context lines. */
+export const RS_SHARE_HALF = 0.25;

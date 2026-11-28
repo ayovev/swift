@@ -9,6 +9,7 @@ import {
   REPORTS_TAB,
   SKILLS_REPORT_TAB,
   TIMELINE_TAB,
+  RELATIVE_STRENGTH_TAB,
   TRAINING_MIX_REPORT_TAB,
   WORKOUTS_TAB,
 } from "./tabs";
@@ -53,7 +54,7 @@ export const SECTIONS: { id: Section; groups: SubGroup[] }[] = [
     ],
   },
   { id: "Body", groups: [{ values: [BODY_COMP_TAB] }] },
-  { id: "Insights", groups: [{ values: [LIFTS_TAB, TIMELINE_TAB] }] },
+  { id: "Insights", groups: [{ values: [LIFTS_TAB, TIMELINE_TAB, RELATIVE_STRENGTH_TAB] }] },
   // Printable pages built from the same data (docs/reports.md); a section of its own because a report is an output, not a view with a range.
   { id: "Reports", groups: [{ values: [REPORTS_TAB, TRAINING_MIX_REPORT_TAB, BODY_TRAINING_REPORT_TAB, SKILLS_REPORT_TAB] }] },
 ];

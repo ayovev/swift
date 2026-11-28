@@ -1,0 +1,326 @@
+import { useMemo, useState } from "react";
+import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import { readingsFromInBody, weightBandLb } from "@/lib/analytics/insights/bodyReadings";
+import {
+  buildRelativeStrength,
+  indexedSeries,
+  loggedSetLabel,
+  ratioText,
+  weightSourceText,
+  whatMovedText,
+  type RatioPoint,
+  type RelativeStrengthLift,
+} from "@/lib/analytics/insights/relativeStrength";
+import { buildProgressSubjects } from "@/lib/analytics/insights/sessions";
+import { pooledReadings, pooledScanRows } from "@/lib/analytics/weighIns";
+import { cn } from "@/lib/utils";
+import type { InBodyRow } from "@/types/inbody";
+import type { SugarWodRow } from "@/types/sugarwod";
+import type { WeighIn } from "@/types/weighIn";
+import { AXIS_PROPS, NUM_AXIS_WIDTH, TIME_AXIS_PROPS, formatDate, niceAxisTicks } from "./charts/chartUtils";
+import { ChartViewToggle, DataTable, seriesSummary, useChartView } from "./charts/ChartTable";
+import { SegmentedControl } from "./SegmentedControl";
+
+interface RelativeStrengthTabProps {
+  workouts: readonly SugarWodRow[];
+  /** InBody scans, when loaded. */
+  scans: readonly InBodyRow[];
+  /** Manual weigh-ins, pooled with the scans for body weight at a date. */
+  weighIns?: readonly WeighIn[];
+}
+
+/**
+ * Insights → Relative strength: each RX lift's heaviest logged load over body weight on the day it was lifted, and what moved the ratio
+ * (load or body weight). The rules, and why the load is a logged fact and not an estimate, are in
+ * `lib/analytics/insights/relativeStrength.ts`. Nothing here changes a verdict, a count or a label, and no sentence says why a number moved.
+ */
+export function RelativeStrengthTab({ workouts, scans, weighIns = [] }: RelativeStrengthTabProps) {
+  const subjects = useMemo(() => buildProgressSubjects(workouts).subjects, [workouts]);
+  const readings = useMemo(() => pooledReadings(readingsFromInBody(scans), weighIns), [scans, weighIns]);
+  const band = useMemo(() => weightBandLb(pooledScanRows(scans, weighIns)), [scans, weighIns]);
+  const result = useMemo(() => buildRelativeStrength(subjects, readings), [subjects, readings]);
+
+  if (result.status === "no-readings") {
+    return (
+      <p className="rounded-lg border border-border p-4 text-sm text-muted-foreground">
+        Relative strength needs a body weight to divide by. Add an InBody file or a weigh-in on Body Comp.
+      </p>
+    );
+  }
+  if (result.lifts.length === 0) {
+    return <p className="rounded-lg border border-border p-4 text-sm text-muted-foreground">No RX lift has a logged load yet.</p>;
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <section aria-label="Best logged load over body weight" className="flex flex-col gap-3">
+        <RatiosTable lifts={result.lifts} />
+        <p className="max-w-3xl text-xs leading-relaxed text-muted-foreground">
+          Each ratio is the heaviest load you logged for the lift, at any rep count, over your body weight on the day. It uses the logged load, not an estimated 1RM.
+          Body weight comes from a reading that day, a line between the readings either side, or the nearest reading, and a ratio built on a reading far away is marked approximate. A lower body weight raises the ratio.
+        </p>
+      </section>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {result.lifts.map((lift) => (
+          <LiftCard key={lift.key} lift={lift} bandLb={band} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function RatiosTable({ lifts }: { lifts: readonly RelativeStrengthLift[] }) {
+  return (
+    <div role="region" aria-label="Best logged load over body weight, by lift" tabIndex={0} className="overflow-auto rounded-lg border border-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+      <table className="w-full text-sm">
+        <caption className="sr-only">Heaviest logged load, body weight that day and the ratio, for each RX lift</caption>
+        <thead className="bg-muted text-xs text-muted-foreground">
+          <tr>
+            <th scope="col" className="px-3 py-2 text-left font-medium">Lift</th>
+            <th scope="col" className="px-3 py-2 text-left font-medium">Heaviest logged set</th>
+            <th scope="col" className="px-3 py-2 text-left font-medium">Date</th>
+            <th scope="col" className="px-3 py-2 text-right font-medium">Body weight</th>
+            <th scope="col" className="px-3 py-2 text-right font-medium">Ratio</th>
+          </tr>
+        </thead>
+        <tbody>
+          {lifts.map((l) => (
+            <tr key={l.key} className="border-t border-border align-top">
+              <th scope="row" className="px-3 py-2 text-left font-medium">{l.name}</th>
+              <td className="px-3 py-2 tabular">{loggedSetLabel(l.best)}</td>
+              <td className="px-3 py-2 tabular">{formatDate(l.best.date)}</td>
+              <td className="px-3 py-2 text-right">
+                <span className="tabular">{Number(l.best.weightLb.toFixed(1))} lb</span>
+                <span className="block text-xs text-muted-foreground">{weightSourceText(l.best)}</span>
+              </td>
+              <td className="px-3 py-2 text-right font-semibold tabular">
+                {ratioText(l.best.ratio)}
+                {l.best.weightSource === "distant" ? <span className="block text-xs font-normal text-muted-foreground">approximate</span> : null}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+type Mode = "ratio" | "parts";
+
+function LiftCard({ lift, bandLb }: { lift: RelativeStrengthLift; bandLb: number }) {
+  const [mode, setMode] = useState<Mode>("ratio");
+  const [view] = useChartView();
+  const moved = lift.change ? whatMovedText(lift.change, bandLb) : null;
+  const first = lift.points[0];
+  const last = lift.points[lift.points.length - 1];
+
+  return (
+    <section aria-label={lift.name} className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 className="text-base font-semibold">{lift.name}</h2>
+        <span className="text-sm tabular text-muted-foreground">
+          {ratioText(lift.best.ratio)} best, {loggedSetLabel(lift.best)}
+        </span>
+      </div>
+
+      {lift.change && moved ? (
+        <WhatMoved change={lift.change} text={moved} />
+      ) : (
+        <p className="text-sm text-muted-foreground">One quarter with a logged set so far, so there is no change to show yet.</p>
+      )}
+
+      {lift.points.length >= 2 ? (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <SegmentedControl
+              value={mode}
+              onChange={setMode}
+              ariaLabel={`${lift.name} chart shows`}
+              options={[
+                { id: "ratio", label: "Ratio" },
+                { id: "parts", label: "Load and body weight" },
+              ]}
+            />
+            <ChartViewToggle />
+          </div>
+          {view === "table" ? <PointsTable lift={lift} /> : <RatioChart lift={lift} mode={mode} />}
+          {first && last ? <p className="text-xs text-muted-foreground">Heaviest logged set of each quarter, {formatDate(first.date)} to {formatDate(last.date)}.</p> : null}
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+/** Three bars on one axis through zero: what load did, what body weight did, what the ratio did. The numbers are text; the bar is a picture of them. */
+function WhatMoved({ change, text }: { change: NonNullable<RelativeStrengthLift["change"]>; text: ReturnType<typeof whatMovedText> }) {
+  const { parts, from, to } = change;
+  const rows = [
+    { label: "Load", pct: parts.loadPct },
+    { label: "Body weight", pct: parts.weightPct },
+    { label: "Ratio", pct: parts.ratioPct, strong: true },
+  ];
+  const max = Math.max(1, ...rows.map((r) => Math.abs(r.pct)));
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm font-medium">
+        What moved, {formatDate(from.date)} to {formatDate(to.date)}
+        {change.approximate ? <span className="font-normal text-muted-foreground"> (approximate: a body weight here is from a reading far away)</span> : null}
+      </p>
+      <ul className="flex flex-col gap-1.5" aria-label="Change in load, body weight and ratio">
+        {rows.map((r) => (
+          <li key={r.label} className="grid grid-cols-[6.5rem_minmax(0,1fr)_5rem] items-center gap-2 text-sm">
+            <span className={cn(r.strong && "font-semibold")}>{r.label}</span>
+            <span className="relative h-3 rounded-sm bg-muted" aria-hidden>
+              <span className="absolute inset-y-0 left-1/2 w-px bg-border" />
+              <span
+                className={cn("absolute inset-y-0 rounded-sm", r.strong ? "bg-primary" : "bg-foreground/60")}
+                style={r.pct >= 0 ? { left: "50%", width: `${(Math.abs(r.pct) / max) * 50}%` } : { right: "50%", width: `${(Math.abs(r.pct) / max) * 50}%` }}
+              />
+            </span>
+            <span className={cn("text-right tabular", r.strong && "font-semibold")}>
+              <span aria-hidden>{r.pct > 0.05 ? "↑ " : r.pct < -0.05 ? "↓ " : "– "}</span>
+              {r.pct >= 0 ? "+" : "−"}
+              {Math.abs(r.pct).toFixed(1)}%
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm">{text.summary}</p>
+      {text.share ? <p className="text-sm text-muted-foreground">{text.share}</p> : null}
+    </div>
+  );
+}
+
+const lbText = (x: number): string => String(Number(x.toFixed(1)));
+
+function PointsTable({ lift }: { lift: RelativeStrengthLift }) {
+  const rows = [...lift.points].reverse().map((p) => [
+    formatDate(p.date),
+    loggedSetLabel(p),
+    `${lbText(p.weightLb)} lb`,
+    weightSourceText(p),
+    ratioText(p.ratio),
+  ]);
+  return (
+    <DataTable
+      caption={`${lift.name}: heaviest logged set of each quarter, body weight and ratio, newest first`}
+      columns={[{ label: "Date" }, { label: "Logged set" }, { label: "Body weight", numeric: true }, { label: "Body weight from" }, { label: "Ratio", numeric: true }]}
+      rows={rows}
+    />
+  );
+}
+
+const CONFIG: ChartConfig = {
+  ratio: { label: "Ratio", color: "var(--primary)" },
+  load: { label: "Load", color: "var(--foreground)" },
+  weight: { label: "Body weight", color: "var(--muted-foreground)" },
+};
+
+function RatioChart({ lift, mode }: { lift: RelativeStrengthLift; mode: Mode }) {
+  const data = useMemo(() => {
+    const idx = indexedSeries(lift.points);
+    return lift.points.map((p, i) => ({ label: formatDate(p.date), point: p, ratio: p.ratio, load: idx[i]!.load, weight: idx[i]!.weight, ratioIdx: idx[i]!.ratio }));
+  }, [lift.points]);
+
+  const keys = mode === "ratio" ? (["ratio"] as const) : (["load", "weight", "ratioIdx"] as const);
+  const values = data.flatMap((d) => keys.map((k) => d[k]));
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const pad = Math.max(mode === "ratio" ? 0.05 : 2, (hi - lo) * 0.15);
+  const { domain, ticks } = niceAxisTicks(lo - pad, hi + pad);
+  const fmt = mode === "ratio" ? (v: number) => `${v.toFixed(2)}×` : (v: number) => String(Math.round(v));
+
+  const what = mode === "ratio" ? `${lift.name}, heaviest logged load over body weight by quarter` : `${lift.name}, load, body weight and ratio by quarter, each indexed to 100 at the first`;
+  const summary = seriesSummary(
+    what,
+    data.map((d) => ({ label: d.label, value: mode === "ratio" ? d.ratio : d.ratioIdx })),
+    fmt
+  );
+
+  // A point built on a reading far from its day is hollow: it is drawn, and drawn as approximate.
+  const dot = (stroke: string) => (props: { cx?: number; cy?: number; index?: number }) => {
+    const { cx, cy, index } = props;
+    if (cx === undefined || cy === undefined || index === undefined) return <g key={`d${index}`} />;
+    const hollow = data[index]?.point.weightSource === "distant";
+    return <circle key={`d${index}`} cx={cx} cy={cy} r={3.5} fill={hollow ? "var(--card)" : stroke} stroke={stroke} strokeWidth={2} />;
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <ChartContainer config={CONFIG} className="h-[220px] w-full min-w-0" role="img" aria-label={summary}>
+        <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+          <CartesianGrid vertical={false} stroke="var(--border)" />
+          <XAxis dataKey="label" interval="preserveStartEnd" padding={{ left: 24, right: 12 }} {...TIME_AXIS_PROPS} {...AXIS_PROPS} />
+          <YAxis width={NUM_AXIS_WIDTH} domain={domain} ticks={ticks} interval={0} tickFormatter={fmt} {...AXIS_PROPS} />
+          <ChartTooltip
+            content={
+              <ChartTooltipContent
+                formatter={(value, name, item) => {
+                  const p = (item?.payload as { point?: RatioPoint } | undefined)?.point;
+                  const label = name === "ratioIdx" ? "Ratio" : name === "load" ? "Load" : name === "weight" ? "Body weight" : "Ratio";
+                  return (
+                    <span className="flex flex-col">
+                      <span className="font-medium tabular">
+                        {label} {fmt(Number(value))}
+                      </span>
+                      {p && name !== "weight" && name !== "load" ? (
+                        <span className="text-xs text-muted-foreground">
+                          {loggedSetLabel(p)} at {lbText(p.weightLb)} lb, {weightSourceText(p)}
+                        </span>
+                      ) : null}
+                    </span>
+                  );
+                }}
+              />
+            }
+          />
+          {mode === "ratio" ? (
+            <Line dataKey="ratio" type="linear" stroke="var(--primary)" strokeWidth={2} dot={dot("var(--primary)")} isAnimationActive={false} />
+          ) : (
+            <>
+              <Line dataKey="load" type="linear" stroke="var(--foreground)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+              <Line dataKey="weight" type="linear" stroke="var(--muted-foreground)" strokeWidth={1.5} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
+              <Line dataKey="ratioIdx" type="linear" stroke="var(--primary)" strokeWidth={2.5} dot={dot("var(--primary)")} isAnimationActive={false} />
+            </>
+          )}
+        </LineChart>
+      </ChartContainer>
+      {mode === "parts" ? <PartsKey /> : <HollowKey data={data.some((d) => d.point.weightSource === "distant")} />}
+    </div>
+  );
+}
+
+/** The key for the "Load and body weight" chart: each line has its own dash and weight, so color is not the only thing telling them apart. */
+function PartsKey() {
+  const items = [
+    { label: "Load", dash: undefined, width: 1.5, stroke: "var(--foreground)" },
+    { label: "Body weight", dash: "5 4", width: 1.5, stroke: "var(--muted-foreground)" },
+    { label: "Ratio (load ÷ body weight)", dash: undefined, width: 3, stroke: "var(--primary)" },
+  ];
+  return (
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label="Key">
+      {items.map((i) => (
+        <li key={i.label} className="flex items-center gap-1.5">
+          <svg width="22" height="8" aria-hidden>
+            <line x1="0" y1="4" x2="22" y2="4" stroke={i.stroke} strokeWidth={i.width} {...(i.dash ? { strokeDasharray: i.dash } : {})} />
+          </svg>
+          {i.label}
+        </li>
+      ))}
+      <li>Each indexed to 100 at the first quarter. The ratio rises when the load line climbs or the body weight line falls.</li>
+    </ul>
+  );
+}
+
+function HollowKey({ data }: { data: boolean }) {
+  if (!data) return null;
+  return (
+    <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+      <svg width="12" height="12" aria-hidden>
+        <circle cx="6" cy="6" r="4" fill="var(--card)" stroke="var(--primary)" strokeWidth="2" />
+      </svg>
+      Hollow: body weight is from the nearest reading, which is far from that day. Approximate.
+    </p>
+  );
+}
