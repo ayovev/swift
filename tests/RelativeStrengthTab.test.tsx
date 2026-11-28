@@ -48,35 +48,39 @@ describe("Relative strength view", () => {
   const two = [squat("01/05/2025", 200), squat("04/05/2025", 230)];
   const weights = [weighIn("2025-01-05", 190), weighIn("2025-04-05", 183)];
 
-  it("shows what moved: the ratio from and to, a split that adds up, and the plain from-to facts, all as text", () => {
+  it("shows what moved: the ratio from and to, a split that adds up to the rise, and the plain from-to facts, all as text", () => {
     render(<RelativeStrengthTab workouts={two} scans={[]} weighIns={weights} />);
     const card = screen.getByRole("region", { name: "Back Squat" });
-    // 200 lb at 190 lb is 1.05; 230 lb at 183 lb is 1.26.
+    // 200 lb at 190 lb is 1.05; 230 lb at 183 lb is 1.26: a rise of 0.20.
     expect(card).toHaveTextContent("1.05×");
     expect(card).toHaveTextContent("1.26×");
-    expect(card).toHaveTextContent("↑ +19.4%");
+    expect(card).toHaveTextContent("↑ +0.20×");
+    expect(card).toHaveTextContent("(+19.4%)");
     const key = within(card).getByRole("list", { name: "What moved the ratio" });
     const [load, weight] = within(key).getAllByRole("listitem").map((li) => li.textContent ?? "");
-    expect(load).toMatch(/^\+15\.3 pts from heavier load$/);
-    expect(weight).toMatch(/^\+4\.1 pts from lighter body weight$/);
-    expect(15.3 + 4.1).toBeCloseTo(19.4, 1);
-    expect(within(card).getByRole("img", { name: /19\.4 points.*from heavier load.*from lighter body weight/ })).toBeInTheDocument();
+    expect(load).toBe("Heavier load added 0.16×");
+    expect(weight).toBe("Lighter body weight added 0.04×");
+    expect(0.16 + 0.04).toBeCloseTo(0.2, 2);
+    expect(within(card).getByRole("img", { name: "The ratio rose 0.20×: Heavier load added 0.16×, Lighter body weight added 0.04×." })).toBeInTheDocument();
+    expect(card).toHaveTextContent("net +0.20×");
     expect(card).toHaveTextContent("200 → 230 lb");
     expect(card).toHaveTextContent("190 → 183 lb");
     expect(within(card).getByText("Most of the change is load.")).toBeInTheDocument();
-    expect(card.textContent).not.toMatch(/because|due to|caused/i);
+    expect(card.textContent).not.toMatch(/\bpts\b|because|due to|caused/i);
   });
 
-  it("says when body weight pulled the ratio back, and when load did not change", () => {
+  it("says when body weight took change back, and when load did not change", () => {
     const { unmount } = render(<RelativeStrengthTab workouts={[squat("01/05/2025", 200), squat("04/05/2025", 230)]} scans={[]} weighIns={[weighIn("2025-01-05", 180), weighIn("2025-04-05", 195)]} />);
     let card = screen.getByRole("region", { name: "Back Squat" });
-    expect(card).toHaveTextContent("heavier body weight takes");
-    expect(card).toHaveTextContent("pts back");
+    const key = within(card).getByRole("list", { name: "What moved the ratio" });
+    expect(key).toHaveTextContent("Heavier load added 0.16×");
+    expect(key).toHaveTextContent("Heavier body weight took back 0.09×");
     expect(card).toHaveTextContent("Load and body weight moved against each other.");
     unmount();
     render(<RelativeStrengthTab workouts={[squat("01/05/2025", 225), squat("04/05/2025", 225)]} scans={[]} weighIns={[weighIn("2025-01-05", 200), weighIn("2025-04-05", 180)]} />);
     card = screen.getByRole("region", { name: "Back Squat" });
     expect(card).toHaveTextContent("No change from load");
+    expect(card).toHaveTextContent("Lighter body weight added 0.13×");
     expect(card).toHaveTextContent("None of the change is load.");
   });
 

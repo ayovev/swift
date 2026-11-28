@@ -8,6 +8,9 @@ import {
   decomposeChange,
   indexedSeries,
   loggedSetLabel,
+  partText,
+  ratioDeltaText,
+  shownParts,
   ratioText,
   weightSourceText,
   whatMovedShare,
@@ -166,47 +169,102 @@ describe("decomposeChange: the two parts are the whole change", () => {
   });
 });
 
-describe("points by side: the ratio's change shared out by log share", () => {
+describe("the ratio's rise in ×, shared out by log share", () => {
   const split = (l1: number, w1: number, l2: number, w2: number) => decomposeChange({ loadLb: l1, weightLb: w1 }, { loadLb: l2, weightLb: w2 });
 
-  it.each(cases)("%d lb at %d to %d lb at %d: the two sides add up to the net", (l1, w1, l2, w2) => {
+  it.each(cases)("%d lb at %d to %d lb at %d: the two sides add up to the visible difference", (l1, w1, l2, w2) => {
     const d = split(l1, w1, l2, w2);
-    expect(d.loadPts + d.weightPts).toBeCloseTo(d.ratioPct, 9);
+    expect(d.loadX + d.weightX).toBeCloseTo(l2 / w2 - l1 / w1, 12);
+    expect(d.ratioDelta).toBeCloseTo(l2 / w2 - l1 / w1, 12);
   });
 
   it("splits a load-led change mostly to load", () => {
     const d = split(165, 198.6, 225, 184.3);
-    expect(d.loadPts).toBeCloseTo(37.8, 1);
-    expect(d.weightPts).toBeCloseTo(9.1, 1);
+    expect(d.loadX).toBeCloseTo(0.31, 2);
+    expect(d.weightX).toBeCloseTo(0.08, 2);
+    expect(d.ratioDelta).toBeCloseTo(0.39, 2);
     expect(d.ratioPct).toBeCloseTo(46.9, 1);
   });
 
   it("gives all of it to body weight when load did not change", () => {
     const d = split(225, 200, 225, 180);
-    expect(d.loadPts).toBeCloseTo(0, 9);
-    expect(d.weightPts).toBeCloseTo(11.1, 1);
+    expect(d.loadX).toBeCloseTo(0, 9);
+    expect(d.weightX).toBeCloseTo(0.125, 9);
   });
 
   it("when the sides pull against each other, one side takes change back and the other is more than the whole", () => {
     const d = split(200, 180, 230, 195);
-    expect(d.loadPts).toBeCloseTo(14.4, 1);
-    expect(d.weightPts).toBeCloseTo(-8.2, 1);
-    expect(d.loadPts).toBeGreaterThan(d.ratioPct);
+    expect(d.loadX).toBeCloseTo(0.16, 2);
+    expect(d.weightX).toBeCloseTo(-0.09, 2);
+    expect(d.loadX).toBeGreaterThan(d.ratioDelta);
   });
 
-  it("is order-independent: swapping which side is read first gives the same points", () => {
-    const a = split(200, 180, 230, 195);
-    const b = decomposeChange({ loadLb: 200 / 180, weightLb: 1 }, { loadLb: 230 / 195, weightLb: 1 });
-    // The same ratios with the weight side removed give the same total, and the points follow the logs, not the reading order.
-    expect(b.ratioPct).toBeCloseTo(a.ratioPct, 9);
-    expect(a.loadPts / a.weightPts).toBeCloseTo(a.loadLog / a.weightLog, 9);
+  it("follows the logs, not the reading order: the split is the same share in × as in percent", () => {
+    const d = split(200, 180, 230, 195);
+    expect(d.loadX / d.ratioDelta).toBeCloseTo(d.loadLog / d.ratioLog, 9);
+    expect(d.weightX / d.ratioDelta).toBeCloseTo(d.weightLog / d.ratioLog, 9);
   });
 
   it("stays finite when the two sides cancel exactly", () => {
     const d = split(200, 200, 220, 220);
-    expect(d.ratioPct).toBeCloseTo(0, 9);
-    expect(Number.isFinite(d.loadPts)).toBe(true);
-    expect(d.loadPts + d.weightPts).toBeCloseTo(0, 9);
+    expect(d.ratioDelta).toBeCloseTo(0, 9);
+    expect(Number.isFinite(d.loadX)).toBe(true);
+    expect(d.loadX + d.weightX).toBeCloseTo(0, 9);
+  });
+});
+
+describe("shownParts: what is printed adds up", () => {
+  const split = (l1: number, w1: number, l2: number, w2: number) => decomposeChange({ loadLb: l1, weightLb: w1 }, { loadLb: l2, weightLb: w2 });
+
+  it("is not two independent roundings: 0.32 and 0.08 beside a rise of 0.39 would not add up", () => {
+    const d = split(165, 197.9, 225, 183.6);
+    expect(Math.round(d.loadX * 100) + Math.round(d.weightX * 100)).not.toBe(Math.round(d.ratioDelta * 100));
+    const shown = shownParts(d);
+    expect(Math.round(shown.load * 100) + Math.round(shown.weight * 100)).toBe(Math.round(shown.net * 100));
+    expect(shown.net).toBe(0.39);
+  });
+
+  it("adds up across a sweep of loads and body weights, in whole hundredths", () => {
+    for (let l1 = 100; l1 <= 300; l1 += 37) for (let l2 = 100; l2 <= 320; l2 += 29) for (let w1 = 150; w1 <= 230; w1 += 11) for (let w2 = 150; w2 <= 230; w2 += 13) {
+      const shown = shownParts(split(l1, w1, l2, w2));
+      expect(Math.round(shown.load * 100) + Math.round(shown.weight * 100)).toBe(Math.round(shown.net * 100));
+    }
+  });
+
+  it("never flips a part's sign to make the sum work", () => {
+    const d = split(200, 180, 230, 195);
+    const shown = shownParts(d);
+    expect(shown.load).toBeGreaterThan(0);
+    expect(shown.weight).toBeLessThan(0);
+  });
+});
+
+describe("partText: each side's part in the ratio's own unit", () => {
+  const parts = (l1: number, w1: number, l2: number, w2: number) => decomposeChange({ loadLb: l1, weightLb: w1 }, { loadLb: l2, weightLb: w2 });
+
+  it("a heavier load and a lighter body weight both add", () => {
+    const d = parts(165, 198.6, 225, 184.3);
+    expect(partText("load", d)).toBe("Heavier load added 0.31×");
+    expect(partText("weight", d)).toBe("Lighter body weight added 0.08×");
+  });
+
+  it("a heavier body weight takes back", () => {
+    const d = parts(200, 180, 230, 195);
+    expect(partText("load", d)).toBe("Heavier load added 0.16×");
+    expect(partText("weight", d)).toBe("Heavier body weight took back 0.09×");
+  });
+
+  it("a lighter load takes back, and a flat load says so", () => {
+    expect(partText("load", parts(230, 180, 200, 160))).toBe("Lighter load took back 0.18×");
+    expect(partText("load", parts(225, 200, 225, 180))).toBe("No change from load");
+    expect(partText("weight", parts(225, 200, 225, 180))).toBe("Lighter body weight added 0.13×");
+    expect(partText("weight", parts(200, 180, 220, 180))).toBe("No change from body weight");
+  });
+
+  it("writes the rise as a signed ×", () => {
+    expect(ratioDeltaText(0.39)).toBe("+0.39×");
+    expect(ratioDeltaText(-0.074)).toBe("−0.07×");
+    expect(ratioDeltaText(0)).toBe("0.00×");
   });
 });
 
