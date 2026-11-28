@@ -183,7 +183,7 @@ undoes any of it. The rules that hold everywhere (the full account, with the mea
   single `DomainTab` drives all ten domain tabs and a single `ModalityTab` all three modality
   tabs — they differ in data, not structure. Body Comp is its own component (`BodyCompTab.tsx`),
   always present in the nav even before any InBody data is loaded, and Progress and Timeline follow
-  the same always-present treatment (they need only the SugarWOD log).
+  the same always-present treatment (they need only the SugarWOD log). Relative strength is always present too, but shows what it needs (a body weight) until an InBody file or a weigh-in exists.
   `buildModalityData`'s output shape deliberately mirrors `buildDashboardData`'s so those two
   components stay near-identical; keep that symmetry.
   Each opens with a comparison strip (`charts/ComparisonStrip.tsx`): all ten domains as separate bars on one shared 0 to 100%
