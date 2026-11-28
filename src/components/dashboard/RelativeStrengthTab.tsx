@@ -159,8 +159,8 @@ function LiftCard({ lift, bandLb }: { lift: RelativeStrengthLift; bandLb: number
 const signed = (x: number, digits = 1): string => (Math.abs(x) < 0.5 * 10 ** -digits ? "0" : `${x > 0 ? "+" : "−"}${Math.abs(x).toFixed(digits)}`);
 
 /**
- * Color says which way a part pushed the ratio (green raised it, red took change back: the same two fixed tokens as a verdict, used for
- * "added" and "took back", not as a judgment that a lighter body weight is good), and the fill says which side it is (solid load, hatched
+ * Color says which way a part pushed the ratio (green raised it, red lowered it: the same two fixed tokens as a verdict, used for
+ * "raised" and "lowered", not as a judgment that a lighter body weight is good), and the fill says which side it is (solid load, hatched
  * body weight), so neither rests on color. The tick at the net and the zero line are neutral on purpose: an accent tick turned red with the
  * red accent and vanished on a same-colored segment.
  */
@@ -173,7 +173,7 @@ const hatch = (css: string): string => `repeating-linear-gradient(135deg, ${css}
 /** The two halves of the bar's track: what lowers the ratio on the left, what raises it on the right. */
 const TRACK = "linear-gradient(90deg, var(--negative-subtle) 50%, var(--positive-subtle) 50%)";
 
-/** A part's sentence with its figure in bold and the color of its direction: "Heavier load added **0.31×**", "**No change** from load". */
+/** A part's sentence with its figure in bold and the color of its direction: "Heavier load raised the ratio **0.31×**", "**No change** from load". */
 function Part({ text, tone }: { text: string; tone: Tone | null }) {
   if (text.startsWith("No change")) return <><b>No change</b>{text.slice("No change".length)}</>;
   const i = text.lastIndexOf(" ");
