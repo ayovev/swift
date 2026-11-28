@@ -8,7 +8,8 @@ import {
   loggedSetLabel,
   ratioText,
   weightSourceText,
-  whatMovedText,
+  weightWithinBand,
+  whatMovedShare,
   type RatioPoint,
   type RelativeStrengthLift,
 } from "@/lib/analytics/insights/relativeStrength";
@@ -111,7 +112,6 @@ type Mode = "ratio" | "parts";
 function LiftCard({ lift, bandLb }: { lift: RelativeStrengthLift; bandLb: number }) {
   const [mode, setMode] = useState<Mode>("ratio");
   const [view] = useChartView();
-  const moved = lift.change ? whatMovedText(lift.change, bandLb) : null;
   const first = lift.points[0];
   const last = lift.points[lift.points.length - 1];
 
@@ -124,8 +124,8 @@ function LiftCard({ lift, bandLb }: { lift: RelativeStrengthLift; bandLb: number
         </span>
       </div>
 
-      {lift.change && moved ? (
-        <WhatMoved change={lift.change} text={moved} />
+      {lift.change ? (
+        <WhatMoved change={lift.change} bandLb={bandLb} />
       ) : (
         <p className="text-sm text-muted-foreground">One quarter with a logged set so far, so there is no change to show yet.</p>
       )}
@@ -152,42 +152,106 @@ function LiftCard({ lift, bandLb }: { lift: RelativeStrengthLift; bandLb: number
   );
 }
 
-/** Three bars on one axis through zero: what load did, what body weight did, what the ratio did. The numbers are text; the bar is a picture of them. */
-function WhatMoved({ change, text }: { change: NonNullable<RelativeStrengthLift["change"]>; text: ReturnType<typeof whatMovedText> }) {
-  const { parts, from, to } = change;
-  const rows = [
-    { label: "Load", pct: parts.loadPct },
-    { label: "Body weight", pct: parts.weightPct },
-    { label: "Ratio", pct: parts.ratioPct, strong: true },
-  ];
-  const max = Math.max(1, ...rows.map((r) => Math.abs(r.pct)));
+/** "+37.8", "−8.2", and "0" for no change, so a flat side never reads as a signed zero. */
+const signed = (x: number, digits = 1): string => (Math.abs(x) < 0.5 * 10 ** -digits ? "0" : `${x > 0 ? "+" : "−"}${Math.abs(x).toFixed(digits)}`);
+
+const HATCH = "repeating-linear-gradient(135deg, var(--muted-foreground) 0 4px, transparent 4px 7px)";
+
+/**
+ * What moved the ratio, from the first quarter's best to the latest: the ratio's start and end, one bar for its change split into the part
+ * that came from load and the part that came from body weight (they add up to the net, tick included), and the two plain from-to facts.
+ * The two segments differ by fill (solid, hatched) as well as position, and every number is also text, so nothing rests on color. It says
+ * what each side did and never why (`relativeStrength.ts`).
+ */
+function WhatMoved({ change, bandLb }: { change: NonNullable<RelativeStrengthLift["change"]>; bandLb: number }) {
+  const { from, to, parts } = change;
+  const { loadPts, weightPts, ratioPct } = parts;
+  const loadEnd = loadPts;
+  const weightEnd = loadPts + weightPts;
+  const lo = Math.min(0, loadEnd, weightEnd, ratioPct);
+  const hi = Math.max(0, loadEnd, weightEnd, ratioPct);
+  const span = hi - lo || 1;
+  const pos = (v: number): number => ((v - lo) / span) * 100;
+  const seg = (a: number, b: number) => ({ left: `${pos(Math.min(a, b))}%`, width: `${(Math.abs(b - a) / span) * 100}%` });
+
+  const loadWord = loadPts >= 0 ? "heavier load" : "lighter load";
+  const weightWord = weightPts >= 0 ? "lighter body weight" : "heavier body weight";
+  const flatLoad = Math.abs(parts.loadLog) < 1e-12;
+  // One side took change back from the other: say which, since the bar steps back there.
+  const takesBack = loadPts > 0 && weightPts < 0 ? { word: weightWord, pts: -weightPts } : weightPts > 0 && loadPts < 0 ? { word: loadWord, pts: -loadPts } : null;
+  const share = whatMovedShare(change);
+  const up = ratioPct > 0.05;
+  const down = ratioPct < -0.05;
+  const netRight = pos(ratioPct) > 70;
+
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2.5">
       <p className="text-sm font-medium">
         What moved, {formatDate(from.date)} to {formatDate(to.date)}
         {change.approximate ? <span className="font-normal text-muted-foreground"> (approximate: a body weight here is from a reading far away)</span> : null}
       </p>
-      <ul className="flex flex-col gap-1.5" aria-label="Change in load, body weight and ratio">
-        {rows.map((r) => (
-          <li key={r.label} className="grid grid-cols-[6.5rem_minmax(0,1fr)_5rem] items-center gap-2 text-sm">
-            <span className={cn(r.strong && "font-semibold")}>{r.label}</span>
-            <span className="relative h-3 rounded-sm bg-muted" aria-hidden>
-              <span className="absolute inset-y-0 left-1/2 w-px bg-border" />
-              <span
-                className={cn("absolute inset-y-0 rounded-sm", r.strong ? "bg-primary" : "bg-foreground/60")}
-                style={r.pct >= 0 ? { left: "50%", width: `${(Math.abs(r.pct) / max) * 50}%` } : { right: "50%", width: `${(Math.abs(r.pct) / max) * 50}%` }}
-              />
+      <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+        <span className="text-2xl font-semibold tabular">{ratioText(from.ratio)}</span>
+        <span className="text-xl text-muted-foreground" aria-label="to">
+          →
+        </span>
+        <span className="text-2xl font-semibold tabular">{ratioText(to.ratio)}</span>
+        <span className={cn("font-semibold tabular", up && "text-positive")}>
+          <span aria-hidden>{up ? "↑ " : down ? "↓ " : "– "}</span>
+          {signed(ratioPct)}%
+        </span>
+      </p>
+      <div className="pt-6 pb-6" role="img" aria-label={`The ratio's change of ${signed(ratioPct)} points: ${signed(loadPts)} from ${loadWord}, ${signed(weightPts)} from ${weightWord}.`}>
+        <div className="relative h-[18px] rounded-sm bg-muted">
+          <span className="absolute -top-1 -bottom-1 w-px bg-muted-foreground" style={{ left: `${pos(0)}%` }} />
+          <span className="absolute inset-y-0 rounded-l-sm bg-foreground" style={seg(0, loadEnd)} />
+          {weightPts !== 0 ? <span className="absolute inset-y-0 outline-[1.5px] -outline-offset-[1.5px] outline-muted-foreground" style={{ ...seg(loadEnd, weightEnd), backgroundImage: HATCH }} /> : null}
+          <span className="absolute -top-1.5 -bottom-1.5 -ml-[1.5px] w-[3px] rounded-sm bg-primary" style={{ left: `${pos(ratioPct)}%` }}>
+            <span className={cn("absolute bottom-full pb-0.5 text-xs font-semibold whitespace-nowrap text-accent-link", netRight ? "right-[-1.5px]" : "left-1/2 -translate-x-1/2")}>net {signed(ratioPct)} pts</span>
+          </span>
+          {takesBack ? (
+            <span className="absolute top-full right-0 mt-1.5 max-w-full text-right text-xs text-muted-foreground">
+              ← {takesBack.word} takes {takesBack.pts.toFixed(1)} pts back
             </span>
-            <span className={cn("text-right tabular", r.strong && "font-semibold")}>
-              <span aria-hidden>{r.pct > 0.05 ? "↑ " : r.pct < -0.05 ? "↓ " : "– "}</span>
-              {r.pct >= 0 ? "+" : "−"}
-              {Math.abs(r.pct).toFixed(1)}%
-            </span>
-          </li>
-        ))}
+          ) : null}
+        </div>
+      </div>
+      <ul className="flex flex-wrap gap-x-[18px] gap-y-1 text-sm" aria-label="What moved the ratio">
+        <li className="flex items-center gap-1.5">
+          <span className="inline-block h-2.5 w-3.5 rounded-[2px] bg-foreground" aria-hidden />
+          {flatLoad ? (
+            <>
+              <b>No change</b> from load
+            </>
+          ) : (
+            <>
+              <b className="tabular">{signed(loadPts)} pts</b> from {loadWord}
+            </>
+          )}
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span className="inline-block h-2.5 w-3.5 rounded-[2px] outline-[1.5px] -outline-offset-[1.5px] outline-muted-foreground" style={{ backgroundImage: HATCH }} aria-hidden />
+          <b className="tabular">{signed(weightPts)} pts</b> from {weightWord}
+        </li>
       </ul>
-      <p className="text-sm">{text.summary}</p>
-      {text.share ? <p className="text-sm text-muted-foreground">{text.share}</p> : null}
+      <dl className="grid gap-1 border-t border-border pt-2 text-sm">
+        <div className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-baseline gap-2">
+          <dt className="text-muted-foreground">Load</dt>
+          <dd className="tabular">
+            {lbText(from.loadLb)} → {lbText(to.loadLb)} lb
+          </dd>
+          <dd className="tabular text-muted-foreground">{signed(to.loadLb - from.loadLb, 0)} lb</dd>
+        </div>
+        <div className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-baseline gap-2">
+          <dt className="text-muted-foreground">Body weight</dt>
+          <dd className="tabular">
+            {lbText(from.weightLb)} → {lbText(to.weightLb)} lb
+            {weightWithinBand(from, to, bandLb) ? <span className="block text-xs text-muted-foreground">within normal variation</span> : null}
+          </dd>
+          <dd className="tabular text-muted-foreground">{signed(to.weightLb - from.weightLb)} lb</dd>
+        </div>
+      </dl>
+      {share ? <p className="text-sm text-muted-foreground">{share}</p> : null}
     </div>
   );
 }

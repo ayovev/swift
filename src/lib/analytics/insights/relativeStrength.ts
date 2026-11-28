@@ -15,8 +15,10 @@
  * With no readings at all there is no ratio (`status: "no-readings"`). Never extrapolated by trend.
  *
  * **What moved the ratio.** ratio = load / body weight, so between two points ln(ratio2 / ratio1) = ln(load2 / load1) - ln(weight2 / weight1)
- * exactly (`decomposeChange`). That is arithmetic, not a cause: the words say what each side did, and never why. Like the body-context lines,
- * nothing here changes a verdict, a count or a label.
+ * exactly (`decomposeChange`). The ratio's percent change is then shared out by log share (`loadPts` + `weightPts` = `ratioPct`, to the
+ * rounding), which is order-independent: neither side is treated as having moved first. When the two sides pull against each other one
+ * share is negative and the other is more than the whole. That is arithmetic, not a cause: the words say what each side did, and never why.
+ * Like the body-context lines, nothing here changes a verdict, a count or a label.
  */
 import { RS_SHARE_HALF, RS_SHARE_MOST, PV_BODY_INTERPOLATION_GAP_DAYS } from "../insightConfig";
 import { valueAt, type BodyReading } from "./bodyContext";
@@ -74,6 +76,9 @@ export interface Decomposition {
   loadLog: number;
   weightLog: number;
   ratioLog: number;
+  /** The ratio's percent change shared out by log share, so loadPts + weightPts === ratioPct. Negative when that side took change back. */
+  loadPts: number;
+  weightPts: number;
   /** Load's share of the ratio's change, 0 to 1, only when both sides pushed the same way (otherwise a share is not meaningful). */
   loadShare: number | null;
 }
@@ -84,13 +89,18 @@ export function decomposeChange(from: Pick<RatioPoint, "loadLb" | "weightLb">, t
   const weightLog = -Math.log(to.weightLb / from.weightLb);
   const ratioLog = loadLog + weightLog;
   const sameWay = loadLog * weightLog >= 0 && ratioLog !== 0;
+  const ratioPct = (Math.exp(ratioLog) - 1) * 100;
+  // The ratio did not move at all while the two sides did (they cancel exactly): there is no ratio change to share, so each side's own log change stands in, as points.
+  const loadPts = Math.abs(ratioLog) < 1e-12 ? loadLog * 100 : (ratioPct * loadLog) / ratioLog;
   return {
     loadPct: (to.loadLb / from.loadLb - 1) * 100,
     weightPct: (to.weightLb / from.weightLb - 1) * 100,
-    ratioPct: (Math.exp(ratioLog) - 1) * 100,
+    ratioPct,
     loadLog,
     weightLog,
     ratioLog,
+    loadPts,
+    weightPts: ratioPct - loadPts,
     loadShare: sameWay ? loadLog / ratioLog : null,
   };
 }
@@ -172,10 +182,7 @@ export function buildRelativeStrength(subjects: readonly ProgressSubject[], read
 
 // ── Words ────────────────────────────────────────────────────────────────
 
-const MINUS = "−";
 const lbText = (x: number): string => String(Number(x.toFixed(1)));
-const signedPct = (x: number): string => `${x >= 0 ? "+" : MINUS}${Math.abs(roundHalfAway(x, 1)).toFixed(1)}%`;
-const signedLb = (x: number): string => `${x >= 0 ? "+" : MINUS}${lbText(Math.abs(x))} lb`;
 
 /** "1.62×", two places. */
 export const ratioText = (r: number): string => `${roundHalfAway(r, 2).toFixed(2)}×`;
@@ -200,29 +207,17 @@ export function weightSourceText(p: Pick<RatioPoint, "weightSource" | "weightGap
 /** Whether the body-weight side moved no more than the weight noise band: "within normal variation". */
 export const weightWithinBand = (from: Pick<RatioPoint, "weightLb">, to: Pick<RatioPoint, "weightLb">, bandLb: number): boolean => Math.abs(to.weightLb - from.weightLb) <= bandLb;
 
-export interface WhatMovedText {
-  /** "Ratio up 0.27×: load +30 lb, body weight −7 lb." */
-  summary: string;
-  /** Which side did the work, or null when they pulled apart or nothing moved. */
-  share: string | null;
-}
-
-/** The two sentences for a change. They say what each side did and never why. */
-export function whatMovedText(change: NonNullable<RelativeStrengthLift["change"]>, bandLb: number): WhatMovedText {
-  const { from, to, parts } = change;
-  const dRatio = roundHalfAway(to.ratio - from.ratio, 2);
-  const dir = dRatio > 0 ? "up" : dRatio < 0 ? "down" : "unchanged";
-  const weight = weightWithinBand(from, to, bandLb) ? "body weight within normal variation" : `body weight ${signedLb(to.weightLb - from.weightLb)}`;
-  const summary = dir === "unchanged" ? `Ratio unchanged: load ${signedLb(to.loadLb - from.loadLb)}, ${weight}.` : `Ratio ${dir} ${Math.abs(dRatio).toFixed(2)}×: load ${signedLb(to.loadLb - from.loadLb)}, ${weight}.`;
-  let share: string | null = null;
+/** The sentence naming which side did the work, or null when nothing moved. It says what each side did and never why. */
+export function whatMovedShare(change: NonNullable<RelativeStrengthLift["change"]>): string | null {
+  const { parts } = change;
   if (parts.loadShare !== null) {
-    if (parts.loadShare > RS_SHARE_MOST) share = "Most of the change is load.";
-    else if (parts.loadShare >= RS_SHARE_HALF) share = "About half of the change is load.";
-    else share = "A little of the change is load.";
-  } else if (parts.loadLog * parts.weightLog < 0) {
-    share = `Load and body weight moved against each other (${signedPct(parts.loadPct)} load, ${signedPct(parts.weightPct)} body weight).`;
+    if (Math.abs(parts.loadLog) < 1e-12) return "None of the change is load.";
+    if (parts.loadShare > RS_SHARE_MOST) return "Most of the change is load.";
+    if (parts.loadShare >= RS_SHARE_HALF) return "About half of the change is load.";
+    return "A little of the change is load.";
   }
-  return { summary, share };
+  if (parts.loadLog * parts.weightLog < 0) return "Load and body weight moved against each other.";
+  return null;
 }
 
 /** Each of a lift's points indexed to 100 at its first, for the "Load and body weight" chart. */

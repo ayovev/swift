@@ -35,9 +35,10 @@ caused one. **Relative strength** divides the heaviest load you logged for each
 RX lift by your body weight on the day you lifted it. It uses the logged load,
 not an estimated 1RM, and it needs an InBody file or a weigh-in. A lift logged
 far from any reading still counts, with the nearest reading and a mark that the
-ratio is approximate. Under each lift it shows how much of the change in ratio
-was load and how much was body weight (a lower body weight raises the ratio),
-as numbers and never as a reason.
+ratio is approximate. Under each lift it shows the ratio from your first quarter to the latest and one
+bar splitting that change into points from load and points from body weight (a
+lower body weight raises the ratio; the two add up to the net), beside the plain
+load and body weight, as numbers and never as a reason.
 
 **Finding your way around.** The header has four sections. **Overview** is where
 things stand now, from your whole history: days trained, your most recent PR,

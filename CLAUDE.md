@@ -376,8 +376,10 @@ persists. Read the file's header comment before changing it. The rules that appl
   `ProgressSession.value`, which is the estimated 1RM; a heavy 5 and a heavy single are not equivalent, so ratios compare within a lift over time, not across lifts.
 - **A missing weigh-in never disqualifies a lift.** Which set is best is decided by load alone. Body weight comes from a ladder (that day, interpolated, nearest within the window, then the nearest reading at any
   distance), the rung travels with the point (`weightSource`), and the last rung is marked approximate in words and drawn as a hollow dot. Only with no readings at all is there no ratio.
-- **What moved the ratio is arithmetic, never a cause.** ratio = load / body weight, so `decomposeChange` splits a change exactly in log terms (`tests/relativeStrength.test.ts` checks the parts sum to the whole).
-  The words say what each side did ("load +30 lb, body weight −7 lb"), and never why. The chart's "Load and body weight" mode indexes both to 100 so the ratio can be read as one line over the other.
+- **What moved the ratio is arithmetic, never a cause.** ratio = load / body weight, so `decomposeChange` splits a change exactly in log terms, and shares the ratio's percent change out by log share as `loadPts` +
+  `weightPts` = the net (`tests/relativeStrength.test.ts` checks both). The card shows the ratio from and to, one bar split into those two parts with a tick at the net (solid for load, hatched for body weight, so
+  it never rests on color; a side that takes change back steps the bar back and says so), and the plain from-to load and body weight. The words say what each side did and never why. The chart's
+  "Load and body weight" mode indexes both to 100 so the ratio can be read as one line over the other.
 - **It changes no verdict, count, gate or label**, and body composition still never feeds Progress. Its thresholds are `RS_*` in `insightConfig.ts`, and the lift and ratio are the only numbers; no tiers, standards or grades.
 - Value-free analytics only: the existing `tab_viewed`, and `chart_view_toggled` for the Chart / Table switch.
 

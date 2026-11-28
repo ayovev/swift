@@ -48,17 +48,41 @@ describe("Relative strength view", () => {
   const two = [squat("01/05/2025", 200), squat("04/05/2025", 230)];
   const weights = [weighIn("2025-01-05", 190), weighIn("2025-04-05", 183)];
 
-  it("shows what moved, with every direction and number as text", () => {
+  it("shows what moved: the ratio from and to, a split that adds up, and the plain from-to facts, all as text", () => {
     render(<RelativeStrengthTab workouts={two} scans={[]} weighIns={weights} />);
     const card = screen.getByRole("region", { name: "Back Squat" });
-    const list = within(card).getByRole("list", { name: "Change in load, body weight and ratio" });
-    const items = within(list).getAllByRole("listitem").map((li) => li.textContent);
-    expect(items[0]).toMatch(/^Load.*↑ \+15\.0%$/);
-    expect(items[1]).toMatch(/^Body weight.*↓ −3\.7%$/);
-    expect(items[2]).toMatch(/^Ratio.*↑ \+19\.4%$/);
-    expect(within(card).getByText("Ratio up 0.20×: load +30 lb, body weight −7 lb.")).toBeInTheDocument();
+    // 200 lb at 190 lb is 1.05; 230 lb at 183 lb is 1.26.
+    expect(card).toHaveTextContent("1.05×");
+    expect(card).toHaveTextContent("1.26×");
+    expect(card).toHaveTextContent("↑ +19.4%");
+    const key = within(card).getByRole("list", { name: "What moved the ratio" });
+    const [load, weight] = within(key).getAllByRole("listitem").map((li) => li.textContent ?? "");
+    expect(load).toMatch(/^\+15\.3 pts from heavier load$/);
+    expect(weight).toMatch(/^\+4\.1 pts from lighter body weight$/);
+    expect(15.3 + 4.1).toBeCloseTo(19.4, 1);
+    expect(within(card).getByRole("img", { name: /19\.4 points.*from heavier load.*from lighter body weight/ })).toBeInTheDocument();
+    expect(card).toHaveTextContent("200 → 230 lb");
+    expect(card).toHaveTextContent("190 → 183 lb");
     expect(within(card).getByText("Most of the change is load.")).toBeInTheDocument();
     expect(card.textContent).not.toMatch(/because|due to|caused/i);
+  });
+
+  it("says when body weight pulled the ratio back, and when load did not change", () => {
+    const { unmount } = render(<RelativeStrengthTab workouts={[squat("01/05/2025", 200), squat("04/05/2025", 230)]} scans={[]} weighIns={[weighIn("2025-01-05", 180), weighIn("2025-04-05", 195)]} />);
+    let card = screen.getByRole("region", { name: "Back Squat" });
+    expect(card).toHaveTextContent("heavier body weight takes");
+    expect(card).toHaveTextContent("pts back");
+    expect(card).toHaveTextContent("Load and body weight moved against each other.");
+    unmount();
+    render(<RelativeStrengthTab workouts={[squat("01/05/2025", 225), squat("04/05/2025", 225)]} scans={[]} weighIns={[weighIn("2025-01-05", 200), weighIn("2025-04-05", 180)]} />);
+    card = screen.getByRole("region", { name: "Back Squat" });
+    expect(card).toHaveTextContent("No change from load");
+    expect(card).toHaveTextContent("None of the change is load.");
+  });
+
+  it("calls a small body-weight change within normal variation", () => {
+    render(<RelativeStrengthTab workouts={two} scans={[]} weighIns={[weighIn("2025-01-05", 190), weighIn("2025-04-05", 189)]} />);
+    expect(screen.getByRole("region", { name: "Back Squat" })).toHaveTextContent("within normal variation");
   });
 
   it("switches the chart between Ratio and Load and body weight", () => {
@@ -67,7 +91,7 @@ describe("Relative strength view", () => {
     expect(within(card).queryByRole("list", { name: "Key" })).not.toBeInTheDocument();
     fireEvent.click(within(card).getByRole("button", { name: "Load and body weight" }));
     expect(within(card).getByRole("list", { name: "Key" })).toHaveTextContent("Ratio (load ÷ body weight)");
-    expect(within(card).getByRole("img")).toHaveAccessibleName(/indexed to 100/);
+    expect(within(card).getByRole("img", { name: /indexed to 100/ })).toBeInTheDocument();
     fireEvent.click(within(card).getByRole("button", { name: "Ratio" }));
     expect(within(card).queryByRole("list", { name: "Key" })).not.toBeInTheDocument();
   });

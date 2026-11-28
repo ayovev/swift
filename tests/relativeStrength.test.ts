@@ -10,7 +10,7 @@ import {
   loggedSetLabel,
   ratioText,
   weightSourceText,
-  whatMovedText,
+  whatMovedShare,
   type RelativeStrengthLift,
 } from "@/lib/analytics/insights/relativeStrength";
 import { buildProgressSubjects } from "@/lib/analytics/insights/sessions";
@@ -135,16 +135,16 @@ describe("buildRelativeStrength", () => {
   });
 });
 
-describe("decomposeChange: the two parts are the whole change", () => {
-  const cases: [number, number, number, number][] = [
-    [200, 190, 230, 180], // load up, weight down
-    [200, 180, 230, 195], // load up, weight up
-    [200, 180, 190, 175], // load up a little, weight down
-    [200, 180, 190, 190], // load up, weight flat
-    [200, 180, 180, 170], // load down, weight down
-    [225, 200, 225, 200], // nothing
-  ];
+const cases: [number, number, number, number][] = [
+  [200, 190, 230, 180], // load up, weight down
+  [200, 180, 230, 195], // load up, weight up
+  [200, 180, 190, 175], // load up a little, weight down
+  [200, 180, 190, 190], // load up, weight flat
+  [200, 180, 180, 170], // load down, weight down
+  [225, 200, 225, 200], // nothing
+];
 
+describe("decomposeChange: the two parts are the whole change", () => {
   it.each(cases)("%d lb at %d to %d lb at %d", (l1, w1, l2, w2) => {
     const d = decomposeChange({ loadLb: l1, weightLb: w1 }, { loadLb: l2, weightLb: w2 });
     expect(d.loadLog + d.weightLog).toBeCloseTo(d.ratioLog, 12);
@@ -166,7 +166,51 @@ describe("decomposeChange: the two parts are the whole change", () => {
   });
 });
 
-describe("whatMovedText", () => {
+describe("points by side: the ratio's change shared out by log share", () => {
+  const split = (l1: number, w1: number, l2: number, w2: number) => decomposeChange({ loadLb: l1, weightLb: w1 }, { loadLb: l2, weightLb: w2 });
+
+  it.each(cases)("%d lb at %d to %d lb at %d: the two sides add up to the net", (l1, w1, l2, w2) => {
+    const d = split(l1, w1, l2, w2);
+    expect(d.loadPts + d.weightPts).toBeCloseTo(d.ratioPct, 9);
+  });
+
+  it("splits a load-led change mostly to load", () => {
+    const d = split(165, 198.6, 225, 184.3);
+    expect(d.loadPts).toBeCloseTo(37.8, 1);
+    expect(d.weightPts).toBeCloseTo(9.1, 1);
+    expect(d.ratioPct).toBeCloseTo(46.9, 1);
+  });
+
+  it("gives all of it to body weight when load did not change", () => {
+    const d = split(225, 200, 225, 180);
+    expect(d.loadPts).toBeCloseTo(0, 9);
+    expect(d.weightPts).toBeCloseTo(11.1, 1);
+  });
+
+  it("when the sides pull against each other, one side takes change back and the other is more than the whole", () => {
+    const d = split(200, 180, 230, 195);
+    expect(d.loadPts).toBeCloseTo(14.4, 1);
+    expect(d.weightPts).toBeCloseTo(-8.2, 1);
+    expect(d.loadPts).toBeGreaterThan(d.ratioPct);
+  });
+
+  it("is order-independent: swapping which side is read first gives the same points", () => {
+    const a = split(200, 180, 230, 195);
+    const b = decomposeChange({ loadLb: 200 / 180, weightLb: 1 }, { loadLb: 230 / 195, weightLb: 1 });
+    // The same ratios with the weight side removed give the same total, and the points follow the logs, not the reading order.
+    expect(b.ratioPct).toBeCloseTo(a.ratioPct, 9);
+    expect(a.loadPts / a.weightPts).toBeCloseTo(a.loadLog / a.weightLog, 9);
+  });
+
+  it("stays finite when the two sides cancel exactly", () => {
+    const d = split(200, 200, 220, 220);
+    expect(d.ratioPct).toBeCloseTo(0, 9);
+    expect(Number.isFinite(d.loadPts)).toBe(true);
+    expect(d.loadPts + d.weightPts).toBeCloseTo(0, 9);
+  });
+});
+
+describe("whatMovedShare", () => {
   const change = (from: [number, number], to: [number, number]): NonNullable<RelativeStrengthLift["change"]> => {
     const p = (l: number, w: number) => ({ date: "2025-01-01", loadLb: l, reps: 5, weightLb: w, weightSource: "exact" as const, weightGapDays: 0, ratio: l / w });
     const a = p(...from);
@@ -174,24 +218,23 @@ describe("whatMovedText", () => {
     return { from: a, to: b, parts: decomposeChange(a, b), approximate: false };
   };
 
-  it("says what each side did, and never why", () => {
-    const t = whatMovedText(change([200, 190], [230, 183]), 3);
-    expect(t.summary).toBe("Ratio up 0.20×: load +30 lb, body weight −7 lb.");
-    expect(t.summary + (t.share ?? "")).not.toMatch(/because|due to|caused/i);
+  it("describes load's part as most, about half or a little, and never gives a cause", () => {
+    expect(whatMovedShare(change([200, 190], [240, 189]))).toBe("Most of the change is load.");
+    expect(whatMovedShare(change([200, 200], [210, 190]))).toBe("About half of the change is load.");
+    expect(whatMovedShare(change([200, 200], [202, 170]))).toBe("A little of the change is load.");
+    for (const c of [change([200, 190], [240, 189]), change([200, 180], [230, 195])]) expect(whatMovedShare(c) ?? "").not.toMatch(/because|due to|caused/i);
   });
 
-  it("says when body weight stayed inside the noise band", () => {
-    expect(whatMovedText(change([200, 190], [230, 189]), 3).summary).toContain("body weight within normal variation");
+  it("says when none of the change is load", () => {
+    expect(whatMovedShare(change([225, 200], [225, 180]))).toBe("None of the change is load.");
   });
 
   it("says when the two sides pulled against each other", () => {
-    expect(whatMovedText(change([200, 180], [230, 195]), 3).share).toMatch(/moved against each other/);
+    expect(whatMovedShare(change([200, 180], [230, 195]))).toBe("Load and body weight moved against each other.");
   });
 
-  it("describes load's part as most, about half or a little", () => {
-    expect(whatMovedText(change([200, 190], [240, 189]), 0).share).toBe("Most of the change is load.");
-    expect(whatMovedText(change([200, 200], [210, 190]), 0).share).toBe("About half of the change is load.");
-    expect(whatMovedText(change([200, 200], [202, 170]), 0).share).toBe("A little of the change is load.");
+  it("says nothing when nothing moved", () => {
+    expect(whatMovedShare(change([225, 200], [225, 200]))).toBeNull();
   });
 });
 
