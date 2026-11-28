@@ -178,12 +178,12 @@ undoes any of it. The rules that hold everywhere (the full account, with the mea
 - **components**: `Dashboard.tsx` renders every view (`tabs.ts` → `ALL_TABS`): Overview,
   Workouts, Lifts (`LiftHistoryTab.tsx`, tab id `lift-history`: the lift, benchmark and PR cards,
   for the selected range), the ten GPP domains, the three modalities, Movements, Body Comp, and the Insights views
-  (Progress, Timeline), grouped for navigation into
+  (Progress, Timeline, Relative strength), grouped for navigation into
   five sections (see "Architecture: dashboard layout" below). A
   single `DomainTab` drives all ten domain tabs and a single `ModalityTab` all three modality
   tabs — they differ in data, not structure. Body Comp is its own component (`BodyCompTab.tsx`),
   always present in the nav even before any InBody data is loaded, and Progress and Timeline follow
-  the same always-present treatment (they need only the SugarWOD log).
+  the same always-present treatment (they need only the SugarWOD log). Relative strength is always present too, but shows what it needs (a body weight) until an InBody file or a weigh-in exists.
   `buildModalityData`'s output shape deliberately mirrors `buildDashboardData`'s so those two
   components stay near-identical; keep that symmetry.
   Each opens with a comparison strip (`charts/ComparisonStrip.tsx`): all ten domains as separate bars on one shared 0 to 100%
@@ -366,6 +366,25 @@ body fat have no band, because nothing compares them.
   fewer than 5 distinct characters; long predictable passphrases rate "Strong" (pinned in `tests/passphrase.test.ts`). Argon2id would be a new
   `encoding` via `kdf.name`. There is no passphrase recovery, by design.
 
+## Architecture: relative strength
+
+`insights/relativeStrength.ts` behind `RelativeStrengthTab.tsx` (tab id `relative-strength`, under Insights) divides each RX lift's heaviest **logged** load by body weight on the day it was lifted.
+It reads the same `buildProgressSubjects` output as Progress and the same pooled body-weight series as the body-context lines; there is no new dataset, so nothing about it syncs, backs up or
+persists. Read the file's header comment before changing it. The rules that apply everywhere:
+
+- **The lift side is a logged fact, never an estimate.** It is `ProgressSubject.entries[].logged` (heaviest load, then more reps, then more recent), and the reps are shown beside it. It never reads
+  `ProgressSession.value`, which is the estimated 1RM; a heavy 5 and a heavy single are not equivalent, so ratios compare within a lift over time, not across lifts.
+- **A missing weigh-in never disqualifies a lift.** Which set is best is decided by load alone. Body weight comes from a ladder (that day, interpolated, nearest within the window, then the nearest reading at any
+  distance), the rung travels with the point (`weightSource`), and the last rung is marked approximate in words and drawn as a hollow dot. Only with no readings at all is there no ratio.
+- **What moved the ratio is arithmetic, never a cause.** ratio = load / body weight, so `decomposeChange` splits a change exactly in log terms, and shares the ratio's rise in its own × unit out by log share as `loadX` +
+  `weightX` = `ratioDelta`, the visible difference between the two ratios (`tests/relativeStrength.test.ts` checks both). It is in × and not "points" on purpose: a percentage of a percentage read as jargon, and a
+  reader can check the parts against the headline by subtracting. The card shows the ratio from and to (the percent change small beside it), one bar split into those two parts with a tick at the net. Color says which way a part pushed the ratio (`--positive` raised it, `--negative` took change back, on a track tinted the same way: red-tinted left half, green-tinted right half) and the fill says which side it is (solid load, hatched body weight), so neither rests on color. The tick at the net, its label and the zero line are neutral on purpose: an accent tick turned red with the red accent and vanished on a same-colored segment. The chart's "Load and body weight" lines use the accent ramp (`--chart-1`, `--chart-6`), not black and gray. The bar is diverging with its zero fixed at the center of every card: what raised the ratio stacks to the right, what lowered it to the left, so a part never draws over another and a falling ratio
+  reads the same way a rising one does (an earlier bar chained the parts from zero and hid a part under another when one took change back). Its scale is fitted to each card, not shared across lifts, because ratios compare within a lift and a
+  shared scale would shrink a small change to a sliver, the two parts as sentences ("Heavier load added 0.31×", "Heavier body weight took back 0.09×", `partText`), and the plain from-to load and body weight. The words say what each side did and never why. The chart's
+  "Load and body weight" mode indexes both to 100 so the ratio can be read as one line over the other.
+- **It changes no verdict, count, gate or label**, and body composition still never feeds Progress. Its thresholds are `RS_*` in `insightConfig.ts`, and the lift and ratio are the only numbers; no tiers, standards or grades.
+- Value-free analytics only: the existing `tab_viewed`, and `chart_view_toggled` for the Chart / Table switch.
+
 ## Architecture: the Timeline
 
 An entry (`types/timeline.ts`) is something the athlete changed or something that happened: a kind (`initiation`: "changed" or "happened"), an area
@@ -453,7 +472,7 @@ home. Read the header comments of the files named here before moving anything be
   onto their own row). Overview (the front page, on its own), Training (Workouts and Lifts, then the ten GPP
   domains, three modalities and Movements — a classification of those same workouts, not separate
   data, which is what their group headers are there to say), Body (Body Comp) and Insights
-  (Progress, Timeline) and Reports (the Progress report, a printable page; see "Architecture: reports"). The views
+  (Progress, Timeline, Relative strength) and Reports (the Progress report, a printable page; see "Architecture: reports"). The views
   inside a section are a plain row of tabs under the page title, never a dropdown, so every
   sibling is visible; a one-view section shows no second row. Where a section mixes two kinds of
   view (Training's Domains and Modalities), each group's label sits *above* its tabs as a
@@ -661,7 +680,7 @@ with two fixed exceptions that never derive from the accent: `--destructive`, th
 red, the `--repmax-1/2/3/5` tokens (red/orange/green/blue), `--negative`/`--negative-subtle` (the Down pill: `--destructive` on its own tint is 4.0:1, under 4.5, and `tests/positiveColor.test.ts` checks this pair), and `--positive`/`--positive-subtle`, the fixed green of a verdict that
 went the athlete's way (Up, a move up to RX, the "Improving" headline on Progress and Overview). Verdicts used to take the accent for Up,
 so with the red accent Up sat beside Down; now a verdict looks the same whatever the accent, and `tests/positiveColor.test.ts` checks the
-green's contrast in both modes. The `--repmax-*` tokens color the
+green's contrast in both modes. Relative strength borrows the two for "added" and "took back" on its split bar (a fill needs 3:1, checked in `tests/positiveColor.test.ts`); there they say which way a part moved the ratio and are not a judgment that a lighter body weight is good or a falling ratio bad. The `--repmax-*` tokens color the
 highlighted rep scheme on each lift chart (`FIXED_REPMAX_COLORS` in `chartUtils.ts`; one scheme per chart, with a step line of its best so far
 and named in the chart's header, every other effort gray, so no two rep-max colors ever need telling apart), and the
 Overview and per-row M/W/G bars reuse three of them (`FIXED_MODALITY_COLORS`). On Workouts each bar's colors are named beside it: a dot before each letter in the sticky column header and before each
@@ -722,7 +741,7 @@ states, not only each view's default, because the defaults missed real findings.
   border is forced visible, so an unselected sub-tab sets its own to Canvas), Timeline's entry bars (a border), the accent swatches (`forced-color-adjust-none`) and the filled `Button` variants (default, secondary and
   destructive carry a `ButtonText` border, because a fill alone is just text there; ghost and link stay text on purpose).
   `tests/forcedColors.test.ts` pins them; jsdom cannot render the mode, so a change here is checked in Chromium with `forcedColors: "active"`.
-- Still decorative in forced colors, and safe because the value is also text: the M/W/G bars on Workouts rows and the verdict pills' tint.
+- Still decorative in forced colors, and safe because the value is also text: the M/W/G bars on Workouts rows, the verdict pills' tint and Relative strength's split bar (its tinted halves and colored fills; every part is also a sentence with its figure).
 
 ## Voice & personality
 

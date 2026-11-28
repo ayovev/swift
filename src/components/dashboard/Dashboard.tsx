@@ -9,7 +9,7 @@ import { SectionLinks, SubNav, pageSubtitleOf, pageTitleOf, sectionOf } from "./
 import { SettingsSheet } from "./SettingsSheet";
 import type { BodyCompState } from "./BodyCompTab";
 import { OverviewTab } from "./OverviewTab";
-import { BodyCompTab, BodyTrainingTab, DomainTab, LiftHistoryTab, LiftsTab, ModalityTab, MovementsTab, ReportsTab, SkillsTab, TimelineTab, TrainingMixTab, WorkoutsTab, preloadViews } from "./lazyViews";
+import { BodyCompTab, BodyTrainingTab, DomainTab, LiftHistoryTab, LiftsTab, ModalityTab, MovementsTab, RelativeStrengthTab, ReportsTab, SkillsTab, TimelineTab, TrainingMixTab, WorkoutsTab, preloadViews } from "./lazyViews";
 import { LazyView } from "@/components/ui/LazyView";
 import { capturePick } from "./charts/ChartPick";
 import { StaleLogNudge } from "./StaleLogNudge";
@@ -26,6 +26,7 @@ import {
   LIFT_HISTORY_TAB,
   LIFTS_TAB,
   TIMELINE_TAB,
+  RELATIVE_STRENGTH_TAB,
   WORKOUTS_TAB,
 } from "./tabs";
 import { formatDate } from "./charts/chartUtils";
@@ -351,7 +352,7 @@ export function Dashboard({
               // from the full, unfiltered history as of today — saying so
               // beats showing a date control that silently does nothing here.
               <p className="text-base text-muted-foreground">
-                Verdicts use your full history, as of today. The Training date range doesn't apply here.
+                {tab === RELATIVE_STRENGTH_TAB ? "Uses your full history." : "Verdicts use your full history, as of today."} The Training date range doesn't apply here.
               </p>
             )}
             {/* Sample mode already says so in the strip above the header. */}
@@ -466,6 +467,12 @@ export function Dashboard({
           <TabsContent value={SKILLS_REPORT_TAB}>
             <LazyView>
               <SkillsTab parsedRows={insights.allRows} />
+            </LazyView>
+          </TabsContent>
+
+          <TabsContent value={RELATIVE_STRENGTH_TAB}>
+            <LazyView>
+              <RelativeStrengthTab workouts={workoutRows} scans={bodyComp.status === "ready" ? bodyComp.rows : []} weighIns={weighIns} />
             </LazyView>
           </TabsContent>
 
