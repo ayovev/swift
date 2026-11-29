@@ -244,13 +244,17 @@ function WhatMoved({ change, bandLb }: { change: NonNullable<RelativeStrengthLif
       </p>
       <div className="pt-6" role="img" aria-label={`The ratio ${up ? "rose" : down ? "fell" : "did not change"} ${ratioDeltaText(shown.net).replace(/^[+−]/, "")}: ${loadLine}, ${weightLine}.`}>
         <div className="relative h-[18px] rounded-sm forced-colors:border forced-colors:border-[CanvasText]" style={{ backgroundImage: TRACK }}>
-          {stacks.map((st) => {
+          {stacks.map((st, i) => {
             const tone: Tone = st.to > 0 ? "pos" : "neg";
+            // Only the end farthest from zero is rounded, to the track's own radius: the end at zero stays square against the zero line, and where
+            // two parts stack, the one underneath keeps square ends so they meet flush.
+            const outermost = !stacks.some((o, j) => j > i && (o.to > 0) === (st.to > 0));
+            const cap = outermost ? (st.to > 0 ? "rounded-r-sm" : "rounded-l-sm") : "";
             const box = { left: `${pos(st.from)}%`, width: `${((st.to - st.from) / half) * 50}%` };
             return st.key === "load" ? (
-              <span key={st.key} data-part="load" data-tone={tone} className={cn("absolute inset-y-0 forced-colors:bg-[CanvasText]", TONE[tone].bg)} style={box} />
+              <span key={st.key} data-part="load" data-tone={tone} className={cn("absolute inset-y-0 forced-colors:bg-[CanvasText]", TONE[tone].bg, cap)} style={box} />
             ) : (
-              <span key={st.key} data-part="weight" data-tone={tone} className={cn("absolute inset-y-0 border-[1.5px] bg-clip-padding forced-colors:bg-[Highlight] forced-colors:border-[CanvasText]", TONE[tone].outline)} style={{ ...box, backgroundImage: hatch(TONE[tone].css) }} />
+              <span key={st.key} data-part="weight" data-tone={tone} className={cn("absolute inset-y-0 border-[1.5px] bg-clip-padding forced-colors:bg-[Highlight] forced-colors:border-[CanvasText]", TONE[tone].outline, cap)} style={{ ...box, backgroundImage: hatch(TONE[tone].css) }} />
             );
           })}
           <span data-part="zero" className="absolute -top-[5px] -bottom-[5px] left-1/2 z-10 -ml-[0.75px] w-[1.5px] bg-foreground forced-colors:bg-[CanvasText]" />
