@@ -90,6 +90,9 @@ export function BrandingControls() {
         </div>
       </div>
       <p className="text-[13px] text-muted-foreground">PNG, JPEG or WebP, up to 5 MB. SVG isn't accepted.</p>
+      <p className="text-[13px] text-muted-foreground">
+        Your logo stays in this browser and appears only on reports you print. Use a logo you have the right to use.
+      </p>
       {error ? (
         <p role="alert" className="text-[13px] text-destructive">
           {error}
