@@ -244,20 +244,20 @@ describe("partText: each side's part in the ratio's own unit", () => {
 
   it("a heavier load and a lighter body weight both add", () => {
     const d = parts(165, 198.6, 225, 184.3);
-    expect(partText("load", d)).toBe("Heavier load added 0.31×");
-    expect(partText("weight", d)).toBe("Lighter body weight added 0.08×");
+    expect(partText("load", d)).toBe("Heavier load raised the ratio 0.31×");
+    expect(partText("weight", d)).toBe("Lighter body weight raised the ratio 0.08×");
   });
 
   it("a heavier body weight takes back", () => {
     const d = parts(200, 180, 230, 195);
-    expect(partText("load", d)).toBe("Heavier load added 0.16×");
-    expect(partText("weight", d)).toBe("Heavier body weight took back 0.09×");
+    expect(partText("load", d)).toBe("Heavier load raised the ratio 0.16×");
+    expect(partText("weight", d)).toBe("Heavier body weight lowered the ratio 0.09×");
   });
 
   it("a lighter load takes back, and a flat load says so", () => {
-    expect(partText("load", parts(230, 180, 200, 160))).toBe("Lighter load took back 0.18×");
+    expect(partText("load", parts(230, 180, 200, 160))).toBe("Lighter load lowered the ratio 0.18×");
     expect(partText("load", parts(225, 200, 225, 180))).toBe("No change from load");
-    expect(partText("weight", parts(225, 200, 225, 180))).toBe("Lighter body weight added 0.13×");
+    expect(partText("weight", parts(225, 200, 225, 180))).toBe("Lighter body weight raised the ratio 0.13×");
     expect(partText("weight", parts(200, 180, 220, 180))).toBe("No change from body weight");
   });
 

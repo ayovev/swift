@@ -159,21 +159,21 @@ function LiftCard({ lift, bandLb }: { lift: RelativeStrengthLift; bandLb: number
 const signed = (x: number, digits = 1): string => (Math.abs(x) < 0.5 * 10 ** -digits ? "0" : `${x > 0 ? "+" : "−"}${Math.abs(x).toFixed(digits)}`);
 
 /**
- * Color says which way a part pushed the ratio (green raised it, red took change back: the same two fixed tokens as a verdict, used for
- * "added" and "took back", not as a judgment that a lighter body weight is good), and the fill says which side it is (solid load, hatched
+ * Color says which way a part pushed the ratio (green raised it, red lowered it: the same two fixed tokens as a verdict, used for
+ * "raised" and "lowered", not as a judgment that a lighter body weight is good), and the fill says which side it is (solid load, hatched
  * body weight), so neither rests on color. The tick at the net and the zero line are neutral on purpose: an accent tick turned red with the
  * red accent and vanished on a same-colored segment.
  */
 type Tone = "pos" | "neg";
 const TONE = {
-  pos: { bg: "bg-positive", text: "text-positive", outline: "outline-positive", css: "var(--positive)" },
-  neg: { bg: "bg-negative", text: "text-negative", outline: "outline-negative", css: "var(--negative)" },
+  pos: { bg: "bg-positive", text: "text-positive", outline: "border-positive", css: "var(--positive)" },
+  neg: { bg: "bg-negative", text: "text-negative", outline: "border-negative", css: "var(--negative)" },
 } as const;
 const hatch = (css: string): string => `repeating-linear-gradient(135deg, ${css} 0 4px, transparent 4px 7px)`;
 /** The two halves of the bar's track: what lowers the ratio on the left, what raises it on the right. */
 const TRACK = "linear-gradient(90deg, var(--negative-subtle) 50%, var(--positive-subtle) 50%)";
 
-/** A part's sentence with its figure in bold and the color of its direction: "Heavier load added **0.31×**", "**No change** from load". */
+/** A part's sentence with its figure in bold and the color of its direction: "Heavier load raised the ratio **0.31×**", "**No change** from load". */
 function Part({ text, tone }: { text: string; tone: Tone | null }) {
   if (text.startsWith("No change")) return <><b>No change</b>{text.slice("No change".length)}</>;
   const i = text.lastIndexOf(" ");
@@ -244,13 +244,17 @@ function WhatMoved({ change, bandLb }: { change: NonNullable<RelativeStrengthLif
       </p>
       <div className="pt-6" role="img" aria-label={`The ratio ${up ? "rose" : down ? "fell" : "did not change"} ${ratioDeltaText(shown.net).replace(/^[+−]/, "")}: ${loadLine}, ${weightLine}.`}>
         <div className="relative h-[18px] rounded-sm forced-colors:border forced-colors:border-[CanvasText]" style={{ backgroundImage: TRACK }}>
-          {stacks.map((st) => {
+          {stacks.map((st, i) => {
             const tone: Tone = st.to > 0 ? "pos" : "neg";
+            // Only the end farthest from zero is rounded, to the track's own radius: the end at zero stays square against the zero line, and where
+            // two parts stack, the one underneath keeps square ends so they meet flush.
+            const outermost = !stacks.some((o, j) => j > i && (o.to > 0) === (st.to > 0));
+            const cap = outermost ? (st.to > 0 ? "rounded-r-sm" : "rounded-l-sm") : "";
             const box = { left: `${pos(st.from)}%`, width: `${((st.to - st.from) / half) * 50}%` };
             return st.key === "load" ? (
-              <span key={st.key} data-part="load" data-tone={tone} className={cn("absolute inset-y-0 forced-colors:bg-[CanvasText]", TONE[tone].bg)} style={box} />
+              <span key={st.key} data-part="load" data-tone={tone} className={cn("absolute inset-y-0 forced-colors:bg-[CanvasText]", TONE[tone].bg, cap)} style={box} />
             ) : (
-              <span key={st.key} data-part="weight" data-tone={tone} className={cn("absolute inset-y-0 outline-[1.5px] -outline-offset-[1.5px] forced-colors:bg-[Highlight] forced-colors:outline-[CanvasText]", TONE[tone].outline)} style={{ ...box, backgroundImage: hatch(TONE[tone].css) }} />
+              <span key={st.key} data-part="weight" data-tone={tone} className={cn("absolute inset-y-0 border-[1.5px] bg-clip-padding forced-colors:bg-[Highlight] forced-colors:border-[CanvasText]", TONE[tone].outline, cap)} style={{ ...box, backgroundImage: hatch(TONE[tone].css) }} />
             );
           })}
           <span data-part="zero" className="absolute -top-[5px] -bottom-[5px] left-1/2 z-10 -ml-[0.75px] w-[1.5px] bg-foreground forced-colors:bg-[CanvasText]" />
@@ -279,7 +283,7 @@ function WhatMoved({ change, bandLb }: { change: NonNullable<RelativeStrengthLif
           </span>
         </li>
         <li className="flex items-center gap-1.5">
-          <span className={cn("inline-block h-2.5 w-3.5 rounded-[2px] outline-[1.5px] -outline-offset-[1.5px] forced-colors:bg-[Highlight] forced-colors:outline-[CanvasText]", TONE[weightTone].outline)} style={{ backgroundImage: hatch(TONE[weightTone].css) }} aria-hidden />
+          <span className={cn("inline-block h-2.5 w-3.5 rounded-[2px] border-[1.5px] bg-clip-padding forced-colors:bg-[Highlight] forced-colors:border-[CanvasText]", TONE[weightTone].outline)} style={{ backgroundImage: hatch(TONE[weightTone].css) }} aria-hidden />
           <span>
             <Part text={weightLine} tone={weightTone} />
           </span>

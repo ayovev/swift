@@ -37,9 +37,9 @@ not an estimated 1RM, and it needs an InBody file or a weigh-in. A lift logged
 far from any reading still counts, with the nearest reading and a mark that the
 ratio is approximate. Under each lift it shows the ratio from your first quarter to the latest, for
 example 0.83× to 1.22×, and one bar, with zero always in the middle, splitting that rise of 0.39× into what a
-heavier load added and what a lower body weight added ("Heavier load added
-0.31×, lighter body weight added 0.08×"; they add up to the rise, and a heavier
-body weight takes some back), beside the plain load and body weight, as numbers
+heavier load raised the ratio by and what a lower body weight raised it by ("Heavier load raised the ratio
+0.31×, lighter body weight raised the ratio 0.08×"; they add up to the rise, and a heavier
+body weight lowers it), beside the plain load and body weight, as numbers
 and never as a reason.
 
 **Finding your way around.** The header has four sections. **Overview** is where

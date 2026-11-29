@@ -251,19 +251,19 @@ export function shownParts(parts: Pick<Decomposition, "ratioDelta" | "loadX" | "
 }
 
 /**
- * One side's part as a sentence in the ratio's own unit: "Heavier load added 0.31×", "Lighter body weight added 0.08×", "Heavier body
- * weight took back 0.09×". A heavier load and a lighter body weight both raise the ratio; the words follow what the side did, so the verb
- * says which way it pushed. A load that did not change is "No change from load".
+ * One side's part as a sentence in the ratio's own unit: "Heavier load raised the ratio 0.31×", "Lighter body weight raised the ratio 0.08×", "Heavier body
+ * weight lowered the ratio 0.09×". A heavier load and a lighter body weight both raise the ratio; the words follow what the side did, so the verb
+ * says which way it pushed the ratio. A load that did not change is "No change from load".
  */
 export function partText(side: RatioSide, parts: Pick<Decomposition, "ratioDelta" | "loadX" | "weightX" | "loadLog" | "weightLog">): string {
   const shown = shownParts(parts);
   if (side === "load") {
     if (Math.abs(parts.loadLog) < 1e-12) return "No change from load";
-    return parts.loadLog > 0 ? `Heavier load added ${partX(shown.load)}` : `Lighter load took back ${partX(shown.load)}`;
+    return parts.loadLog > 0 ? `Heavier load raised the ratio ${partX(shown.load)}` : `Lighter load lowered the ratio ${partX(shown.load)}`;
   }
   // weightLog is the effect on the ratio: positive when body weight fell.
   if (Math.abs(parts.weightLog) < 1e-12) return "No change from body weight";
-  return parts.weightLog > 0 ? `Lighter body weight added ${partX(shown.weight)}` : `Heavier body weight took back ${partX(shown.weight)}`;
+  return parts.weightLog > 0 ? `Lighter body weight raised the ratio ${partX(shown.weight)}` : `Heavier body weight lowered the ratio ${partX(shown.weight)}`;
 }
 
 /** The change in ratio as it is shown: "+0.39×" or "−0.07×". Pass `shownParts(...).net`, so it is the figure the two parts add up to. */
