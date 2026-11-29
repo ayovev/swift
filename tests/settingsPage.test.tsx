@@ -127,4 +127,16 @@ describe("SettingsPage", () => {
     expect(within(rail).getByRole("link", { name: "Backup" })).toHaveAttribute("aria-current", "location");
     expect(within(rail).getByRole("link", { name: "Your data" })).not.toHaveAttribute("aria-current");
   });
+
+  it("forgets a backup passphrase when the page is left", async () => {
+    renderSheet("upload");
+    fireEvent.click(await screen.findByRole("checkbox", { name: /protect with a passphrase/i }));
+    fireEvent.change(screen.getByLabelText("Passphrase"), { target: { value: "correct horse battery staple" } });
+    expect(screen.getByLabelText("Passphrase")).toHaveValue("correct horse battery staple");
+    cleanup();
+    renderSheet("upload");
+    // Back on the page: protection is off again and nothing was kept.
+    expect(await screen.findByRole("checkbox", { name: /protect with a passphrase/i })).not.toBeChecked();
+    expect(screen.queryByLabelText("Passphrase")).toBeNull();
+  });
 });

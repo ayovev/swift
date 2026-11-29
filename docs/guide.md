@@ -57,7 +57,8 @@ Movements chart the list below narrows to that month, week or quarter; on
 Overview's months or a lift's dots you get a link to those workouts. You can also
 drag across a chart to set the date range. Every chart has a table version: the
 **Table** switch in a chart's header flips them all. Replacing a file, syncing,
-backup, accent color, dark mode and Start over are all in **Settings**.
+backup, accent color, dark mode and Start over are all in **Settings**, the
+page behind the button at the top right. **Back** returns you to where you were.
 
 **Updating your data.** A fresher export doesn't need a fresh start. In
 **Settings**, **Replace file** next to your workout log swaps in a new SugarWOD
