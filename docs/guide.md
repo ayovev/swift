@@ -65,7 +65,9 @@ page behind the button at the top right. **Back** returns you to where you were.
 CSV, and the one next to body composition does the same for InBody (also on the
 Body Comp view). Each replaces only that dataset. When the stored log is more
 than 30 days old, Overview and the Insights views show a quiet line offering the
-same action. **Remove** deletes just one dataset (InBody, weigh-ins or the
+same action, and the Body Comp view does the same once your InBody file is more
+than 90 days old (scans come less often than workouts). **Remind me later** hides
+each for a while. Only an athlete sees these lines; a coach never does. **Remove** deletes just one dataset (InBody, weigh-ins or the
 timeline) after a confirmation; the workout log has no Remove, so **Start over**
 is how it goes. **Keep my data** asks your browser not to clear what is stored,
 which matters most in Safari.

@@ -144,6 +144,7 @@ describe("App — local persistence", () => {
     const bodyRows = await loadSampleInBodyRows();
     await saveWorkoutRows(rows);
     await saveBodyCompRows(bodyRows);
+    await saveBodyCompMeta({ uploadedAt: "2026-11-02T12:00:00.000Z" });
     await saveViewPreferences({
       granularity: "weekly",
       rangePreset: "last_3_months",
@@ -160,6 +161,7 @@ describe("App — local persistence", () => {
     await waitFor(async () => {
       expect(await loadWorkoutRows()).toBeUndefined();
       expect(await loadBodyCompRows()).toBeUndefined();
+      expect(await loadBodyCompMeta()).toBeUndefined();
       expect(await loadViewPreferences()).toBeUndefined();
     });
   });
