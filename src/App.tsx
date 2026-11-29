@@ -14,7 +14,7 @@ import { bucketDuration, bucketRowCount, capture } from "@/lib/posthog";
 import { extendSampleRows } from "@/lib/sample/extendSample";
 import { generateSampleBodyComp } from "@/lib/sample/generateSampleBodyComp";
 import { generateSampleTimeline } from "@/lib/sample/generateSampleTimeline";
-import { clearBodyCompRows, loadBodyCompRows, saveBodyCompRows } from "@/lib/storage/bodyCompStorage";
+import { clearBodyCompRows, loadBodyCompMeta, loadBodyCompRows, saveBodyCompMeta, saveBodyCompRows, type BodyCompMeta } from "@/lib/storage/bodyCompStorage";
 import { clearTimeline, loadTimeline, saveTimeline } from "@/lib/storage/timelineStorage";
 import { clearWeighIns, loadWeighIns, saveWeighIns } from "@/lib/storage/weighInsStorage";
 import { removeWeighIn, upsertWeighIn } from "@/lib/analytics/weighIns";
@@ -110,6 +110,8 @@ export default function App() {
   // The uploaded log currently on screen, kept so a replacement can say what it added. Cleared by reset().
   const previousRowsRef = useRef<SugarWodRow[] | null>(null);
   const [workoutMeta, setWorkoutMeta] = useState<WorkoutMeta | null>(null);
+  // The same for the InBody file. Null for sample scans and for caches saved before it existed.
+  const [bodyCompMeta, setBodyCompMeta] = useState<BodyCompMeta | null>(null);
 
   // Restore whatever was uploaded last time — persistence is local-only (see
   // CLAUDE.md) and lasts until "Start over" clears it. Sample data is never
@@ -117,10 +119,11 @@ export default function App() {
   useEffect(() => {
     let canceled = false;
     void (async () => {
-      const [rows, storedMeta, bodyRows, viewPrefs, storedTimeline, storedWeighIns] = await Promise.all([
+      const [rows, storedMeta, bodyRows, storedBodyMeta, viewPrefs, storedTimeline, storedWeighIns] = await Promise.all([
         loadWorkoutRows(),
         loadWorkoutMeta(),
         loadBodyCompRows(),
+        loadBodyCompMeta(),
         loadViewPreferences(),
         loadTimeline(),
         loadWeighIns(),
@@ -140,7 +143,10 @@ export default function App() {
         if (typeof requestIdleCallback === "function") requestIdleCallback(preloadDashboard, { timeout: 3000 });
         else setTimeout(preloadDashboard, 500);
       }
-      if (bodyRows && bodyRows.length > 0) setBodyComp({ status: "ready", rows: bodyRows });
+      if (bodyRows && bodyRows.length > 0) {
+        setBodyComp({ status: "ready", rows: bodyRows });
+        if (storedBodyMeta) setBodyCompMeta(storedBodyMeta);
+      }
       if (storedTimeline) setTimeline(storedTimeline);
       if (storedWeighIns) setWeighIns(storedWeighIns);
       if (viewPrefs) {
@@ -352,6 +358,9 @@ export default function App() {
       try {
         const rows = await parseInBodyCsv(file);
         setBodyComp({ status: "ready", rows });
+        // A new file starts a new clock.
+        const meta: BodyCompMeta = { uploadedAt: new Date().toISOString() };
+        setBodyCompMeta(meta);
         // Sample workout mode leaves nothing behind (see CLAUDE.md's hard
         // constraint #1 and App.tsx's own `source === "upload"` gate on
         // saveWorkoutRows above) — a real InBody upload made while browsing
@@ -359,7 +368,10 @@ export default function App() {
         // still shouldn't persist until the SugarWOD side of the session is
         // real too, or a reload would resurrect it alongside sample rows
         // that were never saved in the first place.
-        if (state.status === "ready" && state.source === "upload") void saveBodyCompRows(rows);
+        if (state.status === "ready" && state.source === "upload") {
+          void saveBodyCompRows(rows);
+          void saveBodyCompMeta(meta);
+        }
       } catch (err) {
         const message =
           err instanceof CsvValidationError
@@ -380,7 +392,11 @@ export default function App() {
   // leaving IndexedDB residue doesn't apply here.
   const handleSyncedBodyCompData = useCallback((rows: InBodyRow[]) => {
     setBodyComp({ status: "ready", rows });
+    // Dated when it arrived here, like the workout log (see bodyCompStorage.ts).
+    const meta: BodyCompMeta = { uploadedAt: new Date().toISOString() };
+    setBodyCompMeta(meta);
     void saveBodyCompRows(rows);
+    void saveBodyCompMeta(meta);
   }, []);
 
   // Timeline entries: user-authored state, not derived from an upload — its own IndexedDB key (see
@@ -439,6 +455,7 @@ export default function App() {
   const handleRemoveDataset = useCallback((dataset: RemovableDataset) => {
     if (dataset === "bodyComp") {
       setBodyComp({ status: "idle" });
+      setBodyCompMeta(null);
       void clearBodyCompRows();
     } else if (dataset === "weighIns") {
       setWeighIns([]);
@@ -477,6 +494,7 @@ export default function App() {
     setRangePreset("all_time");
     setGranularity("monthly");
     setBodyComp({ status: "idle" });
+    setBodyCompMeta(null);
     setTimeline([]);
     setWeighIns([]);
     setWorkoutMeta(null);
@@ -501,6 +519,7 @@ export default function App() {
           onReset={reset}
           workoutRows={state.rows}
           workoutMeta={workoutMeta}
+          bodyCompMeta={bodyCompMeta}
           onSnoozeStaleNudge={snoozeStaleNudge}
           onWorkoutFile={handleFile}
           bodyComp={bodyComp}

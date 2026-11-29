@@ -49,6 +49,7 @@ function renderSheet() {
         onReset={vi.fn()}
         onRemoveDataset={vi.fn()}
         uploadedAt={null}
+        bodyCompUploadedAt={null}
         onBack={vi.fn()}
         backLabel="Overview"
       />

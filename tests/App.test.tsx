@@ -2,14 +2,14 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import App from "@/App";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
-import { loadBodyCompRows, saveBodyCompRows } from "@/lib/storage/bodyCompStorage";
+import { loadBodyCompMeta, loadBodyCompRows, saveBodyCompMeta, saveBodyCompRows } from "@/lib/storage/bodyCompStorage";
 import { scanRow } from "./fixtures/rows";
 import { idbClearAll } from "@/lib/storage/idbStore";
 import { loadWeighIns, saveWeighIns } from "@/lib/storage/weighInsStorage";
 import { loadTimeline } from "@/lib/storage/timelineStorage";
 import { loadViewPreferences, saveViewPreferences } from "@/lib/storage/viewPreferencesStorage";
 import { loadWorkoutMeta, loadWorkoutRows, saveWorkoutMeta, saveWorkoutRows } from "@/lib/storage/workoutStorage";
-import { loadSampleInBodyRows } from "./fixtures/sampleInBodyRows";
+import { loadSampleInBodyCsvText, loadSampleInBodyRows } from "./fixtures/sampleInBodyRows";
 import { loadSampleCsvText, loadSampleRows } from "./fixtures/sampleRows";
 import { logRow } from "./fixtures/rows";
 
@@ -188,6 +188,37 @@ describe("App — local persistence", () => {
     await waitFor(async () => expect(await loadBodyCompRows()).toBeUndefined());
     expect(await screen.findByText("No InBody file yet")).toBeInTheDocument();
     expect(await loadWorkoutRows()).toEqual(rows);
+  });
+
+  it("dates the InBody file: restored from storage, shown to an athlete, and removed with it", async () => {
+    await saveWorkoutRows((await loadSampleRows()).slice(0, 5));
+    await saveBodyCompRows(await loadSampleInBodyRows());
+    await saveBodyCompMeta({ uploadedAt: "2026-11-02T12:00:00.000Z" });
+
+    renderApp();
+    await openSettings();
+    expect(await screen.findByRole("region", { name: "Your data" })).toHaveTextContent("added Nov 2, 2026");
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove, body composition" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remove body composition" }));
+    await waitFor(async () => expect(await loadBodyCompMeta()).toBeUndefined());
+    expect(await screen.findByText("No InBody file yet")).toBeInTheDocument();
+  });
+
+  it("stamps a new InBody upload and keeps the stamp across a reload", { timeout: 20000 }, async () => {
+    await saveWorkoutRows((await loadSampleRows()).slice(0, 5));
+    const before = Date.now();
+    const { container } = renderApp();
+    await openSettings();
+    // Settings' hidden file inputs, in page order: workout log, InBody, backup restore.
+    const inputs = container.querySelectorAll('input[type="file"]');
+    fireEvent.change(inputs[1]!, {
+      target: { files: [new File([loadSampleInBodyCsvText()], "inbody.csv", { type: "text/csv" })] },
+    });
+    await waitFor(async () => expect(await loadBodyCompMeta()).toBeDefined(), { timeout: 8000 });
+    const meta = (await loadBodyCompMeta())!;
+    expect(Date.parse(meta.uploadedAt)).toBeGreaterThanOrEqual(before);
+    expect(await loadBodyCompRows()).toBeDefined();
   });
 
   it("Settings is a view: it marks no section, and Back returns to the view it was opened from", async () => {

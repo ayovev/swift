@@ -42,6 +42,7 @@ function renderSheet(source: DataSource, onReset = vi.fn(), extra: Partial<Compo
         onReset={onReset}
         onRemoveDataset={vi.fn()}
         uploadedAt={null}
+        bodyCompUploadedAt={null}
         onBack={vi.fn()}
         backLabel="Overview"
         {...extra}
@@ -162,19 +163,43 @@ describe("SettingsPage", () => {
     it("shows counts and dates, and offers Remove for everything but the workout log", async () => {
       renderSheet("upload", vi.fn(), {
         uploadedAt: "2026-11-06T12:00:00.000Z",
+        bodyCompUploadedAt: "2026-11-29T12:00:00.000Z",
         bodyComp: { status: "ready", rows: [scanRow("2026-10-30"), scanRow("2026-11-05")] },
         weighIns,
         timeline: [entry],
       });
       const data = await screen.findByRole("region", { name: "Your data" });
       expect(data).toHaveTextContent("added Nov 6, 2026");
-      expect(data).toHaveTextContent("InBody · 2 scans · last Nov 5, 2026");
+      expect(data).toHaveTextContent("InBody · 2 scans · last Nov 5, 2026 · added Nov 29, 2026");
       expect(data).toHaveTextContent("2 entries · last Nov 21, 2026");
       expect(data).toHaveTextContent("1 entry");
       expect(within(data).getByRole("button", { name: "Remove, body composition" })).toBeInTheDocument();
       expect(within(data).getByRole("button", { name: "Remove, weigh-ins" })).toBeInTheDocument();
       expect(within(data).getByRole("button", { name: "Remove, timeline entries" })).toBeInTheDocument();
       expect(within(data).queryByRole("button", { name: /remove, workout log/i })).toBeNull();
+    });
+
+    it("shows when a file was added to an athlete only, since only an athlete gets the nudge", async () => {
+      const props: Partial<ComponentProps<typeof SettingsPage>> = {
+        uploadedAt: "2026-11-06T12:00:00.000Z",
+        bodyCompUploadedAt: "2026-11-29T12:00:00.000Z",
+        bodyComp: { status: "ready", rows: [scanRow("2026-11-05")] },
+      };
+      localStorage.setItem("swift.audience", "coach");
+      renderSheet("upload", vi.fn(), props);
+      const coach = await screen.findByRole("region", { name: "Your data" });
+      expect(coach).not.toHaveTextContent(/added/);
+      // The scan date, which a coach does want, stays.
+      expect(coach).toHaveTextContent("InBody · 1 scans · last Nov 5, 2026");
+      cleanup();
+      localStorage.setItem("swift.audience", "athlete");
+      renderSheet("upload", vi.fn(), props);
+      expect(await screen.findByRole("region", { name: "Your data" })).toHaveTextContent("added Nov 29, 2026");
+    });
+
+    it("omits the added date for a cache saved before it was recorded", async () => {
+      renderSheet("upload", vi.fn(), { bodyComp: { status: "ready", rows: [scanRow("2026-11-05")] } });
+      expect(await screen.findByRole("region", { name: "Your data" })).not.toHaveTextContent(/added/);
     });
 
     it("offers no Remove for a dataset that is empty, or on sample data", async () => {

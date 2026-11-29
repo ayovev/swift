@@ -38,6 +38,7 @@ import { cn } from "@/lib/utils";
 import { lastLoggedDate, overviewScopeSentence } from "@/lib/analytics/overview";
 import { logStaleness } from "@/lib/analytics/staleness";
 import type { WorkoutMeta } from "@/lib/storage/workoutStorage";
+import type { BodyCompMeta } from "@/lib/storage/bodyCompStorage";
 import { DOMAIN_LIST, type Domain } from "@/types/dashboard";
 import { MODALITY_LIST, type Modality } from "@/types/modality";
 import type { Insights } from "@/lib/analytics/buildInsights";
@@ -61,6 +62,7 @@ interface DashboardProps {
   onReset: () => void;
   workoutRows: SugarWodRow[];
   workoutMeta: WorkoutMeta | null;
+  bodyCompMeta: BodyCompMeta | null;
   onSnoozeStaleNudge: () => void;
   onRemoveDataset: (dataset: RemovableDataset) => void;
   onWorkoutFile: (file: File) => void;
@@ -90,6 +92,7 @@ export function Dashboard({
   onReset,
   workoutRows,
   workoutMeta,
+  bodyCompMeta,
   onSnoozeStaleNudge,
   onRemoveDataset,
   onWorkoutFile,
@@ -463,6 +466,7 @@ export function Dashboard({
               onReset={onReset}
               onRemoveDataset={onRemoveDataset}
               uploadedAt={workoutMeta?.uploadedAt ?? null}
+              bodyCompUploadedAt={bodyCompMeta?.uploadedAt ?? null}
               onBack={() => onTabChange(settingsFrom)}
               backLabel={sectionOf(settingsFrom)}
             />

@@ -75,8 +75,10 @@ interface SettingsPageProps {
   onReset: () => void;
   /** Drops one dataset from memory and storage (InBody, weigh-ins or timeline), leaving the rest. */
   onRemoveDataset: (dataset: RemovableDataset) => void;
-  /** When the workout log was uploaded (ISO), or null for a cache saved before that was recorded. */
+  /** When the workout log was uploaded (ISO), or null for a cache saved before that was recorded. Shown to an athlete only: it is what the stale-log nudge runs on, and a coach never sees the nudge. */
   uploadedAt: string | null;
+  /** The same for the InBody file. */
+  bodyCompUploadedAt: string | null;
   /** Leaves Settings for the view the athlete came from. `backLabel` names its section. */
   onBack: () => void;
   backLabel: string;
@@ -249,7 +251,7 @@ function DatasetRow({ title, detail, action }: { title: string; detail: string; 
     <div className="flex items-center gap-4">
       <div className="flex min-w-0 grow flex-col gap-0.5">
         <span className="text-sm font-medium">{title}</span>
-        <span className="truncate font-mono text-xs text-muted-foreground">{detail}</span>
+        <span className="font-mono text-xs break-words text-muted-foreground">{detail}</span>
       </div>
       {action}
     </div>
@@ -308,6 +310,8 @@ export function SettingsPage(props: SettingsPageProps) {
   // Per device, like the theme: it only sets the wording on the upload page,
   // which reads it fresh the next time it mounts (after Start over).
   const [audience, setAudience] = useState<Audience>(() => readAudience() ?? "athlete");
+  // Only an athlete is nudged about an old upload, so only an athlete is shown when a file was added.
+  const showAdded = upload && audience === "athlete";
   const otherAudience: Audience = audience === "coach" ? "athlete" : "coach";
 
   // Passphrase for a new encrypted backup. Held here only while the page is
@@ -395,7 +399,7 @@ export function SettingsPage(props: SettingsPageProps) {
             title="Workout log"
             detail={joinDetail([
               `SugarWOD · ${props.workoutRows.length.toLocaleString()} workouts`,
-              upload && dayLabel(props.uploadedAt) ? `added ${dayLabel(props.uploadedAt)}` : null,
+              showAdded && dayLabel(props.uploadedAt) ? `added ${dayLabel(props.uploadedAt)}` : null,
             ])}
             action={
               <FilePickerButton onFile={props.onWorkoutFile} ariaLabel="Replace file, workout log" className="h-8">
@@ -410,6 +414,7 @@ export function SettingsPage(props: SettingsPageProps) {
                 ? joinDetail([
                     `InBody · ${props.bodyComp.rows.length.toLocaleString()} scans`,
                     dayLabel(lastScanDay(props.bodyComp.rows)) ? `last ${dayLabel(lastScanDay(props.bodyComp.rows))}` : null,
+                    showAdded && dayLabel(props.bodyCompUploadedAt) ? `added ${dayLabel(props.bodyCompUploadedAt)}` : null,
                   ])
                 : "No InBody file yet"
             }
