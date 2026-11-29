@@ -220,7 +220,10 @@ function RemoveDatasetButton({
   );
 }
 
-/** A two-state switch. `role="switch"`, named by its own label, and drawn so "on" is also a position, not only a color. */
+/**
+ * A two-state switch. `role="switch"`, named by its own label, and drawn so "on" is also a position, not only a color.
+ * 44 by 24 px: WCAG 2.5.8 wants at least 24 by 24 for a target, and an axe pass found the first 40 by 22 one short.
+ */
 function Switch({ checked, onChange, label }: { checked: boolean; onChange: (next: boolean) => void; label: string }) {
   return (
     <button
@@ -230,7 +233,7 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: (nex
       aria-label={label}
       onClick={() => onChange(!checked)}
       className={cn(
-        "relative h-[22px] w-10 shrink-0 rounded-full border transition-colors",
+        "relative h-6 w-11 shrink-0 rounded-full border transition-colors",
         checked ? "border-transparent bg-primary" : "border-border bg-muted",
         "forced-colors:border-[ButtonText]"
       )}
@@ -238,8 +241,8 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: (nex
       <span
         aria-hidden="true"
         className={cn(
-          "absolute top-px size-4 rounded-full transition-[left]",
-          checked ? "left-[21px] bg-primary-foreground forced-colors:bg-[Highlight]" : "left-[3px] bg-muted-foreground forced-colors:bg-[ButtonText]"
+          "absolute top-px size-5 rounded-full transition-[left]",
+          checked ? "left-[21px] bg-primary-foreground forced-colors:bg-[Highlight]" : "left-[1px] bg-muted-foreground forced-colors:bg-[ButtonText]"
         )}
       />
     </button>

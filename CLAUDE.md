@@ -736,7 +736,7 @@ and Recharts series pick it up with no per-component wiring.
 ## Accessibility conventions
 
 Measured with axe-core (WCAG 2.2 AA and best-practice rules) in Chromium over every view, the landing and role-split screens, the Settings page (with
-Branding) and the entry dialog, in light, dark and emulated forced colors, with a coach brand set, and at 375px wide, plus the states that render different markup: charts
+Branding, with data loaded, the Remove dialog and the Privacy switch off) and the entry dialog, in light, dark and emulated forced colors, with a coach brand set, and at 375px wide, plus the states that render different markup: charts
 as tables, an expanded workout row, an opened Progress row, a selected Timeline entry, Body Comp with data, a picked chart point and a hovered button. All clean. Scan those
 states, not only each view's default, because the defaults missed real findings. Keep it that way:
 
@@ -746,6 +746,8 @@ states, not only each view's default, because the defaults missed real findings.
 - **A scrolling box is a focusable, named region** (`DataTable` in `ChartTable.tsx`: `role="region"`, `tabIndex={0}`, named by the caption), or a keyboard user cannot scroll it.
 - **A filled button hovers to `--primary-hover`, never `bg-primary/90`**, which lightened the fill and took white on blue to 4.0:1. The hover shade moves the way that keeps
   the label readable (`accentRoles`), and `themeContrast.test.ts` and the brand-color check both hold it.
+- **A target is at least 24 by 24 CSS pixels** (WCAG 2.5.8). Settings' switch (`Switch` in `SettingsPage.tsx`) is 44 by 24: the first one was 40 by 22, and axe could not clear it by the spacing exception, which is how a measured size shortfall showed up as an "incomplete" result and not a violation. Read axe's `incomplete` list for `target-size`, not only its violations.
+- **A rail of in-page links is links, not buttons** (`SettingsRail`), so a rail "Start over" is never a second button of that name beside the real, destructive one.
 - **A long unbreakable title wraps** (`break-words` on the view `h1`) rather than widening the page at phone width.
 - **Heading levels step by one.** A page's view title is the `h1`; a chart card's title is an `h2` (they were `h3`, which skipped a level on 30 views).
 - **A file input is not a control.** The button or dropzone is; the `<input type="file">` it clicks is `aria-hidden`, and sits beside the dropzone, not inside
@@ -757,6 +759,7 @@ states, not only each view's default, because the defaults missed real findings.
   border is forced visible, so an unselected sub-tab sets its own to Canvas), Timeline's entry bars (a border), the accent swatches (`forced-color-adjust-none`) and the filled `Button` variants (default, secondary and
   destructive carry a `ButtonText` border, because a fill alone is just text there; ghost and link stay text on purpose).
   `tests/forcedColors.test.ts` pins them; jsdom cannot render the mode, so a change here is checked in Chromium with `forcedColors: "active"`.
+- Known and not fixed, both older than the Settings page: each view's tab panel carries `aria-labelledby` pointing at a Radix trigger that does not exist, because the navigation is `SectionNav` and not `TabsTrigger` (axe reports it as incomplete on every view); and the "Protect with a passphrase" checkbox is 16 by 16, which axe also cannot clear by spacing.
 - Still decorative in forced colors, and safe because the value is also text: the M/W/G bars on Workouts rows, the verdict pills' tint and Relative strength's split bar (its tinted halves and colored fills; every part is also a sentence with its figure).
 
 ## Voice & personality
