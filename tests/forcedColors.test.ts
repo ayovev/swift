@@ -39,6 +39,23 @@ describe("forced colors", () => {
     for (const text of ["ghost", "link"]) expect(line(text), text).not.toContain("forced-colors:");
   });
 
+  it("keeps the Settings switch readable: a border, and a knob that is a system color, so on and off differ by position", () => {
+    const page = read("src/components/dashboard/SettingsPage.tsx");
+    const sw = page.slice(page.indexOf("function Switch("), page.indexOf("function DatasetRow("));
+    expect(sw).toContain("forced-colors:border-[ButtonText]");
+    expect(sw).toContain("forced-colors:bg-[Highlight]");
+    expect(sw).toContain("forced-colors:bg-[ButtonText]");
+  });
+
+  it("keeps the checkbox a drawn box with a tick, and leaves its focus outline to the root", () => {
+    const box = read("src/components/ui/checkbox.tsx");
+    // The box keeps a real border (forced colors draws it) and the tick is an icon in currentColor, so "checked" never rests on a fill.
+    expect(box).toContain("border border-input");
+    expect(box).toContain("<Check ");
+    // Focus is the global forced-colors `:focus-visible` outline on the 24px root; the box's ring is a box-shadow, which forced colors drops.
+    expect(box).toContain("group-focus-visible:ring-");
+  });
+
   it("keeps the accent swatches visible", () => {
     for (const f of ["src/components/theme/ThemeControls.tsx", "src/components/dashboard/SettingsPage.tsx"]) {
       expect(read(f)).toContain("forced-colors:forced-color-adjust-none");

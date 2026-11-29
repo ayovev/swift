@@ -737,7 +737,7 @@ and Recharts series pick it up with no per-component wiring.
 
 Measured with axe-core (WCAG 2.2 AA and best-practice rules) in Chromium over every view, the landing and role-split screens, the Settings page (with
 Branding, with data loaded, the Remove dialog and the Privacy switch off) and the entry dialog, in light, dark and emulated forced colors, with a coach brand set, and at 375px wide, plus the states that render different markup: charts
-as tables, an expanded workout row, an opened Progress row, a selected Timeline entry, Body Comp with data, a picked chart point and a hovered button. All clean. Scan those
+as tables, an expanded workout row, an opened Progress row, a selected Timeline entry, Body Comp with data and the stale-file line, a picked chart point and a hovered button. All clean. Scan those
 states, not only each view's default, because the defaults missed real findings. Keep it that way:
 
 - **The accessible name contains the visible text** (WCAG 2.5.3, axe `label-content-name-mismatch`). A button's `aria-label` starts with its visible word ("Replace file,
@@ -758,7 +758,7 @@ states, not only each view's default, because the defaults missed real findings.
   white backplate and vanishes; keyboard focus is a Highlight outline), and per-component `forced-colors:` classes cover the tab underlines (a transparent
   border is forced visible, so an unselected sub-tab sets its own to Canvas), Timeline's entry bars (a border), the accent swatches (`forced-color-adjust-none`) and the filled `Button` variants (default, secondary and
   destructive carry a `ButtonText` border, because a fill alone is just text there; ghost and link stay text on purpose).
-  `tests/forcedColors.test.ts` pins them; jsdom cannot render the mode, so a change here is checked in Chromium with `forcedColors: "active"`.
+  `tests/forcedColors.test.ts` pins them; jsdom cannot render the mode, so a change here is checked in Chromium with `forcedColors: "active"`. The Settings switch keeps a `ButtonText` border and a system-colored knob (on and off differ by position), and the checkbox is a bordered box with a tick whose focus outline is the global one on its 24px root (the box's ring is a box-shadow, which the mode drops); both were checked that way.
 - **A view's panel is named by the page heading** (`ViewPanel` in `Dashboard.tsx`: `aria-labelledby` the `h1`, `id="view-title"`). Radix points a panel at its tab trigger, but the navigation is `SectionNav`, not `TabsTrigger`, so that id never existed and every panel was unnamed; `tests/App.test.tsx` checks each panel's `aria-labelledby` resolves to the heading. A panel that does have real triggers (`ExportGuide`) keeps Radix's own wiring.
 - **The checkbox is a 24 by 24 target drawing a 16 by 16 box** (`ui/checkbox.tsx`: the root is the target and takes the extra back with `-m-1`, the box is a child styled through `group-*`). Sizes are measured in Chromium and pinned as classes in `tests/checkbox.test.tsx`, since jsdom has no layout. What axe still lists as `target-size` "incomplete" on Overview and Body Comp is inline links inside a sentence, which WCAG 2.5.8 exempts and axe cannot tell apart.
 - Still decorative in forced colors, and safe because the value is also text: the M/W/G bars on Workouts rows, the verdict pills' tint and Relative strength's split bar (its tinted halves and colored fills; every part is also a sentence with its figure).
