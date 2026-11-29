@@ -289,17 +289,14 @@ export function SettingsButton({ active, onOpen }: { active: boolean; onOpen: ()
  * backing up to or restoring from a file, syncing to or from another device, accent and
  * color mode, and Start over.
  *
- * These used to be six separate controls across the header (and "Replace
- * file" for InBody only on the Body Comp tab), then a slide-over sheet. They're used
- * monthly at most — a fresh export, a new device, a one-time theme pick — so they don't
- * earn permanent header space next to controls used on every visit, but the list outgrew
- * a sheet (backup passphrases, a sync wizard and branding all open dialogs of their own),
- * so it now has a page. Each control still calls exactly the handler it did before
- * (`handleFile`, `handleBodyCompFile`, the sync handlers, `reset`), so moving them here
- * changes where they live, not what they do.
+ * These are used monthly at most (a fresh export, a new device, a one-time theme pick), so
+ * they don't earn permanent header space next to controls used on every visit. Each control
+ * calls the handler a first upload or the header once used (`handleFile`,
+ * `handleBodyCompFile`, the sync handlers, `reset`); the page changes where they live, not
+ * what they do.
  *
- * The page is mounted only while it is showing, so what the sheet cleared on close (a
- * passphrase typed for a backup) is cleared on leaving, by unmounting.
+ * The page is mounted only while it is showing, so what a passphrase typed for a backup
+ * holds is cleared on leaving, by unmounting.
  *
  * Start over keeps its existing split: confirmed through an AlertDialog when
  * real uploaded data is at stake, immediate in sample mode, where nothing
