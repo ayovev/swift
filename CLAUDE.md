@@ -473,7 +473,10 @@ home. Read the header comments of the files named here before moving anything be
   onto their own row). Overview (the front page, on its own), Training (Workouts and Lifts, then the ten GPP
   domains, three modalities and Movements — a classification of those same workouts, not separate
   data, which is what their group headers are there to say), Body (Body Comp) and Insights
-  (Progress, Timeline, Relative strength) and Reports (the Progress report, a printable page; see "Architecture: reports"). The views
+  (Progress, Timeline, Relative strength) and Reports (the Progress report, a printable page; see "Architecture: reports"). Each section
+  link carries a decorative lucide icon (`SECTION_ICONS` in `SectionNav.tsx`, `aria-hidden`, shown from `sm` up so the phone row is unchanged), as
+  Settings does. Sections only, on purpose: the Training row has no width to spare, and sixteen look-alike icons would not tell the ten domains apart. The
+  glyphs were picked from three candidates each at 14px; avoid ones that suggest a direction or a judgment (a trend arrow, a scale). The views
   inside a section are a plain row of tabs under the page title, never a dropdown, so every
   sibling is visible; a one-view section shows no second row. Where a section mixes two kinds of
   view (Training's Domains and Modalities), each group's label sits *above* its tabs as a
