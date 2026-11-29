@@ -17,7 +17,7 @@ import {
 import { CROSSFIT_DEFINITIONS, DOMAIN_LIST } from "@/types/dashboard";
 import { MODALITY_LIST, MODALITY_NAMES } from "@/types/modality";
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { ChevronLeft, ChevronRight, Dumbbell, FileText, LayoutDashboard, Scale, TrendingUp, type LucideIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, LayoutDashboard, Lightbulb, PersonStanding, Weight, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type Section = "Overview" | "Training" | "Body" | "Insights" | "Reports";
@@ -67,9 +67,9 @@ export const SECTIONS: { id: Section; groups: SubGroup[] }[] = [
  */
 const SECTION_ICONS: Record<Section, LucideIcon> = {
   Overview: LayoutDashboard,
-  Training: Dumbbell,
-  Body: Scale,
-  Insights: TrendingUp,
+  Training: Weight,
+  Body: PersonStanding,
+  Insights: Lightbulb,
   Reports: FileText,
 };
 
