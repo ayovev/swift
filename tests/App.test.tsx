@@ -559,6 +559,85 @@ describe("App — stale workout log nudge", () => {
   });
 });
 
+describe("App — stale nudges are for the athlete role", () => {
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+  const workoutLine = () => screen.queryByRole("complementary", { name: "Workout log may be out of date" });
+  const bodyLine = () => screen.queryByRole("complementary", { name: "InBody file may be out of date" });
+  afterEach(() => localStorage.removeItem("swift.audience"));
+
+  async function seed(bodyDays: number | null, workoutDays = 45) {
+    await saveWorkoutRows((await loadSampleRows()).slice(0, 5));
+    await saveWorkoutMeta({ uploadedAt: daysAgo(workoutDays) });
+    await saveBodyCompRows(await loadSampleInBodyRows());
+    if (bodyDays !== null) await saveBodyCompMeta({ uploadedAt: daysAgo(bodyDays) });
+  }
+
+  it("does not show the workout line to a coach, and does to an athlete", async () => {
+    await seed(null);
+    localStorage.setItem("swift.audience", "coach");
+    const coach = renderApp();
+    await findDashboard();
+    expect(workoutLine()).toBeNull();
+    coach.unmount();
+    localStorage.setItem("swift.audience", "athlete");
+    renderApp();
+    await findDashboard();
+    expect(workoutLine()).not.toBeNull();
+  });
+
+  it("shows the InBody line on Body Comp only, once the upload is 90 days old", async () => {
+    await seed(95, 1);
+    renderApp();
+    await findDashboard();
+    expect(bodyLine()).toBeNull(); // not on Overview
+    fireEvent.click(screen.getByRole("button", { name: "Body" }));
+    expect(bodyLine()).not.toBeNull();
+    expect(bodyLine()).toHaveTextContent(/InBody file uploaded 95 days ago/);
+  });
+
+  it("stays quiet for a younger InBody upload, a cache with no upload date, and a coach", async () => {
+    await seed(60, 1);
+    const young = renderApp();
+    await findDashboard();
+    fireEvent.click(screen.getByRole("button", { name: "Body" }));
+    expect(bodyLine()).toBeNull();
+    young.unmount();
+    await idbClearAll();
+
+    await seed(null, 1);
+    const old = renderApp();
+    await findDashboard();
+    fireEvent.click(screen.getByRole("button", { name: "Body" }));
+    expect(bodyLine()).toBeNull();
+    old.unmount();
+    await idbClearAll();
+
+    await seed(200, 1);
+    localStorage.setItem("swift.audience", "coach");
+    renderApp();
+    await findDashboard();
+    fireEvent.click(screen.getByRole("button", { name: "Body" }));
+    expect(bodyLine()).toBeNull();
+  });
+
+  it("'Remind me later' hides the InBody line for 30 days and persists it, leaving the workout log's alone", async () => {
+    await seed(120, 1);
+    renderApp();
+    await findDashboard();
+    fireEvent.click(screen.getByRole("button", { name: "Body" }));
+    fireEvent.click(within(bodyLine()!).getByRole("button", { name: "Remind me later" }));
+    expect(bodyLine()).toBeNull();
+    await waitFor(async () => {
+      const until = (await loadBodyCompMeta())?.staleSnoozedUntil;
+      expect(until).toBeTruthy();
+      const days = (Date.parse(until!) - Date.now()) / 86_400_000;
+      expect(days).toBeGreaterThan(29);
+      expect(days).toBeLessThanOrEqual(30);
+    });
+    expect((await loadWorkoutMeta())?.staleSnoozedUntil).toBeUndefined();
+  });
+});
+
 describe("App — keyboard entry", () => {
   it("starts at a skip link to the page, and keeps the view panels out of the tab order", async () => {
     await saveWorkoutRows([graceRow("01/05/2020")]);

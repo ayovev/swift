@@ -56,6 +56,9 @@ export type InteractionName =
   | "weigh_in_delete_undone"
   | "stale_log_replace_clicked"
   | "stale_log_snoozed"
+  // The same two for the InBody file's line on Body Comp.
+  | "stale_body_comp_replace_clicked"
+  | "stale_body_comp_snoozed"
   // A chart point picked (the list below narrows to it), and a picked point followed to its workouts on another view. Never which
   // point, bucket, date, lift or count: only that it happened.
   | "chart_point_selected"

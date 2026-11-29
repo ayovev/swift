@@ -12,7 +12,8 @@ import { OverviewTab } from "./OverviewTab";
 import { BodyCompTab, BodyTrainingTab, DomainTab, LiftHistoryTab, LiftsTab, ModalityTab, MovementsTab, RelativeStrengthTab, ReportsTab, SkillsTab, TimelineTab, TrainingMixTab, WorkoutsTab, preloadViews } from "./lazyViews";
 import { LazyView } from "@/components/ui/LazyView";
 import { capturePick } from "./charts/ChartPick";
-import { StaleLogNudge } from "./StaleLogNudge";
+import { StaleBodyCompNudge, StaleLogNudge } from "./StaleLogNudge";
+import { readAudience } from "@/lib/audience";
 import type { OutgoingDataset } from "@/lib/sync/syncSession";
 import {
   ALL_TABS,
@@ -36,7 +37,7 @@ import { dailyGranularityFits, type Granularity } from "@/lib/analytics/granular
 import { capture } from "@/lib/posthog";
 import { cn } from "@/lib/utils";
 import { lastLoggedDate, overviewScopeSentence } from "@/lib/analytics/overview";
-import { logStaleness } from "@/lib/analytics/staleness";
+import { bodyCompStaleness, logStaleness } from "@/lib/analytics/staleness";
 import type { WorkoutMeta } from "@/lib/storage/workoutStorage";
 import type { BodyCompMeta } from "@/lib/storage/bodyCompStorage";
 import { DOMAIN_LIST, type Domain } from "@/types/dashboard";
@@ -64,6 +65,7 @@ interface DashboardProps {
   workoutMeta: WorkoutMeta | null;
   bodyCompMeta: BodyCompMeta | null;
   onSnoozeStaleNudge: () => void;
+  onSnoozeStaleBodyCompNudge: () => void;
   onRemoveDataset: (dataset: RemovableDataset) => void;
   onWorkoutFile: (file: File) => void;
   bodyComp: BodyCompState;
@@ -94,6 +96,7 @@ export function Dashboard({
   workoutMeta,
   bodyCompMeta,
   onSnoozeStaleNudge,
+  onSnoozeStaleBodyCompNudge,
   onRemoveDataset,
   onWorkoutFile,
   bodyComp,
@@ -127,12 +130,26 @@ export function Dashboard({
   const today = dayjs().format("YYYY-MM-DD");
   // Only where the whole history is read as of today (Overview, Insights), and only for an
   // athlete's own upload: sample data is generated up to today and is never stored.
+  // Both stale-file nudges are for an athlete: it is the athlete who re-exports, and a coach works from whatever file an athlete
+  // sent. The role is the same per-device preference Settings sets, an athlete until chosen otherwise.
+  const athlete = (readAudience() ?? "athlete") === "athlete";
   const staleness =
-    source === "upload" && !usesRange && !settingsPage
+    source === "upload" && athlete && !usesRange && !settingsPage
       ? logStaleness({
           uploadedAt: workoutMeta?.uploadedAt ?? null,
           snoozedUntil: workoutMeta?.staleSnoozedUntil ?? null,
           lastWorkoutOn: lastLoggedDate(insights.allRows, today),
+          today,
+          now: dayjs().toISOString(),
+        })
+      : null;
+
+  // The InBody file's line is on the Body Comp view, where that file is read and its own "Replace file" already is.
+  const bodyCompStale =
+    source === "upload" && athlete && tab === BODY_COMP_TAB && bodyComp.status === "ready"
+      ? bodyCompStaleness({
+          uploadedAt: bodyCompMeta?.uploadedAt ?? null,
+          snoozedUntil: bodyCompMeta?.staleSnoozedUntil ?? null,
           today,
           now: dayjs().toISOString(),
         })
@@ -373,6 +390,14 @@ export function Dashboard({
               includeLastWorkout={sectionOf(tab) !== "Overview"}
               onWorkoutFile={onWorkoutFile}
               onSnooze={onSnoozeStaleNudge}
+            />
+          ) : null}
+          {bodyCompStale ? (
+            <StaleBodyCompNudge
+              staleness={bodyCompStale}
+              today={today}
+              onBodyCompFile={onBodyCompFile}
+              onSnooze={onSnoozeStaleBodyCompNudge}
             />
           ) : null}
           {settingsPage ? null : <SubNav value={tab} onValueChange={onTabChange} />}

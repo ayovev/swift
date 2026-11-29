@@ -2,7 +2,7 @@ import { History } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FilePickerButton } from "./FilePickerButton";
 import { shortDate } from "@/lib/analytics/overview";
-import type { LogStaleness } from "@/lib/analytics/staleness";
+import type { BodyCompStaleness, LogStaleness } from "@/lib/analytics/staleness";
 import { capture } from "@/lib/posthog";
 
 interface StaleLogNudgeProps {
@@ -38,10 +38,26 @@ export function staleLogSentence(s: LogStaleness, today: string, includeLastWork
  * export probably exists. Shown on Overview and the Insights views, which read
  * the whole history as of today; see Dashboard.tsx.
  */
-export function StaleLogNudge({ staleness, today, includeLastWorkout, onWorkoutFile, onSnooze }: StaleLogNudgeProps) {
+function StaleNudge({
+  label,
+  sentence,
+  replaceLabel,
+  onFile,
+  onReplaceClicked,
+  onSnooze,
+  onSnoozeClicked,
+}: {
+  label: string;
+  sentence: string;
+  replaceLabel: string;
+  onFile: (file: File) => void;
+  onReplaceClicked: () => void;
+  onSnooze: () => void;
+  onSnoozeClicked: () => void;
+}) {
   return (
     <aside
-      aria-label="Workout log may be out of date"
+      aria-label={label}
       className="flex flex-col gap-3 rounded-md border border-accent-border bg-accent-subtle px-4 py-2.5 text-sm"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
@@ -51,16 +67,16 @@ export function StaleLogNudge({ staleness, today, includeLastWorkout, onWorkoutF
         <p className="flex items-start gap-2.5 leading-relaxed">
           <History className="mt-0.5 size-4 shrink-0 text-accent-link" aria-hidden="true" />
           {/* A non-breaking space inside each "Sep 11" so a date never splits across lines at phone width. */}
-          <span>{staleLogSentence(staleness, today, includeLastWorkout).replace(/([A-Z][a-z]{2}) (\d)/g, "$1\u00a0$2")}</span>
+          <span>{sentence.replace(/([A-Z][a-z]{2}) (\d)/g, "$1\u00a0$2")}</span>
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <FilePickerButton
             variant="default"
-            ariaLabel="Replace file, workout log"
+            ariaLabel={replaceLabel}
             className="h-8"
             onFile={(file) => {
-              capture({ name: "interaction_used", props: { interaction: "stale_log_replace_clicked" } });
-              onWorkoutFile(file);
+              onReplaceClicked();
+              onFile(file);
             }}
           >
             Replace file
@@ -70,7 +86,7 @@ export function StaleLogNudge({ staleness, today, includeLastWorkout, onWorkoutF
             size="sm"
             className="h-8 text-muted-foreground"
             onClick={() => {
-              capture({ name: "interaction_used", props: { interaction: "stale_log_snoozed" } });
+              onSnoozeClicked();
               onSnooze();
             }}
           >
@@ -79,5 +95,49 @@ export function StaleLogNudge({ staleness, today, includeLastWorkout, onWorkoutF
         </div>
       </div>
     </aside>
+  );
+}
+
+export function StaleLogNudge({ staleness, today, includeLastWorkout, onWorkoutFile, onSnooze }: StaleLogNudgeProps) {
+  return (
+    <StaleNudge
+      label="Workout log may be out of date"
+      sentence={staleLogSentence(staleness, today, includeLastWorkout)}
+      replaceLabel="Replace file, workout log"
+      onFile={onWorkoutFile}
+      onReplaceClicked={() => capture({ name: "interaction_used", props: { interaction: "stale_log_replace_clicked" } })}
+      onSnooze={onSnooze}
+      onSnoozeClicked={() => capture({ name: "interaction_used", props: { interaction: "stale_log_snoozed" } })}
+    />
+  );
+}
+
+/** The InBody file's sentence: its age leads, then the way out. */
+export function staleBodyCompSentence(s: BodyCompStaleness, today: string): string {
+  return `InBody file uploaded ${s.days} days ago (${shortDate(s.uploadedOn, today)}). Upload a newer export.`;
+}
+
+/** The same quiet line for the InBody file, on the Body Comp view. */
+export function StaleBodyCompNudge({
+  staleness,
+  today,
+  onBodyCompFile,
+  onSnooze,
+}: {
+  staleness: BodyCompStaleness;
+  today: string;
+  onBodyCompFile: (file: File) => void;
+  onSnooze: () => void;
+}) {
+  return (
+    <StaleNudge
+      label="InBody file may be out of date"
+      sentence={staleBodyCompSentence(staleness, today)}
+      replaceLabel="Replace file, InBody"
+      onFile={onBodyCompFile}
+      onReplaceClicked={() => capture({ name: "interaction_used", props: { interaction: "stale_body_comp_replace_clicked" } })}
+      onSnooze={onSnooze}
+      onSnoozeClicked={() => capture({ name: "interaction_used", props: { interaction: "stale_body_comp_snoozed" } })}
+    />
   );
 }

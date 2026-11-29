@@ -343,6 +343,7 @@ body fat have no band, because nothing compares them.
 
 - **One athlete.** The `PV_*` thresholds were validated on the bundled sample and one real export, which is the same athlete (the real export
   contains the sample's rows plus newer ones). Check them on another athlete's export before trusting them.
+- **Stale-file thresholds.** 30 days for the workout log and 90 for the InBody file (snoozes 7 and 30) are first drafts. The 90 rests on one synthetic quarterly file, not real scan history; check both against how often athletes actually re-export and scan (see "Architecture: the stale-log nudge").
 - **Noise band.** `weightNoiseBand.ts`'s band comes from `paired-scans`, `residual` or `default`; anyone scanning monthly or less lands on `residual` or
   `default` (3 lb for weight), which is why manual weigh-ins exist.
 - **Weigh-in delete has no confirmation; it has Undo** for ten seconds (`WeighInsPanel.tsx`, `weigh_in_delete_undone`). An entry delete
@@ -584,6 +585,8 @@ computes (`src/components/reports/`), reached from the Reports section (one view
 
 ## Architecture: the stale-log nudge
 
+Both stale-file nudges are **for the athlete role only** (`Dashboard.tsx` reads the same per-device `readAudience()` Settings sets, an athlete until chosen otherwise): it is the athlete who re-exports, and a coach works from whatever file an athlete sent. The role is a self-declared preference, so this says who the line is for; it is not a security boundary. The workout log's line is described first, the InBody file's after it.
+
 When the stored workout log is old, Overview and the Insights views show one quiet line (`StaleLogNudge.tsx`) with "Replace file" (the same
 `handleFile` Settings uses) and "Remind me later". `lib/analytics/staleness.ts` decides: stale means the **upload** is `STALE_LOG_DAYS` (30) old,
 measured from `uploadedAt`, **not** from the last workout, because a layoff leaves an old last workout in a perfectly current file. Only a cache
@@ -597,6 +600,13 @@ saved before `uploadedAt` existed falls back to the last workout's age. `today` 
   A replacement's reveal says how many entries it added (`countNewRows`, `lib/analytics/newRows.ts`: a multiset on day, title, description and
   score, so an edited score counts as new) and says "No new workouts" when none; a first upload has no such line.
 - Per-device, so it does not sync or back up. Analytics: `stale_log_replace_clicked` and `stale_log_snoozed`, value-free.
+
+**The InBody file has its own line** (`StaleBodyCompNudge`, on the Body Comp view only, so Overview never shows two), from `bodyCompStaleness` in `staleness.ts`. It runs on the same
+rule with different numbers, all in `insightConfig.ts`: stale at `STALE_BODY_COMP_DAYS` (90) from `BodyCompMeta.uploadedAt`, snoozed for `STALE_BODY_COMP_SNOOZE_DAYS` (30). It is 90 and not 30 because
+scans are far less frequent than workouts (the bundled sample, which is synthetic, is quarterly), so a 30-day line would nudge a quarterly scanner about two months in three with nothing new to add;
+the snooze is longer so a 90-day line does not return weekly. **A cache with no upload date is never nudged**: unlike the workout log there is no fallback to the newest record, because a last-scan
+age would nag a quarterly scanner forever. The snooze lives in `body-comp-meta` and a new file clears it. `tests/staleness.test.ts` pins the four numbers on purpose: changing one is a decision. Analytics:
+`stale_body_comp_replace_clicked` and `stale_body_comp_snoozed`, value-free. The 90 is unvalidated: the repo bundles no real InBody history.
 
 ## Architecture: app state and local persistence
 

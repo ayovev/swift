@@ -93,6 +93,21 @@ export const STALE_LOG_DAYS = 30;
 /** How long "Remind me later" hides the stale-log line. Tunable. */
 export const STALE_LOG_SNOOZE_DAYS = 7;
 
+/**
+ * How old the InBody file can get before the Body Comp view suggests adding a newer one. Measured from the upload
+ * (`BodyCompMeta.uploadedAt`) for the same reason as the workout log: an athlete who stopped scanning has an old last
+ * scan in a perfectly current file, so the scan date cannot say whether a newer file exists. It is 90, not 30, because
+ * scans are far less frequent than workouts: the bundled sample, which is synthetic, is quarterly (92 days apart), and a
+ * 30-day line would nudge a quarterly scanner about two months in three with nothing new to add. A monthly scanner is
+ * nudged a little late, which a quiet line can afford. A cache with no upload date is never nudged (a scan-date
+ * fallback would nag a quarterly scanner forever). Tunable, a first draft: the repo bundles no real InBody history,
+ * so check it against how often athletes actually scan.
+ */
+export const STALE_BODY_COMP_DAYS = 90;
+
+/** How long "Remind me later" hides the InBody line. Longer than the workout log's, so a 90-day line does not return weekly. Tunable. */
+export const STALE_BODY_COMP_SNOOZE_DAYS = 30;
+
 // ── Rep schemes and body-weight readings (insights/) ────────────────────
 
 /**

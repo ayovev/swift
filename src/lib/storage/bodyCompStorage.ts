@@ -26,6 +26,8 @@ export function loadBodyCompRows(): Promise<InBodyRow[] | undefined> {
  */
 export interface BodyCompMeta {
   uploadedAt: string;
+  /** ISO timestamp; the reminder stays hidden until this passes. A new file starts without one. */
+  staleSnoozedUntil?: string;
 }
 
 export function saveBodyCompMeta(meta: BodyCompMeta): Promise<void> {

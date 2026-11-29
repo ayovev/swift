@@ -29,7 +29,7 @@ import {
   type WorkoutMeta,
 } from "@/lib/storage/workoutStorage";
 import { countNewRows } from "@/lib/analytics/newRows";
-import { STALE_LOG_SNOOZE_DAYS } from "@/lib/analytics/insightConfig";
+import { STALE_BODY_COMP_SNOOZE_DAYS, STALE_LOG_SNOOZE_DAYS } from "@/lib/analytics/insightConfig";
 import type { InBodyRow } from "@/types/inbody";
 import type { TimelineEntry } from "@/types/timeline";
 import type { SugarWodRow } from "@/types/sugarwod";
@@ -345,6 +345,19 @@ export default function App() {
     });
   }, []);
 
+  // The InBody line's "Remind me later", persisted in the InBody meta like the workout log's, and only for an upload.
+  const snoozeStaleBodyCompNudge = useCallback(() => {
+    setBodyCompMeta((prev) => {
+      if (!prev) return prev;
+      const next: BodyCompMeta = {
+        ...prev,
+        staleSnoozedUntil: dayjs().add(STALE_BODY_COMP_SNOOZE_DAYS, "day").toISOString(),
+      };
+      void saveBodyCompMeta(next);
+      return next;
+    });
+  }, []);
+
   const handleFile = useCallback(
     (file: File) => void run("upload", () => Promise.resolve(file)),
     [run]
@@ -521,6 +534,7 @@ export default function App() {
           workoutMeta={workoutMeta}
           bodyCompMeta={bodyCompMeta}
           onSnoozeStaleNudge={snoozeStaleNudge}
+          onSnoozeStaleBodyCompNudge={snoozeStaleBodyCompNudge}
           onWorkoutFile={handleFile}
           bodyComp={bodyComp}
           onBodyCompFile={handleBodyCompFile}
