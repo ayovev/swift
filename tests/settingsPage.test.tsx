@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SettingsSheet } from "@/components/dashboard/SettingsSheet";
+import { SettingsPage } from "@/components/dashboard/SettingsPage";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import type { DataSource } from "@/App";
 
@@ -11,7 +11,7 @@ afterEach(() => {
 function renderSheet(source: DataSource, onReset = vi.fn()) {
   render(
     <ThemeProvider>
-      <SettingsSheet
+      <SettingsPage
         source={source}
         workoutRows={[]}
         onWorkoutFile={vi.fn()}
@@ -25,14 +25,15 @@ function renderSheet(source: DataSource, onReset = vi.fn()) {
         onSyncedTimeline={vi.fn()}
         onSyncedWeighIns={vi.fn()}
         onReset={onReset}
+        onBack={vi.fn()}
+        backLabel="Overview"
       />
     </ThemeProvider>
   );
-  fireEvent.click(screen.getByRole("button", { name: "Settings" }));
   return onReset;
 }
 
-describe("SettingsSheet", () => {
+describe("SettingsPage", () => {
   it("shows the stored role and switches it only after a confirmation", async () => {
     localStorage.setItem("swift.audience", "coach");
     renderSheet("upload");
@@ -54,9 +55,8 @@ describe("SettingsSheet", () => {
     expect(localStorage.getItem("swift.audience")).toBe("athlete");
   });
 
-  it("groups data, devices, appearance and start over in one sheet", async () => {
+  it("groups data, devices, appearance and start over on one page", async () => {
     renderSheet("upload");
-    await screen.findByRole("dialog", { name: "Settings" });
     for (const name of ["Your data", "Backup", "Other devices", "Appearance", "Start over"]) {
       expect(screen.getByRole("region", { name })).toBeInTheDocument();
     }

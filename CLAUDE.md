@@ -42,12 +42,12 @@ Run tests from the repo root: `tests/fixtures/sampleRows.ts` resolves the sample
    rows (SugarWOD and, separately, InBody) are cached in the browser's own IndexedDB
    (`src/lib/storage/`) purely so a reload doesn't force a re-upload. It doesn't relax the rule
    above — the data still never leaves the browser, and there is still no backend or account
-   behind it. "Start over" (in the dashboard's Settings sheet, calling `App.tsx`'s `reset()`)
+   behind it. "Start over" (in the dashboard's Settings page, calling `App.tsx`'s `reset()`)
    wipes it via `idbClearAll()` — gated behind a confirmation dialog whenever real data is
    loaded, since it's the one control that clears everything at once (see "Architecture: app
    state and local persistence" below) — and the bundled sample file is deliberately never
    written to this store, so demo mode never leaves anything behind. Two narrower controls —
-   "Replace file" for the workout log and for InBody, both in the dashboard's Settings sheet
+   "Replace file" for the workout log and for InBody, both on the dashboard's Settings page
    (the InBody one also on the Body Comp view) — let an athlete bring in a fresh CSV without
    wiping anything else. They call the exact same upload handlers a first upload uses, so only
    the one dataset being replaced changes. Backup download/restore (Settings; restore also on the
@@ -511,9 +511,12 @@ home. Read the header comments of the files named here before moving anything be
   from the whole unfiltered log as of today — a date control there would silently do nothing.
   Overview does the same, adding the last logged date ("Uses your full history, as of today. Last
   workout logged Nov 6."), so an old export explains its own low recent numbers.
-- **Manage** and **Preferences** (monthly at most / once) — `SettingsSheet.tsx`, behind the
-  header's single Settings button (a ghost button in muted text, so it never out-weighs the
-  section links): replace either file, back up to or restore from a file, send/receive to another
+- **Manage** and **Preferences** (monthly at most / once) — `SettingsPage.tsx`, a view of its own
+  (`SETTINGS_TAB`) behind the header's single Settings button (a ghost button in muted text, so it never out-weighs the
+  section links). It is a tab like any other, switched through `onTabChange`, but it is deliberately in neither `ALL_TABS` nor
+  `SECTIONS` (no section is marked while it shows, and it has no scope line or sub-navigation); it has a Back to the section
+  it was opened from, and it unmounts on leaving, which clears a passphrase typed for a backup. It was a slide-over sheet until
+  it outgrew one. It holds: replace either file, back up to or restore from a file, send/receive to another
   device, accent and mode, Start over. Every control there calls the same handler it did when it lived in the header; moving
   them changed where they live, not what they do. The accent/mode UI there is a second rendering
   of the same `useTheme()` state `ThemeControls.tsx` renders on the landing page.
@@ -635,7 +638,7 @@ added after the app initially held everything in memory only.
   otherwise a reload right after would restore the *previous* file's leftover view prefs over
   the new file's fresh state.
 - **Updating in place**: two controls let an athlete bring in a fresh CSV without touching
-  anything else. "Replace file" for each dataset in the Settings sheet (`SettingsSheet.tsx`),
+  anything else. "Replace file" for each dataset on the Settings page (`SettingsPage.tsx`),
   plus the InBody one repeated on `BodyCompTab.tsx`'s ready state, are all `FilePickerButton`
   (`src/components/dashboard/FilePickerButton.tsx`) — a plain click-to-browse trigger using the
   same hidden-`<input>` mechanics as `UploadDropzone` (including resetting the input's value so
@@ -660,7 +663,7 @@ added after the app initially held everything in memory only.
   silently restore the data the button just appeared to discard. This also clears `range` and
   `granularity` back to their in-memory defaults (`null`/`monthly`) on the next restore, same as
   the two uploaded datasets. `reset()` itself is unchanged, but the "Start over" button that
-  calls it (in the Settings sheet) is now gated behind a confirmation `AlertDialog`
+  calls it (on the Settings page) is now gated behind a confirmation `AlertDialog`
   (`src/components/ui/alert-dialog.tsx`) whenever `source === "upload"` — sample mode still
   resets in one click, since nothing persisted is at risk there. The dialog's copy names exactly
   what gets deleted (workout log, body composition history, weigh-ins, timeline entries) so this is the one
@@ -719,7 +722,7 @@ and Recharts series pick it up with no per-component wiring.
 
 ## Accessibility conventions
 
-Measured with axe-core (WCAG 2.2 AA and best-practice rules) in Chromium over every view, the landing and role-split screens, the Settings sheet (with
+Measured with axe-core (WCAG 2.2 AA and best-practice rules) in Chromium over every view, the landing and role-split screens, the Settings page (with
 Branding) and the entry dialog, in light, dark and emulated forced colors, with a coach brand set, and at 375px wide, plus the states that render different markup: charts
 as tables, an expanded workout row, an opened Progress row, a selected Timeline entry, Body Comp with data, a picked chart point and a hovered button. All clean. Scan those
 states, not only each view's default, because the defaults missed real findings. Keep it that way:

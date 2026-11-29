@@ -39,4 +39,4 @@ needs what, and `tests/lazySplit.test.ts` fails if a static import undoes any of
   reachable. That chain was real once: `weighIns` -> `bodyContext` -> `display` -> `sessions` -> `liftSubjects` -> `buildDashboardData` -> the lexicon,
   broken by moving `REPS_PER_ROUND` and `parseRoundsReps` into `insights/roundsReps.ts`. Keep that file, and anything the upload screen imports, free of
   imports from the pipeline.
-- **Not split, left for later:** `react-day-picker` and `date-fns` ride in the Dashboard chunk with the Settings sheet and date picker.
+- **Not split, left for later:** `react-day-picker` and `date-fns` ride in the Dashboard chunk with the Settings page and date picker.

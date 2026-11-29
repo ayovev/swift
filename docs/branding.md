@@ -52,7 +52,7 @@ Persona: the coach (`Audience = "coach"`), loading one athlete's export at a tim
 
 Brand profile = `{ logo (raster, normalized), name (<= 60 chars), color (hex) }`, each optional.
 
-- **FR-1 Setup** lives in a "Branding" section of `SettingsSheet.tsx`. Shown to coaches; for an athlete audience the section is hidden, not deleted (switching role never loses the brand).
+- **FR-1 Setup** lives in a "Branding" section of `SettingsPage.tsx`. Shown to coaches; for an athlete audience the section is hidden, not deleted (switching role never loses the brand).
 - **FR-2 Logo upload** accepts PNG, JPEG, WebP, up to 5 MB on input. **SVG is rejected in v1** (script risk if ever inlined; raster is enough). The file is decoded and **re-encoded through a canvas** to a max 512 px long edge, which strips EXIF (including GPS) and bounds storage to well under 100 KB. Errors are plain sentences (e.g. "That file isn't a PNG, JPEG or WebP image"), per the `plainParseMessage()` voice. Use `FilePickerButton` and the `aria-hidden` file-input pattern.
 - **FR-3 Name** is plain text, rendered as text only. It becomes the logo's alt text; with no name, alt is "Gym logo".
 - **FR-4 Color** is a free hex picker. It feeds the existing accent pipeline (`palette.ts`: `deriveRamp`, `clampToGamut`, `pickForeground`) as a custom swatch. The color keeps its own hue, chroma (up to the stock ceiling) and lightness: each interactive role (button fill and focus ring 3:1 on the page, link 4.5:1, the label on the fill and its hover 4.5:1) starts at the color's own lightness and moves away from the page only as far as its rule needs, so a color that already works in a mode is shown as it is in that mode. If the color still fails a rule it is adjusted programmatically and the adjustment is shown; thresholds are never lowered. It must stay at least 8 OKLab-x100 from `--destructive` (CLAUDE.md open item). A coach can still choose a stock accent; choosing one replaces the brand color use, and "Use brand color" restores it.
@@ -89,7 +89,7 @@ One phase: the brand profile and web app (FR-1 to FR-12). It adds no dependency.
 
 ## 10. Implementation notes (for the build phase)
 
-Reuse: `FilePickerButton`, `SettingsSheet.tsx` sections, `palette.ts`/`contrast.ts`, the `useTheme()` and `swift.audience` localStorage pattern, `AlertDialog` for removal. New: `src/lib/brand/` (image normalization, storage, color derivation as pure functions, luminance check) and `src/components/BrandMark.tsx`. Tests: pure-function tests for image sizing, luminance and color adjustment (jsdom has no canvas, so decoding is verified in Chromium), brand storage fallback, themeContrast over brand colors, analytics payload check, lazySplit unchanged.
+Reuse: `FilePickerButton`, `SettingsPage.tsx` sections, `palette.ts`/`contrast.ts`, the `useTheme()` and `swift.audience` localStorage pattern, `AlertDialog` for removal. New: `src/lib/brand/` (image normalization, storage, color derivation as pure functions, luminance check) and `src/components/BrandMark.tsx`. Tests: pure-function tests for image sizing, luminance and color adjustment (jsdom has no canvas, so decoding is verified in Chromium), brand storage fallback, themeContrast over brand colors, analytics payload check, lazySplit unchanged.
 
 ## 11. Docs to update with the build
 

@@ -10,6 +10,7 @@ import {
   SKILLS_REPORT_TAB,
   TIMELINE_TAB,
   RELATIVE_STRENGTH_TAB,
+  SETTINGS_TAB,
   TRAINING_MIX_REPORT_TAB,
   WORKOUTS_TAB,
 } from "./tabs";
@@ -80,6 +81,7 @@ export function pageTitleOf(value: string): string {
   if (modality) return MODALITY_NAMES[modality];
   if (value === BODY_COMP_TAB) return "Body composition";
   if (value === LIFT_HISTORY_TAB) return "Lifts and benchmarks";
+  if (value === SETTINGS_TAB) return "Settings";
   return labelOf(value);
 }
 
@@ -108,7 +110,8 @@ function StableLabel({ children }: { children: string }) {
 
 /** Top-level sections, rendered in the page header. Selecting one opens its first view. */
 export function SectionLinks({ value, onValueChange }: { value: string; onValueChange: (v: string) => void }) {
-  const active = sectionOf(value);
+  // Settings belongs to no section, so none is marked while it shows.
+  const active = value === SETTINGS_TAB ? null : sectionOf(value);
   return (
     <nav aria-label="Sections" className="flex h-12 items-stretch gap-6 sm:h-16 sm:gap-7">
       {SECTIONS.map((s) => {

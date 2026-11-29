@@ -6,7 +6,7 @@ import { SwiftMark } from "@/components/SwiftMark";
 import { BrandMark } from "@/components/BrandMark";
 import { ScopeLine } from "./ScopeLine";
 import { SectionLinks, SubNav, pageSubtitleOf, pageTitleOf, sectionOf } from "./SectionNav";
-import { SettingsSheet } from "./SettingsSheet";
+import { SettingsButton, SettingsPage } from "./SettingsPage";
 import type { BodyCompState } from "./BodyCompTab";
 import { OverviewTab } from "./OverviewTab";
 import { BodyCompTab, BodyTrainingTab, DomainTab, LiftHistoryTab, LiftsTab, ModalityTab, MovementsTab, RelativeStrengthTab, ReportsTab, SkillsTab, TimelineTab, TrainingMixTab, WorkoutsTab, preloadViews } from "./lazyViews";
@@ -27,6 +27,7 @@ import {
   LIFTS_TAB,
   TIMELINE_TAB,
   RELATIVE_STRENGTH_TAB,
+  SETTINGS_TAB,
   WORKOUTS_TAB,
 } from "./tabs";
 import { formatDate } from "./charts/chartUtils";
@@ -109,17 +110,20 @@ export function Dashboard({
   const [timelineSubject, setTimelineSubject] = useState<{ key: string; nonce: number } | null>(null);
   // A subject to open on Progress when it is reached from a row in Overview's "What moved"; `nonce` re-keys the view the same way.
   const [progressSubject, setProgressSubject] = useState<{ key: string; nonce: number } | null>(null);
+  // The view Settings was opened from, so its Back returns there. Nothing else reads it.
+  const [settingsFrom, setSettingsFrom] = useState<string>(OVERVIEW_TAB);
   const { summary } = insights.dashboard;
+  const settingsPage = tab === SETTINGS_TAB;
   // Overview and the Insights views read the whole history as of today, never
   // the selected range (see App.tsx and docs/overview.md).
-  const usesRange = sectionOf(tab) !== "Insights" && sectionOf(tab) !== "Overview" && sectionOf(tab) !== "Reports";
+  const usesRange = !settingsPage && sectionOf(tab) !== "Insights" && sectionOf(tab) !== "Overview" && sectionOf(tab) !== "Reports";
   // On the Reports view only the report sheet prints: the app around it is `print:hidden`.
   const reportPage = sectionOf(tab) === "Reports";
   const today = dayjs().format("YYYY-MM-DD");
   // Only where the whole history is read as of today (Overview, Insights), and only for an
   // athlete's own upload: sample data is generated up to today and is never stored.
   const staleness =
-    source === "upload" && !usesRange
+    source === "upload" && !usesRange && !settingsPage
       ? logStaleness({
           uploadedAt: workoutMeta?.uploadedAt ?? null,
           snoozedUntil: workoutMeta?.staleSnoozedUntil ?? null,
@@ -139,7 +143,7 @@ export function Dashboard({
 
   // Built once per data change, not on every render — JSON.stringify-ing the
   // full unfiltered workout log (and body comp, if present) is real work at
-  // ~1,200 rows. Only used if "Send to a device" (SettingsSheet) actually starts a
+  // ~1,200 rows. Only used if "Send to a device" (Settings) actually starts a
   // host session (see SyncDialog). Data only: nothing about how the app looks
   // or is configured is ever offered.
   const syncOutgoing = useMemo<OutgoingDataset[]>(() => {
@@ -192,11 +196,17 @@ export function Dashboard({
       setTab(value);
       setTimelineSubject(null);
       setProgressSubject(null);
-      const label = ALL_TABS.find((t) => t.value === value)?.label ?? value;
+      const label = value === SETTINGS_TAB ? "Settings" : (ALL_TABS.find((t) => t.value === value)?.label ?? value);
       capture({ name: "tab_viewed", props: { tab: label, source } });
     },
     [source]
   );
+
+  // Settings is a tab like any other; this only remembers where it was opened from, for its Back.
+  const openSettings = useCallback(() => {
+    if (tab !== SETTINGS_TAB) setSettingsFrom(tab);
+    onTabChange(SETTINGS_TAB);
+  }, [tab, onTabChange]);
 
   // A workout's description by its day and title, for the domain, modality and Movements lists' opened rows. All three key their rows
   // by the same YY-MM-DD date and raw title as all_workouts, so one lookup serves them; the first of a same-day, same-title pair wins.
@@ -266,7 +276,7 @@ export function Dashboard({
       ) : null}
 
       {/* Two things only: where you are (the wordmark and the four sections)
-          and one door to everything else (SettingsSheet). View scope lives
+          and one door to everything else (the Settings button). View scope lives
           with the content below; see ScopeLine. */}
       <header className={cn("border-b border-border", reportPage && "print:hidden")}>
         {/* From lg up, a three-column grid with equal outer tracks, so the
@@ -282,21 +292,7 @@ export function Dashboard({
             <SectionLinks value={tab} onValueChange={onTabChange} />
           </div>
           <div className="ml-auto lg:ml-0 lg:justify-self-end">
-            <SettingsSheet
-              source={source}
-              workoutRows={workoutRows}
-              onWorkoutFile={onWorkoutFile}
-              bodyComp={bodyComp}
-              onBodyCompFile={onBodyCompFile}
-              timeline={timeline}
-              weighIns={weighIns}
-              syncOutgoing={syncOutgoing}
-              onSyncedWorkoutData={onSyncedWorkoutData}
-              onSyncedBodyCompData={onSyncedBodyCompData}
-              onSyncedTimeline={onSyncedTimeline}
-              onSyncedWeighIns={onSyncedWeighIns}
-              onReset={onReset}
-            />
+            <SettingsButton active={settingsPage} onOpen={openSettings} />
           </div>
         </div>
       </header>
@@ -305,10 +301,10 @@ export function Dashboard({
         <div className={cn("mb-8 flex flex-col gap-6", reportPage && "print:hidden")}>
           <div className="flex flex-col gap-2.5">
             <div className="font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase">
-              Training log <span className="text-muted-foreground/50">/</span> {sectionOf(tab)}
+              Training log <span className="text-muted-foreground/50">/</span> {settingsPage ? "Settings" : sectionOf(tab)}
               {/* The span the page covers: the selected range where it applies,
                   else the whole log. */}
-              {usesRange && summary.total_logged > 0 ? (
+              {settingsPage ? null : usesRange && summary.total_logged > 0 ? (
                 <span className="hidden normal-case tracking-normal sm:inline">
                   {"  ·  "}
                   {formatDate(summary.date_start)} – {formatDate(summary.date_end)}
@@ -330,6 +326,7 @@ export function Dashboard({
           </div>
           {/* A ruled row of its own: what the page is (heading, definition)
               ends above the line; how you're viewing it starts below. */}
+          {settingsPage ? null : (
           <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t border-border pt-4">
             {usesRange && insights.dateBounds ? (
               <ScopeLine
@@ -363,6 +360,7 @@ export function Dashboard({
               </div>
             ) : null}
           </div>
+          )}
           {staleness ? (
             <StaleLogNudge
               staleness={staleness}
@@ -372,7 +370,7 @@ export function Dashboard({
               onSnooze={onSnoozeStaleNudge}
             />
           ) : null}
-          <SubNav value={tab} onValueChange={onTabChange} />
+          {settingsPage ? null : <SubNav value={tab} onValueChange={onTabChange} />}
         </div>
 
         <Tabs value={tab} onValueChange={onTabChange} className="gap-6">
@@ -444,6 +442,26 @@ export function Dashboard({
             <LazyView>
               <LiftsTab key={progressSubject?.nonce ?? 0} workouts={workoutRows} scans={bodyComp.status === "ready" ? bodyComp.rows : []} weighIns={weighIns} onSeeOnTimeline={onSeeOnTimeline} focusSubjectKey={progressSubject?.key ?? null} />
             </LazyView>
+          </TabsContent>
+
+          <TabsContent value={SETTINGS_TAB}>
+            <SettingsPage
+              source={source}
+              workoutRows={workoutRows}
+              onWorkoutFile={onWorkoutFile}
+              bodyComp={bodyComp}
+              onBodyCompFile={onBodyCompFile}
+              timeline={timeline}
+              weighIns={weighIns}
+              syncOutgoing={syncOutgoing}
+              onSyncedWorkoutData={onSyncedWorkoutData}
+              onSyncedBodyCompData={onSyncedBodyCompData}
+              onSyncedTimeline={onSyncedTimeline}
+              onSyncedWeighIns={onSyncedWeighIns}
+              onReset={onReset}
+              onBack={() => onTabChange(settingsFrom)}
+              backLabel={sectionOf(settingsFrom)}
+            />
           </TabsContent>
 
           <TabsContent value={REPORTS_TAB}>

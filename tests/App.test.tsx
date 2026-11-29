@@ -47,10 +47,10 @@ async function findRangeView() {
   fireEvent.click(screen.getByRole("button", { name: "Training" }));
 }
 
-/** Start over, the file pickers and sync live in the Settings sheet (SettingsSheet.tsx). */
+/** Start over, the file pickers and sync live in the Settings view (SettingsPage.tsx). */
 async function openSettings() {
   fireEvent.click(await findDashboard());
-  return screen.findByRole("dialog", { name: "Settings" });
+  return screen.findByRole("heading", { level: 1, name: "Settings" });
 }
 
 /** The grouping control is a Radix dropdown in ScopeLine, which opens on pointerdown, not click. */
@@ -159,6 +159,26 @@ describe("App — local persistence", () => {
       expect(await loadBodyCompRows()).toBeUndefined();
       expect(await loadViewPreferences()).toBeUndefined();
     });
+  });
+
+  it("Settings is a view: it marks no section, and Back returns to the view it was opened from", async () => {
+    await saveWorkoutRows((await loadSampleRows()).slice(0, 5));
+    renderApp();
+    await findRangeView();
+    fireEvent.click(screen.getByRole("button", { name: "Movements" }));
+    const settings = await findDashboard();
+
+    fireEvent.click(settings);
+    await screen.findByRole("heading", { level: 1, name: "Settings" });
+    expect(settings).toHaveAttribute("aria-current", "page");
+    const sections = within(screen.getByRole("navigation", { name: "Sections" }));
+    for (const name of ["Overview", "Training", "Body", "Insights", "Reports"]) {
+      expect(sections.getByRole("button", { name })).not.toHaveAttribute("aria-current");
+    }
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to Training" }));
+    await screen.findByRole("heading", { level: 1, name: "Movements" });
+    expect(settings).not.toHaveAttribute("aria-current");
   });
 
   it("'Start over' on real uploaded data requires confirming a destructive dialog first", async () => {

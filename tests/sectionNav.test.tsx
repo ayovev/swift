@@ -9,6 +9,7 @@ import {
 } from "@/components/dashboard/SectionNav";
 import {
   ALL_TABS,
+  SETTINGS_TAB,
   BODY_COMP_TAB,
   BODY_TRAINING_REPORT_TAB,
   LIFT_HISTORY_TAB,
@@ -55,6 +56,12 @@ describe("SECTIONS", () => {
     const placed = SECTIONS.flatMap((s) => s.groups.flatMap((g) => g.values));
     expect([...placed].sort()).toEqual(ALL_TABS.map((t) => t.value).sort());
     expect(new Set(placed).size).toBe(placed.length);
+  });
+
+  it("leaves Settings out of the navigation: it is reached from the header button, not a section", () => {
+    const placed = SECTIONS.flatMap((s) => s.groups.flatMap((g) => g.values));
+    expect(placed).not.toContain(SETTINGS_TAB);
+    expect(ALL_TABS.map((t) => t.value)).not.toContain(SETTINGS_TAB);
   });
 
   it("groups views by what they're about", () => {

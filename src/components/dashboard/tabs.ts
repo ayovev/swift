@@ -11,6 +11,11 @@ export const TIMELINE_TAB = "timeline";
 /** Insights → Relative strength: each RX lift's heaviest logged load over body weight, and what moved the ratio. */
 export const RELATIVE_STRENGTH_TAB = "relative-strength";
 export const MOVEMENTS_TAB = "movements";
+/**
+ * Settings: a view reached from the header's Settings button, not a section or a tab in any row, so it is deliberately
+ * not in `ALL_TABS` or `SECTIONS` (which list what the navigation shows). `onTabChange` switches to it like any other value.
+ */
+export const SETTINGS_TAB = "settings";
 /** Reports → Progress report (docs/reports.md). The one report in the first version. */
 export const REPORTS_TAB = "report-progress";
 /** Reports → Training mix report. */

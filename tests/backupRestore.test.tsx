@@ -120,7 +120,7 @@ describe("backup restore from Settings", () => {
     await saveTimeline(entries);
     renderApp();
     fireEvent.click(await screen.findByRole("button", { name: "Settings" }));
-    return screen.findByRole("dialog", { name: "Settings" });
+    return screen.findByRole("heading", { level: 1, name: "Settings" });
   }
 
   it("asks before replacing, and Cancel changes nothing", { timeout: 15000 }, async () => {
