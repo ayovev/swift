@@ -17,7 +17,7 @@ import {
 import { CROSSFIT_DEFINITIONS, DOMAIN_LIST } from "@/types/dashboard";
 import { MODALITY_LIST, MODALITY_NAMES } from "@/types/modality";
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Dumbbell, FileText, LayoutDashboard, Scale, TrendingUp, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type Section = "Overview" | "Training" | "Body" | "Insights" | "Reports";
@@ -59,6 +59,19 @@ export const SECTIONS: { id: Section; groups: SubGroup[] }[] = [
   // Printable pages built from the same data (docs/reports.md); a section of its own because a report is an output, not a view with a range.
   { id: "Reports", groups: [{ values: [REPORTS_TAB, TRAINING_MIX_REPORT_TAB, BODY_TRAINING_REPORT_TAB, SKILLS_REPORT_TAB] }] },
 ];
+
+/**
+ * A glyph ahead of each section's name, like the Settings button's. Sections only: the Training sub-row is
+ * already at its width limit at 1280px (see `SubNav`), and sixteen look-alike icons would not tell the ten
+ * domains apart. Decorative (`aria-hidden`), so each button's accessible name stays its visible word.
+ */
+const SECTION_ICONS: Record<Section, LucideIcon> = {
+  Overview: LayoutDashboard,
+  Training: Dumbbell,
+  Body: Scale,
+  Insights: TrendingUp,
+  Reports: FileText,
+};
 
 export function sectionOf(value: string): Section {
   return SECTIONS.find((s) => s.groups.some((g) => g.values.includes(value)))?.id ?? "Overview";
@@ -116,6 +129,7 @@ export function SectionLinks({ value, onValueChange }: { value: string; onValueC
     <nav aria-label="Sections" className="flex h-12 items-stretch gap-6 sm:h-16 sm:gap-7">
       {SECTIONS.map((s) => {
         const isActive = s.id === active;
+        const Icon = SECTION_ICONS[s.id];
         return (
           <button
             key={s.id}
@@ -123,12 +137,13 @@ export function SectionLinks({ value, onValueChange }: { value: string; onValueC
             aria-current={isActive ? "page" : undefined}
             onClick={() => onValueChange(s.groups[0]!.values[0]!)}
             className={cn(
-              "-mb-px flex items-center border-b-2 text-sm transition-colors",
+              "-mb-px flex items-center gap-2 border-b-2 text-sm transition-colors",
               isActive
                 ? "border-primary font-medium text-foreground forced-colors:border-[Highlight] forced-colors:border-b-4"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             )}
           >
+            <Icon className="hidden size-3.5 shrink-0 sm:block" aria-hidden="true" />
             <StableLabel>{s.id}</StableLabel>
           </button>
         );

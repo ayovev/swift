@@ -124,6 +124,16 @@ describe("SectionLinks", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reports" }));
     expect(onValueChange).toHaveBeenCalledWith(REPORTS_TAB);
   });
+
+  it("draws one decorative icon per section without changing its accessible name", () => {
+    render(<SectionLinks value={OVERVIEW_TAB} onValueChange={vi.fn()} />);
+    for (const name of ["Overview", "Training", "Body", "Insights", "Reports"]) {
+      const button = screen.getByRole("button", { name });
+      const icons = button.querySelectorAll("svg");
+      expect(icons).toHaveLength(1);
+      expect(icons[0]).toHaveAttribute("aria-hidden", "true");
+    }
+  });
 });
 
 describe("SubNav", () => {
