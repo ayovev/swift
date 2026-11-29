@@ -63,6 +63,22 @@ describe("Branding in Settings", () => {
     expect(getBrand().name).toBe("Iron Works");
   });
 
+  it("states where the logo lives and that the coach needs the right to use it, with no confirmation step", async () => {
+    localStorage.setItem("swift.audience", "coach");
+    renderSheet();
+    const region = await screen.findByRole("region", { name: "Branding" });
+    expect(region).toHaveTextContent(
+      "Your logo stays in this browser and appears only on reports you print. Use a logo you have the right to use."
+    );
+    const input = region.querySelector<HTMLInputElement>('input[type="file"]')!;
+    normalize.mockResolvedValueOnce({ dataUrl: PNG, tone: { luminance: 0.5, transparent: false } });
+    await act(async () => {
+      fireEvent.change(input, { target: { files: [new File(["x"], "logo.png", { type: "image/png" })] } });
+    });
+    await waitFor(() => expect(getBrand().logo).toBe(PNG));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
   it("saves the gym name on blur and reports only that something was saved", async () => {
     localStorage.setItem("swift.audience", "coach");
     renderSheet();
