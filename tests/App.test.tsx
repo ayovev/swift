@@ -3,7 +3,10 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import App from "@/App";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { loadBodyCompRows, saveBodyCompRows } from "@/lib/storage/bodyCompStorage";
+import { scanRow } from "./fixtures/rows";
 import { idbClearAll } from "@/lib/storage/idbStore";
+import { loadWeighIns, saveWeighIns } from "@/lib/storage/weighInsStorage";
+import { loadTimeline } from "@/lib/storage/timelineStorage";
 import { loadViewPreferences, saveViewPreferences } from "@/lib/storage/viewPreferencesStorage";
 import { loadWorkoutMeta, loadWorkoutRows, saveWorkoutMeta, saveWorkoutRows } from "@/lib/storage/workoutStorage";
 import { loadSampleInBodyRows } from "./fixtures/sampleInBodyRows";
@@ -159,6 +162,32 @@ describe("App — local persistence", () => {
       expect(await loadBodyCompRows()).toBeUndefined();
       expect(await loadViewPreferences()).toBeUndefined();
     });
+  });
+
+  it("'Remove' on one dataset clears only that dataset, from the page and from storage", async () => {
+    const rows = (await loadSampleRows()).slice(0, 5);
+    await saveWorkoutRows(rows);
+    await saveBodyCompRows([scanRow("2026-11-05")]);
+    await saveWeighIns([{ date: "2026-11-01", weightLb: 190, source: "manual" }]);
+
+    renderApp();
+    await openSettings();
+    fireEvent.click(await screen.findByRole("button", { name: "Remove, weigh-ins" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remove weigh-ins" }));
+
+    await waitFor(async () => expect(await loadWeighIns()).toBeUndefined());
+    expect(await screen.findByText("No weigh-ins yet")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove, weigh-ins" })).toBeNull();
+    // Everything else is where it was.
+    expect(await loadWorkoutRows()).toEqual(rows);
+    expect((await loadBodyCompRows())?.length).toBe(1);
+    expect(await loadTimeline()).toBeUndefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove, body composition" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remove body composition" }));
+    await waitFor(async () => expect(await loadBodyCompRows()).toBeUndefined());
+    expect(await screen.findByText("No InBody file yet")).toBeInTheDocument();
+    expect(await loadWorkoutRows()).toEqual(rows);
   });
 
   it("Settings is a view: it marks no section, and Back returns to the view it was opened from", async () => {

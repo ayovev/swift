@@ -63,7 +63,7 @@ Run tests from the repo root: `tests/fixtures/sampleRows.ts` resolves the sample
    the same reason. The privacy config is load-bearing, not boilerplate: `person_profiles:
    "never"`, `disable_session_recording` (recording would capture the athlete's workouts on
    screen), `autocapture: false` (it would send the text of whatever was clicked), and
-   `identify()` is never called. `tests/analytics.test.ts` reconstructs real workout titles
+   `identify()` is never called. The athlete can turn analytics off (Settings → Privacy, `src/lib/analyticsPreference.ts`: a per-device `swift.analytics` choice that outranks a Do Not Track or Global Privacy Control signal, which alone means off; off means PostHog is never even fetched, and `capture()` rechecks it on every event so a switch takes effect at once). That preference is not a dataset: it never syncs or backs up, and Settings lists in words what `SwiftEvent` can send, so change the two together. `tests/analytics.test.ts` reconstructs real workout titles
    from the sample export and asserts none of them appear in any payload — if that test fails,
    the change is wrong, not the test.
 3. **The whole codebase is TypeScript.** No `.js`/`.jsx` source anywhere, config included
@@ -516,7 +516,7 @@ home. Read the header comments of the files named here before moving anything be
   section links). It is a tab like any other, switched through `onTabChange`, but it is deliberately in neither `ALL_TABS` nor
   `SECTIONS` (no section is marked while it shows, and it has no scope line or sub-navigation); it has a Back to the section
   it was opened from, a rail of in-page links to its sections from `lg` up (links, not buttons, so a rail "Start over" never doubles the real one; no URL behind them, the app has no router), and it unmounts on leaving, which clears a passphrase typed for a backup. It was a slide-over sheet until
-  it outgrew one. It holds: replace either file, back up to or restore from a file, send/receive to another
+  it outgrew one. It holds: what is stored (with a per-dataset Remove, and Keep my data), replace either file, back up to or restore from a file, send/receive to another
   device, accent and mode, Start over. Every control there calls the same handler it did when it lived in the header; moving
   them changed where they live, not what they do. The accent/mode UI there is a second rendering
   of the same `useTheme()` state `ThemeControls.tsx` renders on the landing page.
@@ -637,6 +637,8 @@ added after the app initially held everything in memory only.
   its own reset to `monthly`/`all_time` for the same reason a fresh upload persists its rows —
   otherwise a reload right after would restore the *previous* file's leftover view prefs over
   the new file's fresh state.
+- **Removing one dataset**: Settings' "Your data" has a Remove (always behind a confirmation that says what stays and that an earlier backup is unchanged) for InBody, weigh-ins and the timeline, through `App.tsx`'s `handleRemoveDataset`, which drops that one dataset from memory and from IndexedDB (`clear*` in each storage wrapper, over `idbDelete`) and touches nothing else. It is an unconditional writer like the `handleSynced*` ones and never looks at `state`, and the controls exist only for an upload. **The workout log has no Remove**: the dashboard needs it and a backup must contain it, so Start over is the way out. Its analytics event is the value-free `dataset_removed`, which does not say which dataset.
+- **Keep my data** (`lib/storage/persistence.ts`, shown in Settings for uploads only): asks the browser for persistent storage, because a browser can clear IndexedDB under pressure and Safari clears it after about a week without a visit, and with no accounts the cache and a backup file are the only copies. It reads and requests `navigator.storage` and nothing else, hides itself where the API is missing, and says so plainly when the browser refuses.
 - **Updating in place**: two controls let an athlete bring in a fresh CSV without touching
   anything else. "Replace file" for each dataset on the Settings page (`SettingsPage.tsx`),
   plus the InBody one repeated on `BodyCompTab.tsx`'s ready state, are all `FilePickerButton`

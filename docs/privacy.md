@@ -16,7 +16,11 @@ have open. Nothing you upload is sent anywhere.
   everything at once, so it asks you to confirm once real data is loaded (sample
   mode resets in one click, since nothing from the sample is ever stored).
   Clearing your browser's site data does the same, which is why Settings also has
-  a file backup.
+  a file backup. **Remove** next to body composition, weigh-ins or the timeline
+  deletes just that dataset (after a confirmation); the workout log has no Remove,
+  because the dashboard needs it, so **Start over** is how it goes. **Keep my
+  data** asks the browser not to clear this storage when space runs low or, in
+  Safari, after about a week without a visit.
 - **Branding (coaches).** A gym logo, name and brand color are kept in the
   browser's localStorage on this device only. The logo is re-drawn in the browser
   so only its pixels are kept, with no embedded location or camera data. None of
@@ -32,10 +36,13 @@ have open. Nothing you upload is sent anywhere.
   on each device. If the receiving device already has data you confirm once before
   anything is replaced. A sync is all or nothing, and if any part of what arrives
   is unusable nothing is applied. Both devices need the current version.
-- **Analytics.** When a PostHog key is configured, Swift sends anonymous
+- **Analytics.** You can turn this off in Settings → Privacy, per browser. A
+  browser that sends Do Not Track or Global Privacy Control starts with it off
+  unless you turn it on there. Off means nothing is sent and the analytics
+  library is never loaded. When a PostHog key is configured and it is on, Swift sends anonymous
   usage events: page opened, upload attempted, succeeded or failed, sample data
   used, sync attempted, succeeded or failed, tab viewed, a few named interactions
-  (a backup downloaded or restored, branding saved), theme, date range and
+  (a backup downloaded or restored, branding saved, a dataset removed), theme, date range and
   grouping changed. The payloads carry only fixed strings and coarse buckets,
   never workout text, filenames, row counts or any identifier. `SwiftEvent` in
   `src/lib/posthog.ts` types the whole surface narrowly, and

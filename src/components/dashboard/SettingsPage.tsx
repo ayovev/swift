@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import dayjs from "dayjs";
 import {
   ArrowDownToLine,
   ArrowLeft,
@@ -32,7 +33,11 @@ import type { BodyCompState } from "./BodyCompTab";
 import { readAudience, writeAudience, type Audience } from "@/lib/audience";
 import { cryptoAvailable } from "@/lib/backup/encryption";
 import { passphraseProblem } from "@/lib/backup/passphrase";
-import { capture } from "@/lib/posthog";
+import { capture, applyAnalyticsPreference } from "@/lib/posthog";
+import { analyticsPreference, setAnalyticsChoice } from "@/lib/analyticsPreference";
+import { parseInBodyDate } from "@/lib/analytics/scanParsing";
+import { persistenceStatus, requestPersistence, type PersistenceStatus } from "@/lib/storage/persistence";
+import { formatDate } from "./charts/chartUtils";
 import { formatOklch } from "@/lib/theme/contrast";
 import { ACCENT_SWATCHES, accentRoles } from "@/lib/theme/palette";
 import { useTheme, type ModePreference } from "@/lib/theme/useTheme";
@@ -50,6 +55,9 @@ const MODES: { value: ModePreference; label: string; Icon: typeof Sun }[] = [
   { value: "system", label: "System", Icon: Monitor },
 ];
 
+/** The datasets Settings can remove one at a time. The workout log is not one: the dashboard needs it, so Start over is how it goes. */
+export type RemovableDataset = "bodyComp" | "weighIns" | "timeline";
+
 interface SettingsPageProps {
   source: DataSource;
   workoutRows: SugarWodRow[];
@@ -65,6 +73,10 @@ interface SettingsPageProps {
   onSyncedTimeline: (entries: TimelineEntry[]) => void;
   onSyncedWeighIns: (weighIns: WeighIn[]) => void;
   onReset: () => void;
+  /** Drops one dataset from memory and storage (InBody, weigh-ins or timeline), leaving the rest. */
+  onRemoveDataset: (dataset: RemovableDataset) => void;
+  /** When the workout log was uploaded (ISO), or null for a cache saved before that was recorded. */
+  uploadedAt: string | null;
   /** Leaves Settings for the view the athlete came from. `backLabel` names its section. */
   onBack: () => void;
   backLabel: string;
@@ -128,6 +140,107 @@ function SettingsRail({ titles }: { titles: string[] }) {
         </a>
       ))}
     </nav>
+  );
+}
+
+/** "Nov 6, 2026" for an ISO timestamp or day, or null when it is missing or unreadable. */
+function dayLabel(iso: string | null): string | null {
+  if (!iso) return null;
+  const day = dayjs(iso);
+  return day.isValid() ? formatDate(day.format("YYYY-MM-DD")) : null;
+}
+
+function lastScanDay(rows: { date: string }[]): string | null {
+  let last: string | null = null;
+  for (const row of rows) {
+    const day = parseInBodyDate(row.date);
+    if (!day.isValid()) continue;
+    const iso = day.format("YYYY-MM-DD");
+    if (last === null || iso > last) last = iso;
+  }
+  return last;
+}
+
+const joinDetail = (parts: (string | null)[]) => parts.filter(Boolean).join(" · ");
+
+/**
+ * Remove for one dataset. Always confirmed, because it is not undoable here; the words say what stays, and that a backup
+ * saved earlier is not changed. (A weigh-in deleted one at a time has Undo instead; this is the whole dataset.)
+ */
+function RemoveDatasetButton({
+  label,
+  what,
+  stays,
+  onConfirm,
+}: {
+  /** The dataset as it reads in a sentence, e.g. "weigh-ins". */
+  label: string;
+  /** What is deleted, e.g. "your 12 weigh-ins". */
+  what: string;
+  /** What is left alone, e.g. "workout log, InBody scans and timeline entries". */
+  stays: string;
+  onConfirm: () => void;
+}) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8 shrink-0 border-destructive/40 text-destructive"
+          aria-label={`Remove, ${label}`}
+        >
+          Remove
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Remove {label}?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This deletes {what} from this browser. Your {stays} stay. A backup you saved earlier is not changed. This
+            can't be undone.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => {
+              onConfirm();
+              capture({ name: "interaction_used", props: { interaction: "dataset_removed" } });
+            }}
+            className={buttonVariants({ variant: "destructive", size: "sm" })}
+          >
+            Remove {label}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+/** A two-state switch. `role="switch"`, named by its own label, and drawn so "on" is also a position, not only a color. */
+function Switch({ checked, onChange, label }: { checked: boolean; onChange: (next: boolean) => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        "relative h-[22px] w-10 shrink-0 rounded-full border transition-colors",
+        checked ? "border-transparent bg-primary" : "border-border bg-muted",
+        "forced-colors:border-[ButtonText]"
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "absolute top-px size-4 rounded-full transition-[left]",
+          checked ? "left-[21px] bg-primary-foreground forced-colors:bg-[Highlight]" : "left-[3px] bg-muted-foreground forced-colors:bg-[ButtonText]"
+        )}
+      />
+    </button>
   );
 }
 
@@ -224,10 +337,39 @@ export function SettingsPage(props: SettingsPageProps) {
   });
 
   const reset = props.onReset;
+
+  const [persistence, setPersistence] = useState<PersistenceStatus | "checking">("checking");
+  const [persistenceNote, setPersistenceNote] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void persistenceStatus().then((status) => {
+      if (live) setPersistence(status);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const keepMyData = async () => {
+    const status = await requestPersistence();
+    setPersistence(status);
+    setPersistenceNote(
+      status === "granted"
+        ? null
+        : "The browser didn't allow it. A backup file is the safe copy."
+    );
+  };
+
+  const [analytics, setAnalytics] = useState(() => analyticsPreference());
+  const changeAnalytics = (next: boolean) => {
+    setAnalyticsChoice(next ? "on" : "off");
+    applyAnalyticsPreference();
+    setAnalytics(analyticsPreference());
+  };
   const titles = [
     "Your data",
     "Backup",
     "Other devices",
+    "Privacy",
     "Appearance",
     ...(audience === "coach" ? ["Branding"] : []),
     "Role",
@@ -251,7 +393,10 @@ export function SettingsPage(props: SettingsPageProps) {
         <Section title="Your data">
           <DatasetRow
             title="Workout log"
-            detail={`SugarWOD · ${props.workoutRows.length.toLocaleString()} workouts`}
+            detail={joinDetail([
+              `SugarWOD · ${props.workoutRows.length.toLocaleString()} workouts`,
+              upload && dayLabel(props.uploadedAt) ? `added ${dayLabel(props.uploadedAt)}` : null,
+            ])}
             action={
               <FilePickerButton onFile={props.onWorkoutFile} ariaLabel="Replace file, workout log" className="h-8">
                 Replace file
@@ -262,24 +407,112 @@ export function SettingsPage(props: SettingsPageProps) {
             title="Body composition"
             detail={
               props.bodyComp.status === "ready"
-                ? `InBody · ${props.bodyComp.rows.length.toLocaleString()} scans`
+                ? joinDetail([
+                    `InBody · ${props.bodyComp.rows.length.toLocaleString()} scans`,
+                    dayLabel(lastScanDay(props.bodyComp.rows)) ? `last ${dayLabel(lastScanDay(props.bodyComp.rows))}` : null,
+                  ])
                 : "No InBody file yet"
             }
             action={
-              <FilePickerButton
-                onFile={props.onBodyCompFile}
-                ariaLabel={props.bodyComp.status === "ready" ? "Replace file, InBody" : "Add file, InBody"}
-                className="h-8"
-              >
-                {props.bodyComp.status === "ready" ? "Replace file" : "Add file"}
-              </FilePickerButton>
+              <div className="flex items-center gap-2">
+                <FilePickerButton
+                  onFile={props.onBodyCompFile}
+                  ariaLabel={props.bodyComp.status === "ready" ? "Replace file, InBody" : "Add file, InBody"}
+                  className="h-8"
+                >
+                  {props.bodyComp.status === "ready" ? "Replace file" : "Add file"}
+                </FilePickerButton>
+                {upload && props.bodyComp.status === "ready" ? (
+                  <RemoveDatasetButton
+                    label="body composition"
+                    what={`your ${props.bodyComp.rows.length.toLocaleString()} InBody scans`}
+                    stays="workout log, weigh-ins and timeline entries"
+                    onConfirm={() => props.onRemoveDataset("bodyComp")}
+                  />
+                ) : null}
+              </div>
+            }
+          />
+          <DatasetRow
+            title="Weigh-ins"
+            detail={
+              props.weighIns.length > 0
+                ? joinDetail([
+                    `${props.weighIns.length.toLocaleString()} ${props.weighIns.length === 1 ? "entry" : "entries"}`,
+                    `last ${formatDate(props.weighIns.reduce((m, w) => (w.date > m ? w.date : m), ""))}`,
+                  ])
+                : "No weigh-ins yet"
+            }
+            action={
+              upload && props.weighIns.length > 0 ? (
+                <RemoveDatasetButton
+                  label="weigh-ins"
+                  what={`your ${props.weighIns.length.toLocaleString()} weigh-ins`}
+                  stays="workout log, InBody scans and timeline entries"
+                  onConfirm={() => props.onRemoveDataset("weighIns")}
+                />
+              ) : null
+            }
+          />
+          <DatasetRow
+            title="Timeline"
+            detail={
+              props.timeline.length > 0
+                ? `${props.timeline.length.toLocaleString()} ${props.timeline.length === 1 ? "entry" : "entries"}`
+                : "No entries yet"
+            }
+            action={
+              upload && props.timeline.length > 0 ? (
+                <RemoveDatasetButton
+                  label="timeline entries"
+                  what={`your ${props.timeline.length.toLocaleString()} timeline entries`}
+                  stays="workout log, InBody scans and weigh-ins"
+                  onConfirm={() => props.onRemoveDataset("timeline")}
+                />
+              ) : null
             }
           />
           <p className="text-[13px] text-muted-foreground">
             {upload
-              ? "Stored in this browser only. There's no account and no server."
+              ? "Stored in this browser only. There's no account and no server. The workout log has no Remove: the dashboard needs it, so Start over is the way out."
               : "This is sample data. Nothing is stored."}
           </p>
+          {upload && (persistence === "granted" || persistence === "not-granted") ? (
+            <div className="mt-1 flex flex-col gap-3 border-t border-dashed border-border pt-3.5">
+              <h3 className="text-[13px] font-medium">Browser storage</h3>
+              {persistence === "not-granted" ? (
+                <p className="rounded-md bg-muted px-3 py-2.5 text-[13px] leading-relaxed">
+                  Not protected. A browser can clear this data when space runs low, and Safari clears it after about a
+                  week without a visit.
+                </p>
+              ) : null}
+              <DatasetRow
+                title="Keep my data"
+                detail={
+                  persistence === "granted"
+                    ? "Protected from automatic clearing"
+                    : "Asks the browser to hold on to it"
+                }
+                action={
+                  persistence === "granted" ? (
+                    <span className="flex items-center gap-1 font-mono text-xs text-muted-foreground">
+                      <Check className="size-3" aria-hidden="true" />
+                      On
+                    </span>
+                  ) : (
+                    <Button variant="outline" size="sm" className="h-8" onClick={() => void keepMyData()}>
+                      Request
+                    </Button>
+                  )
+                }
+              />
+              {persistenceNote ? (
+                <p role="status" className="text-[13px] text-muted-foreground">
+                  {persistenceNote}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
         </Section>
 
         <Section title="Backup">
@@ -383,6 +616,49 @@ export function SettingsPage(props: SettingsPageProps) {
           {!upload ? (
             <p className="text-[13px] text-muted-foreground">Available once you've uploaded your own log.</p>
           ) : null}
+        </Section>
+
+        <Section title="Privacy">
+          <div className="flex items-center gap-4">
+            <div className="flex min-w-0 grow flex-col gap-0.5">
+              <span className="text-sm font-medium">Usage statistics</span>
+              <span className="font-mono text-xs text-muted-foreground">
+                {analytics.enabled
+                  ? "On · anonymous counts only"
+                  : analytics.reason === "browser-signal"
+                    ? "Off · Do Not Track is on in this browser"
+                    : "Off"}
+              </span>
+            </div>
+            <Switch checked={analytics.enabled} onChange={changeAnalytics} label="Usage statistics" />
+          </div>
+          {!analytics.enabled && analytics.reason === "browser-signal" ? (
+            <p className="text-[13px] text-muted-foreground">
+              This browser asks sites not to track it, so Swift sends nothing. Turn this on to send anonymous usage counts anyway.
+            </p>
+          ) : analytics.enabled ? (
+            <>
+              <p className="text-sm leading-relaxed">
+                Swift counts which views get opened and which buttons get used, so it knows what to fix. It never sends
+                your workouts, movement names, notes, file names or exact row counts, and there is no account or
+                profile to attach any of it to.
+              </p>
+              <div className="rounded-lg border border-border p-3.5">
+                <h3 className="text-[13px] font-medium">Everything Swift can send</h3>
+                <ul className="mt-1.5 list-disc pl-[18px] text-[13px] text-muted-foreground">
+                  <li>That the app opened, or that the sample data was used</li>
+                  <li>A view was opened (Overview, Progress, Body Comp and so on)</li>
+                  <li>A file was chosen, with a rounded size range and a rounded time, or a fixed reason it failed</li>
+                  <li>A backup was downloaded or restored; a device sync started, finished or failed</li>
+                  <li>Which buttons were used, such as a chart switched to a table or a report generated</li>
+                  <li>Which accent, mode, date range preset or grouping was picked</li>
+                </ul>
+              </div>
+            </>
+          ) : (
+            <p className="text-[13px] text-muted-foreground">Swift sends nothing from this browser.</p>
+          )}
+          <p className="text-[13px] text-muted-foreground">Applies to this browser only.</p>
         </Section>
 
         <Section title="Appearance">

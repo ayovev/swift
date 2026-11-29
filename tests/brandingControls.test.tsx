@@ -47,6 +47,8 @@ function renderSheet() {
         onSyncedTimeline={vi.fn()}
         onSyncedWeighIns={vi.fn()}
         onReset={vi.fn()}
+        onRemoveDataset={vi.fn()}
+        uploadedAt={null}
         onBack={vi.fn()}
         backLabel="Overview"
       />

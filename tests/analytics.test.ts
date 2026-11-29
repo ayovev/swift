@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import posthog from "posthog-js";
 import { loadSampleCsvText } from "./fixtures/sampleRows";
+import { resetAnalyticsMemory, setAnalyticsChoice } from "@/lib/analyticsPreference";
 
 vi.mock("posthog-js", () => ({
-  default: { init: vi.fn(), capture: vi.fn(), identify: vi.fn() },
+  default: { init: vi.fn(), capture: vi.fn(), identify: vi.fn(), reset: vi.fn() },
 }));
 
 const mocked = vi.mocked(posthog);
@@ -27,6 +28,9 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  localStorage.removeItem("swift.analytics");
+  resetAnalyticsMemory();
+  Object.defineProperty(navigator, "doNotTrack", { value: null, configurable: true });
 });
 
 describe("analytics — disabled without a key (the shipped default)", () => {
@@ -216,5 +220,58 @@ describe("analytics — PostHog loads after the first paint", () => {
     await started(initAnalytics);
     capture({ name: "upload_attempted" });
     expect(mocked.capture).toHaveBeenCalledWith("upload_attempted", undefined);
+  });
+});
+
+describe("analytics — the athlete can turn it off", () => {
+  it("never loads PostHog when off by choice or by the browser's privacy signal", async () => {
+    setAnalyticsChoice("off");
+    const off = await loadAnalytics("phc_test");
+    off.initAnalytics();
+    await new Promise((r) => setTimeout(r, 400));
+    expect(mocked.init).not.toHaveBeenCalled();
+    off.capture({ name: "app_opened" });
+    expect(mocked.capture).not.toHaveBeenCalled();
+
+    resetAnalyticsMemory();
+    localStorage.removeItem("swift.analytics");
+    Object.defineProperty(navigator, "doNotTrack", { value: "1", configurable: true });
+    const dnt = await loadAnalytics("phc_test");
+    dnt.initAnalytics();
+    await new Promise((r) => setTimeout(r, 400));
+    expect(mocked.init).not.toHaveBeenCalled();
+  });
+
+  it("stops sending at the next event once switched off, and forgets the browser's id", async () => {
+    const { initAnalytics, capture, applyAnalyticsPreference } = await loadAnalytics("phc_test");
+    await started(initAnalytics);
+    capture({ name: "app_opened" });
+    expect(mocked.capture).toHaveBeenCalledTimes(1);
+    setAnalyticsChoice("off");
+    applyAnalyticsPreference();
+    expect(mocked.reset).toHaveBeenCalledOnce();
+    capture({ name: "sample_data_used" });
+    expect(mocked.capture).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts PostHog when switched on after the page loaded with it off", async () => {
+    setAnalyticsChoice("off");
+    const { initAnalytics, applyAnalyticsPreference, capture } = await loadAnalytics("phc_test");
+    initAnalytics();
+    setAnalyticsChoice("on");
+    applyAnalyticsPreference();
+    await vi.waitFor(() => expect(mocked.init).toHaveBeenCalledOnce());
+    capture({ name: "app_opened" });
+    expect(mocked.capture).toHaveBeenCalledWith("app_opened", undefined);
+  });
+
+  it("drops events held for a PostHog that was still loading when it was switched off", async () => {
+    const { initAnalytics, capture, applyAnalyticsPreference } = await loadAnalytics("phc_test");
+    initAnalytics();
+    capture({ name: "app_opened" });
+    setAnalyticsChoice("off");
+    applyAnalyticsPreference();
+    await vi.waitFor(() => expect(mocked.init).toHaveBeenCalledOnce());
+    expect(mocked.capture).not.toHaveBeenCalled();
   });
 });

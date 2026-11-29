@@ -60,6 +60,15 @@ export async function idbSet(key: string, value: unknown): Promise<void> {
   }
 }
 
+/** Removes one key. Used by "Remove" in Settings for a single dataset; `idbClearAll` is Start over. */
+export async function idbDelete(key: string): Promise<void> {
+  try {
+    await runTx("readwrite", (store) => store.delete(key));
+  } catch {
+    /* non-fatal, see file header */
+  }
+}
+
 export async function idbClearAll(): Promise<void> {
   try {
     await runTx("readwrite", (store) => store.clear());

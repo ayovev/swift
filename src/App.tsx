@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
+import type { RemovableDataset } from "@/components/dashboard/SettingsPage";
 import type { BodyCompState } from "@/components/dashboard/BodyCompTab";
 import { Landing } from "@/components/landing/Landing";
 import { ChunkFailedNotice, LazyView } from "@/components/ui/LazyView";
@@ -13,9 +14,9 @@ import { bucketDuration, bucketRowCount, capture } from "@/lib/posthog";
 import { extendSampleRows } from "@/lib/sample/extendSample";
 import { generateSampleBodyComp } from "@/lib/sample/generateSampleBodyComp";
 import { generateSampleTimeline } from "@/lib/sample/generateSampleTimeline";
-import { loadBodyCompRows, saveBodyCompRows } from "@/lib/storage/bodyCompStorage";
-import { loadTimeline, saveTimeline } from "@/lib/storage/timelineStorage";
-import { loadWeighIns, saveWeighIns } from "@/lib/storage/weighInsStorage";
+import { clearBodyCompRows, loadBodyCompRows, saveBodyCompRows } from "@/lib/storage/bodyCompStorage";
+import { clearTimeline, loadTimeline, saveTimeline } from "@/lib/storage/timelineStorage";
+import { clearWeighIns, loadWeighIns, saveWeighIns } from "@/lib/storage/weighInsStorage";
 import { removeWeighIn, upsertWeighIn } from "@/lib/analytics/weighIns";
 import type { WeighIn } from "@/types/weighIn";
 import { idbClearAll } from "@/lib/storage/idbStore";
@@ -432,6 +433,22 @@ export default function App() {
     void saveTimeline(incoming);
   }, []);
 
+  // Settings' "Remove" for one dataset: drops it from memory and from IndexedDB, and touches nothing else. Like the synced handlers
+  // it is an unconditional writer (the control only exists for uploaded data) and must never look at `state`. The workout log
+  // is not removable here: the dashboard needs it, so Start over is the way out of it.
+  const handleRemoveDataset = useCallback((dataset: RemovableDataset) => {
+    if (dataset === "bodyComp") {
+      setBodyComp({ status: "idle" });
+      void clearBodyCompRows();
+    } else if (dataset === "weighIns") {
+      setWeighIns([]);
+      void clearWeighIns();
+    } else {
+      setTimeline([]);
+      void clearTimeline();
+    }
+  }, []);
+
   const handleSample = useCallback(
     () =>
       void run(
@@ -492,6 +509,7 @@ export default function App() {
           onSyncedBodyCompData={handleSyncedBodyCompData}
           onSyncedTimeline={handleSyncedTimeline}
           onSyncedWeighIns={handleSyncedWeighIns}
+          onRemoveDataset={handleRemoveDataset}
           weighIns={weighIns}
           onSaveWeighIn={saveWeighIn}
           onDeleteWeighIn={deleteWeighIn}

@@ -2,6 +2,7 @@ import type { PostHog } from "posthog-js";
 import type { CsvErrorCategory } from "./csv/parseCsv";
 import type { SyncFailureReason } from "./sync/syncSession";
 import type { Audience } from "./audience";
+import { analyticsPreference } from "./analyticsPreference";
 
 /**
  * Anonymous product analytics.
@@ -15,6 +16,9 @@ import type { Audience } from "./audience";
  * derived from a member's CSV here would break the privacy guarantee the whole
  * product rests on, so the types are deliberately narrow rather than
  * `Record<string, unknown>`.
+ *
+ * The athlete can turn all of it off (`analyticsPreference.ts`, Settings → Privacy). That section also lists, in words, what
+ * can be sent; change it with this union.
  */
 
 type DataSource = "upload" | "sample";
@@ -62,7 +66,9 @@ export type InteractionName =
   | "chart_view_toggled"
   // Branding set or cleared. Never the logo, name, color or whether each was set.
   | "brand_saved"
-  | "brand_removed";
+  | "brand_removed"
+  // One dataset (InBody, weigh-ins or timeline) removed from Settings. Never which one or how many entries it held.
+  | "dataset_removed";
 
 /** Which report was generated (docs/reports.md). A fixed list, never a title, period or anything from the log. */
 export type ReportKind = "progress" | "training-mix" | "body-training" | "skills";
@@ -131,6 +137,8 @@ function afterFirstPaint(fn: () => void): void {
 export function initAnalytics(): void {
   const key = import.meta.env.VITE_PUBLIC_POSTHOG_KEY;
   if (!key) return;
+  // Off by choice or by the browser's privacy signal: the library is never even fetched.
+  if (!analyticsPreference().enabled) return;
   enabled = true;
   afterFirstPaint(() => {
     void import("posthog-js")
@@ -174,12 +182,35 @@ function startPostHog(posthog: PostHog, key: string): void {
   client = posthog;
   const held = queue;
   queue = [];
+  if (!analyticsPreference().enabled) return;
   for (const { event, at } of held) posthog.capture(event.name, event.props, { timestamp: at });
+}
+
+/**
+ * Called after the athlete changes the preference. Turning it off stops capture at once (see `capture`), drops anything
+ * held and forgets this browser's anonymous id; turning it on starts PostHog if it was never started.
+ */
+export function applyAnalyticsPreference(): void {
+  if (analyticsPreference().enabled) {
+    if (!enabled) initAnalytics();
+    return;
+  }
+  queue = [];
+  try {
+    client?.reset();
+  } catch {
+    /* nothing to forget */
+  }
 }
 
 /** Capture one of the allowed events. No-op when analytics is not configured. */
 export function capture(event: SwiftEvent): void {
   if (!enabled) return;
+  // Read each time, so a switch in Settings takes effect on the very next event.
+  if (!analyticsPreference().enabled) {
+    queue = [];
+    return;
+  }
   if (!client) {
     queue.push({ event, at: new Date() });
     return;

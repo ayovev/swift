@@ -6,7 +6,7 @@ import { SwiftMark } from "@/components/SwiftMark";
 import { BrandMark } from "@/components/BrandMark";
 import { ScopeLine } from "./ScopeLine";
 import { SectionLinks, SubNav, pageSubtitleOf, pageTitleOf, sectionOf } from "./SectionNav";
-import { SettingsButton, SettingsPage } from "./SettingsPage";
+import { SettingsButton, SettingsPage, type RemovableDataset } from "./SettingsPage";
 import type { BodyCompState } from "./BodyCompTab";
 import { OverviewTab } from "./OverviewTab";
 import { BodyCompTab, BodyTrainingTab, DomainTab, LiftHistoryTab, LiftsTab, ModalityTab, MovementsTab, RelativeStrengthTab, ReportsTab, SkillsTab, TimelineTab, TrainingMixTab, WorkoutsTab, preloadViews } from "./lazyViews";
@@ -62,6 +62,7 @@ interface DashboardProps {
   workoutRows: SugarWodRow[];
   workoutMeta: WorkoutMeta | null;
   onSnoozeStaleNudge: () => void;
+  onRemoveDataset: (dataset: RemovableDataset) => void;
   onWorkoutFile: (file: File) => void;
   bodyComp: BodyCompState;
   onBodyCompFile: (file: File) => void;
@@ -90,6 +91,7 @@ export function Dashboard({
   workoutRows,
   workoutMeta,
   onSnoozeStaleNudge,
+  onRemoveDataset,
   onWorkoutFile,
   bodyComp,
   onBodyCompFile,
@@ -459,6 +461,8 @@ export function Dashboard({
               onSyncedTimeline={onSyncedTimeline}
               onSyncedWeighIns={onSyncedWeighIns}
               onReset={onReset}
+              onRemoveDataset={onRemoveDataset}
+              uploadedAt={workoutMeta?.uploadedAt ?? null}
               onBack={() => onTabChange(settingsFrom)}
               backLabel={sectionOf(settingsFrom)}
             />
