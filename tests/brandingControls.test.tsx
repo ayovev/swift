@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SettingsSheet } from "@/components/dashboard/SettingsSheet";
+import { SettingsPage } from "@/components/dashboard/SettingsPage";
 import { BrandMark } from "@/components/BrandMark";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { clearBrand, getBrand, updateBrand } from "@/lib/brand/brandStore";
@@ -33,7 +33,7 @@ afterEach(() => {
 function renderSheet() {
   render(
     <ThemeProvider>
-      <SettingsSheet
+      <SettingsPage
         source="upload"
         workoutRows={[]}
         onWorkoutFile={vi.fn()}
@@ -47,10 +47,14 @@ function renderSheet() {
         onSyncedTimeline={vi.fn()}
         onSyncedWeighIns={vi.fn()}
         onReset={vi.fn()}
+        onRemoveDataset={vi.fn()}
+        uploadedAt={null}
+        bodyCompUploadedAt={null}
+        onBack={vi.fn()}
+        backLabel="Overview"
       />
     </ThemeProvider>
   );
-  fireEvent.click(screen.getByRole("button", { name: "Settings" }));
 }
 
 describe("Branding in Settings", () => {

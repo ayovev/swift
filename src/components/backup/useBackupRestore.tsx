@@ -24,7 +24,7 @@ export interface BackupRestore {
 
 /**
  * The file half of "Backup": read a chosen file, check it, and either apply
- * it or ask first. Shared by the Settings sheet and the landing page, so a
+ * it or ask first. Shared by the Settings page and the landing page, so a
  * backup behaves the same whether it is replacing data or restoring onto an
  * empty browser.
  *

@@ -42,12 +42,12 @@ Run tests from the repo root: `tests/fixtures/sampleRows.ts` resolves the sample
    rows (SugarWOD and, separately, InBody) are cached in the browser's own IndexedDB
    (`src/lib/storage/`) purely so a reload doesn't force a re-upload. It doesn't relax the rule
    above — the data still never leaves the browser, and there is still no backend or account
-   behind it. "Start over" (in the dashboard's Settings sheet, calling `App.tsx`'s `reset()`)
+   behind it. "Start over" (in the dashboard's Settings page, calling `App.tsx`'s `reset()`)
    wipes it via `idbClearAll()` — gated behind a confirmation dialog whenever real data is
    loaded, since it's the one control that clears everything at once (see "Architecture: app
    state and local persistence" below) — and the bundled sample file is deliberately never
    written to this store, so demo mode never leaves anything behind. Two narrower controls —
-   "Replace file" for the workout log and for InBody, both in the dashboard's Settings sheet
+   "Replace file" for the workout log and for InBody, both on the dashboard's Settings page
    (the InBody one also on the Body Comp view) — let an athlete bring in a fresh CSV without
    wiping anything else. They call the exact same upload handlers a first upload uses, so only
    the one dataset being replaced changes. Backup download/restore (Settings; restore also on the
@@ -63,7 +63,7 @@ Run tests from the repo root: `tests/fixtures/sampleRows.ts` resolves the sample
    the same reason. The privacy config is load-bearing, not boilerplate: `person_profiles:
    "never"`, `disable_session_recording` (recording would capture the athlete's workouts on
    screen), `autocapture: false` (it would send the text of whatever was clicked), and
-   `identify()` is never called. `tests/analytics.test.ts` reconstructs real workout titles
+   `identify()` is never called. The athlete can turn analytics off (Settings → Privacy, `src/lib/analyticsPreference.ts`: a per-device `swift.analytics` choice that outranks a Do Not Track or Global Privacy Control signal, which alone means off; off means PostHog is never even fetched, and `capture()` rechecks it on every event so a switch takes effect at once). That preference is not a dataset: it never syncs or backs up, and Settings lists in words what `SwiftEvent` can send, so change the two together. `tests/analytics.test.ts` reconstructs real workout titles
    from the sample export and asserts none of them appear in any payload — if that test fails,
    the change is wrong, not the test.
 3. **The whole codebase is TypeScript.** No `.js`/`.jsx` source anywhere, config included
@@ -343,6 +343,7 @@ body fat have no band, because nothing compares them.
 
 - **One athlete.** The `PV_*` thresholds were validated on the bundled sample and one real export, which is the same athlete (the real export
   contains the sample's rows plus newer ones). Check them on another athlete's export before trusting them.
+- **Stale-file thresholds.** 30 days for the workout log and 90 for the InBody file (snoozes 7 and 30) are first drafts. The 90 rests on one synthetic quarterly file, not real scan history; check both against how often athletes actually re-export and scan (see "Architecture: the stale-log nudge").
 - **Noise band.** `weightNoiseBand.ts`'s band comes from `paired-scans`, `residual` or `default`; anyone scanning monthly or less lands on `residual` or
   `default` (3 lb for weight), which is why manual weigh-ins exist.
 - **Weigh-in delete has no confirmation; it has Undo** for ten seconds (`WeighInsPanel.tsx`, `weigh_in_delete_undone`). An entry delete
@@ -511,9 +512,12 @@ home. Read the header comments of the files named here before moving anything be
   from the whole unfiltered log as of today — a date control there would silently do nothing.
   Overview does the same, adding the last logged date ("Uses your full history, as of today. Last
   workout logged Nov 6."), so an old export explains its own low recent numbers.
-- **Manage** and **Preferences** (monthly at most / once) — `SettingsSheet.tsx`, behind the
-  header's single Settings button (a ghost button in muted text, so it never out-weighs the
-  section links): replace either file, back up to or restore from a file, send/receive to another
+- **Manage** and **Preferences** (monthly at most / once) — `SettingsPage.tsx`, a view of its own
+  (`SETTINGS_TAB`) behind the header's single Settings button (a ghost button in muted text, so it never out-weighs the
+  section links). It is a tab like any other, switched through `onTabChange`, but it is deliberately in neither `ALL_TABS` nor
+  `SECTIONS` (no section is marked while it shows, and it has no scope line or sub-navigation); it has a Back to the section
+  it was opened from, a rail of in-page links to its sections from `lg` up (links, not buttons, so a rail "Start over" never doubles the real one; no URL behind them, the app has no router), and it unmounts on leaving, which clears a passphrase typed for a backup. It was a slide-over sheet until
+  it outgrew one. It holds: what is stored (with a per-dataset Remove, and Keep my data), replace either file, back up to or restore from a file, send/receive to another
   device, accent and mode, Start over. Every control there calls the same handler it did when it lived in the header; moving
   them changed where they live, not what they do. The accent/mode UI there is a second rendering
   of the same `useTheme()` state `ThemeControls.tsx` renders on the landing page.
@@ -581,6 +585,8 @@ computes (`src/components/reports/`), reached from the Reports section (one view
 
 ## Architecture: the stale-log nudge
 
+Both stale-file nudges are **for the athlete role only** (`Dashboard.tsx` reads the same per-device `readAudience()` Settings sets, an athlete until chosen otherwise): it is the athlete who re-exports, and a coach works from whatever file an athlete sent. The role is a self-declared preference, so this says who the line is for; it is not a security boundary. The workout log's line is described first, the InBody file's after it.
+
 When the stored workout log is old, Overview and the Insights views show one quiet line (`StaleLogNudge.tsx`) with "Replace file" (the same
 `handleFile` Settings uses) and "Remind me later". `lib/analytics/staleness.ts` decides: stale means the **upload** is `STALE_LOG_DAYS` (30) old,
 measured from `uploadedAt`, **not** from the last workout, because a layoff leaves an old last workout in a perfectly current file. Only a cache
@@ -594,6 +600,13 @@ saved before `uploadedAt` existed falls back to the last workout's age. `today` 
   A replacement's reveal says how many entries it added (`countNewRows`, `lib/analytics/newRows.ts`: a multiset on day, title, description and
   score, so an edited score counts as new) and says "No new workouts" when none; a first upload has no such line.
 - Per-device, so it does not sync or back up. Analytics: `stale_log_replace_clicked` and `stale_log_snoozed`, value-free.
+
+**The InBody file has its own line** (`StaleBodyCompNudge`, on the Body Comp view only, so Overview never shows two), from `bodyCompStaleness` in `staleness.ts`. It runs on the same
+rule with different numbers, all in `insightConfig.ts`: stale at `STALE_BODY_COMP_DAYS` (90) from `BodyCompMeta.uploadedAt`, snoozed for `STALE_BODY_COMP_SNOOZE_DAYS` (30). It is 90 and not 30 because
+scans are far less frequent than workouts (the bundled sample, which is synthetic, is quarterly), so a 30-day line would nudge a quarterly scanner about two months in three with nothing new to add;
+the snooze is longer so a 90-day line does not return weekly. **A cache with no upload date is never nudged**: unlike the workout log there is no fallback to the newest record, because a last-scan
+age would nag a quarterly scanner forever. The snooze lives in `body-comp-meta` and a new file clears it. `tests/staleness.test.ts` pins the four numbers on purpose: changing one is a decision. Analytics:
+`stale_body_comp_replace_clicked` and `stale_body_comp_snoozed`, value-free. The 90 is unvalidated: the repo bundles no real InBody history.
 
 ## Architecture: app state and local persistence
 
@@ -634,8 +647,11 @@ added after the app initially held everything in memory only.
   its own reset to `monthly`/`all_time` for the same reason a fresh upload persists its rows —
   otherwise a reload right after would restore the *previous* file's leftover view prefs over
   the new file's fresh state.
+- **Removing one dataset**: Settings' "Your data" has a Remove (always behind a confirmation that says what stays and that an earlier backup is unchanged) for InBody, weigh-ins and the timeline, through `App.tsx`'s `handleRemoveDataset`, which drops that one dataset from memory and from IndexedDB (`clear*` in each storage wrapper, over `idbDelete`) and touches nothing else. It is an unconditional writer like the `handleSynced*` ones and never looks at `state`, and the controls exist only for an upload. **The workout log has no Remove**: the dashboard needs it and a backup must contain it, so Start over is the way out. Its analytics event is the value-free `dataset_removed`, which does not say which dataset.
+- **The InBody file is dated like the workout log** (`body-comp-meta` in `bodyCompStorage.ts`: `uploadedAt`, a separate key so sync and backup keep validating bare rows). It is stamped when a file, a sync or a restore arrives, so an old backup can look fresher than it is; cleared with the rows by Remove and Start over; per-device. It exists for a future InBody nudge, which needs the upload's age (a last scan date cannot say it). Settings shows "added" for both files to an athlete only, since a coach is never nudged.
+- **Keep my data** (`lib/storage/persistence.ts`, shown in Settings for uploads only): asks the browser for persistent storage, because a browser can clear IndexedDB under pressure and Safari clears it after about a week without a visit, and with no accounts the cache and a backup file are the only copies. It reads and requests `navigator.storage` and nothing else, hides itself where the API is missing, and says so plainly when the browser refuses.
 - **Updating in place**: two controls let an athlete bring in a fresh CSV without touching
-  anything else. "Replace file" for each dataset in the Settings sheet (`SettingsSheet.tsx`),
+  anything else. "Replace file" for each dataset on the Settings page (`SettingsPage.tsx`),
   plus the InBody one repeated on `BodyCompTab.tsx`'s ready state, are all `FilePickerButton`
   (`src/components/dashboard/FilePickerButton.tsx`) — a plain click-to-browse trigger using the
   same hidden-`<input>` mechanics as `UploadDropzone` (including resetting the input's value so
@@ -660,7 +676,7 @@ added after the app initially held everything in memory only.
   silently restore the data the button just appeared to discard. This also clears `range` and
   `granularity` back to their in-memory defaults (`null`/`monthly`) on the next restore, same as
   the two uploaded datasets. `reset()` itself is unchanged, but the "Start over" button that
-  calls it (in the Settings sheet) is now gated behind a confirmation `AlertDialog`
+  calls it (on the Settings page) is now gated behind a confirmation `AlertDialog`
   (`src/components/ui/alert-dialog.tsx`) whenever `source === "upload"` — sample mode still
   resets in one click, since nothing persisted is at risk there. The dialog's copy names exactly
   what gets deleted (workout log, body composition history, weigh-ins, timeline entries) so this is the one
@@ -719,9 +735,9 @@ and Recharts series pick it up with no per-component wiring.
 
 ## Accessibility conventions
 
-Measured with axe-core (WCAG 2.2 AA and best-practice rules) in Chromium over every view, the landing and role-split screens, the Settings sheet (with
-Branding) and the entry dialog, in light, dark and emulated forced colors, with a coach brand set, and at 375px wide, plus the states that render different markup: charts
-as tables, an expanded workout row, an opened Progress row, a selected Timeline entry, Body Comp with data, a picked chart point and a hovered button. All clean. Scan those
+Measured with axe-core (WCAG 2.2 AA and best-practice rules) in Chromium over every view, the landing and role-split screens, the Settings page (with
+Branding, with data loaded, the Remove dialog and the Privacy switch off) and the entry dialog, in light, dark and emulated forced colors, with a coach brand set, and at 375px wide, plus the states that render different markup: charts
+as tables, an expanded workout row, an opened Progress row, a selected Timeline entry, Body Comp with data and the stale-file line, a picked chart point and a hovered button. All clean. Scan those
 states, not only each view's default, because the defaults missed real findings. Keep it that way:
 
 - **The accessible name contains the visible text** (WCAG 2.5.3, axe `label-content-name-mismatch`). A button's `aria-label` starts with its visible word ("Replace file,
@@ -730,6 +746,8 @@ states, not only each view's default, because the defaults missed real findings.
 - **A scrolling box is a focusable, named region** (`DataTable` in `ChartTable.tsx`: `role="region"`, `tabIndex={0}`, named by the caption), or a keyboard user cannot scroll it.
 - **A filled button hovers to `--primary-hover`, never `bg-primary/90`**, which lightened the fill and took white on blue to 4.0:1. The hover shade moves the way that keeps
   the label readable (`accentRoles`), and `themeContrast.test.ts` and the brand-color check both hold it.
+- **A target is at least 24 by 24 CSS pixels** (WCAG 2.5.8). Settings' switch (`Switch` in `SettingsPage.tsx`) is 44 by 24: the first one was 40 by 22, and axe could not clear it by the spacing exception, which is how a measured size shortfall showed up as an "incomplete" result and not a violation. Read axe's `incomplete` list for `target-size`, not only its violations.
+- **A rail of in-page links is links, not buttons** (`SettingsRail`), so a rail "Start over" is never a second button of that name beside the real, destructive one.
 - **A long unbreakable title wraps** (`break-words` on the view `h1`) rather than widening the page at phone width.
 - **Heading levels step by one.** A page's view title is the `h1`; a chart card's title is an `h2` (they were `h3`, which skipped a level on 30 views).
 - **A file input is not a control.** The button or dropzone is; the `<input type="file">` it clicks is `aria-hidden`, and sits beside the dropzone, not inside
@@ -740,7 +758,9 @@ states, not only each view's default, because the defaults missed real findings.
   white backplate and vanishes; keyboard focus is a Highlight outline), and per-component `forced-colors:` classes cover the tab underlines (a transparent
   border is forced visible, so an unselected sub-tab sets its own to Canvas), Timeline's entry bars (a border), the accent swatches (`forced-color-adjust-none`) and the filled `Button` variants (default, secondary and
   destructive carry a `ButtonText` border, because a fill alone is just text there; ghost and link stay text on purpose).
-  `tests/forcedColors.test.ts` pins them; jsdom cannot render the mode, so a change here is checked in Chromium with `forcedColors: "active"`.
+  `tests/forcedColors.test.ts` pins them; jsdom cannot render the mode, so a change here is checked in Chromium with `forcedColors: "active"`. The Settings switch keeps a `ButtonText` border and a system-colored knob (on and off differ by position), and the checkbox is a bordered box with a tick whose focus outline is the global one on its 24px root (the box's ring is a box-shadow, which the mode drops); both were checked that way.
+- **A view's panel is named by the page heading** (`ViewPanel` in `Dashboard.tsx`: `aria-labelledby` the `h1`, `id="view-title"`). Radix points a panel at its tab trigger, but the navigation is `SectionNav`, not `TabsTrigger`, so that id never existed and every panel was unnamed; `tests/App.test.tsx` checks each panel's `aria-labelledby` resolves to the heading. A panel that does have real triggers (`ExportGuide`) keeps Radix's own wiring.
+- **The checkbox is a 24 by 24 target drawing a 16 by 16 box** (`ui/checkbox.tsx`: the root is the target and takes the extra back with `-m-1`, the box is a child styled through `group-*`). Sizes are measured in Chromium and pinned as classes in `tests/checkbox.test.tsx`, since jsdom has no layout. What axe still lists as `target-size` "incomplete" on Overview and Body Comp is inline links inside a sentence, which WCAG 2.5.8 exempts and axe cannot tell apart.
 - Still decorative in forced colors, and safe because the value is also text: the M/W/G bars on Workouts rows, the verdict pills' tint and Relative strength's split bar (its tinted halves and colored fills; every part is also a sentence with its figure).
 
 ## Voice & personality

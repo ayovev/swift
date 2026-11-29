@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  clearBodyCompRows,
+  loadBodyCompMeta,
   loadBodyCompRows,
+  saveBodyCompMeta,
   saveBodyCompRows,
 } from "@/lib/storage/bodyCompStorage";
 import { idbClearAll } from "@/lib/storage/idbStore";
@@ -26,5 +29,21 @@ describe("bodyCompStorage", () => {
     await saveBodyCompRows(rows);
     await idbClearAll();
     expect(await loadBodyCompRows()).toBeUndefined();
+  });
+
+  it("round-trips the upload meta, and is undefined for a cache saved before it existed", async () => {
+    expect(await loadBodyCompMeta()).toBeUndefined();
+    await saveBodyCompMeta({ uploadedAt: "2026-10-01T09:00:00.000Z" });
+    expect(await loadBodyCompMeta()).toEqual({ uploadedAt: "2026-10-01T09:00:00.000Z" });
+    await idbClearAll();
+    expect(await loadBodyCompMeta()).toBeUndefined();
+  });
+
+  it("removes the rows and their meta together, so no stamp outlives its file", async () => {
+    await saveBodyCompRows(await loadSampleInBodyRows());
+    await saveBodyCompMeta({ uploadedAt: "2026-10-01T09:00:00.000Z" });
+    await clearBodyCompRows();
+    expect(await loadBodyCompRows()).toBeUndefined();
+    expect(await loadBodyCompMeta()).toBeUndefined();
   });
 });

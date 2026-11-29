@@ -2,11 +2,14 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import App from "@/App";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
-import { loadBodyCompRows, saveBodyCompRows } from "@/lib/storage/bodyCompStorage";
+import { loadBodyCompMeta, loadBodyCompRows, saveBodyCompMeta, saveBodyCompRows } from "@/lib/storage/bodyCompStorage";
+import { scanRow } from "./fixtures/rows";
 import { idbClearAll } from "@/lib/storage/idbStore";
+import { loadWeighIns, saveWeighIns } from "@/lib/storage/weighInsStorage";
+import { loadTimeline } from "@/lib/storage/timelineStorage";
 import { loadViewPreferences, saveViewPreferences } from "@/lib/storage/viewPreferencesStorage";
 import { loadWorkoutMeta, loadWorkoutRows, saveWorkoutMeta, saveWorkoutRows } from "@/lib/storage/workoutStorage";
-import { loadSampleInBodyRows } from "./fixtures/sampleInBodyRows";
+import { loadSampleInBodyCsvText, loadSampleInBodyRows } from "./fixtures/sampleInBodyRows";
 import { loadSampleCsvText, loadSampleRows } from "./fixtures/sampleRows";
 import { logRow } from "./fixtures/rows";
 
@@ -47,10 +50,10 @@ async function findRangeView() {
   fireEvent.click(screen.getByRole("button", { name: "Training" }));
 }
 
-/** Start over, the file pickers and sync live in the Settings sheet (SettingsSheet.tsx). */
+/** Start over, the file pickers and sync live in the Settings view (SettingsPage.tsx). */
 async function openSettings() {
   fireEvent.click(await findDashboard());
-  return screen.findByRole("dialog", { name: "Settings" });
+  return screen.findByRole("heading", { level: 1, name: "Settings" });
 }
 
 /** The grouping control is a Radix dropdown in ScopeLine, which opens on pointerdown, not click. */
@@ -141,6 +144,7 @@ describe("App — local persistence", () => {
     const bodyRows = await loadSampleInBodyRows();
     await saveWorkoutRows(rows);
     await saveBodyCompRows(bodyRows);
+    await saveBodyCompMeta({ uploadedAt: "2026-11-02T12:00:00.000Z" });
     await saveViewPreferences({
       granularity: "weekly",
       rangePreset: "last_3_months",
@@ -157,8 +161,86 @@ describe("App — local persistence", () => {
     await waitFor(async () => {
       expect(await loadWorkoutRows()).toBeUndefined();
       expect(await loadBodyCompRows()).toBeUndefined();
+      expect(await loadBodyCompMeta()).toBeUndefined();
       expect(await loadViewPreferences()).toBeUndefined();
     });
+  });
+
+  it("'Remove' on one dataset clears only that dataset, from the page and from storage", async () => {
+    const rows = (await loadSampleRows()).slice(0, 5);
+    await saveWorkoutRows(rows);
+    await saveBodyCompRows([scanRow("2026-11-05")]);
+    await saveWeighIns([{ date: "2026-11-01", weightLb: 190, source: "manual" }]);
+
+    renderApp();
+    await openSettings();
+    fireEvent.click(await screen.findByRole("button", { name: "Remove, weigh-ins" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remove weigh-ins" }));
+
+    await waitFor(async () => expect(await loadWeighIns()).toBeUndefined());
+    expect(await screen.findByText("No weigh-ins yet")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove, weigh-ins" })).toBeNull();
+    // Everything else is where it was.
+    expect(await loadWorkoutRows()).toEqual(rows);
+    expect((await loadBodyCompRows())?.length).toBe(1);
+    expect(await loadTimeline()).toBeUndefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove, body composition" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remove body composition" }));
+    await waitFor(async () => expect(await loadBodyCompRows()).toBeUndefined());
+    expect(await screen.findByText("No InBody file yet")).toBeInTheDocument();
+    expect(await loadWorkoutRows()).toEqual(rows);
+  });
+
+  it("dates the InBody file: restored from storage, shown to an athlete, and removed with it", async () => {
+    await saveWorkoutRows((await loadSampleRows()).slice(0, 5));
+    await saveBodyCompRows(await loadSampleInBodyRows());
+    await saveBodyCompMeta({ uploadedAt: "2026-11-02T12:00:00.000Z" });
+
+    renderApp();
+    await openSettings();
+    expect(await screen.findByRole("region", { name: "Your data" })).toHaveTextContent("added Nov 2, 2026");
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove, body composition" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remove body composition" }));
+    await waitFor(async () => expect(await loadBodyCompMeta()).toBeUndefined());
+    expect(await screen.findByText("No InBody file yet")).toBeInTheDocument();
+  });
+
+  it("stamps a new InBody upload and keeps the stamp across a reload", { timeout: 20000 }, async () => {
+    await saveWorkoutRows((await loadSampleRows()).slice(0, 5));
+    const before = Date.now();
+    const { container } = renderApp();
+    await openSettings();
+    // Settings' hidden file inputs, in page order: workout log, InBody, backup restore.
+    const inputs = container.querySelectorAll('input[type="file"]');
+    fireEvent.change(inputs[1]!, {
+      target: { files: [new File([loadSampleInBodyCsvText()], "inbody.csv", { type: "text/csv" })] },
+    });
+    await waitFor(async () => expect(await loadBodyCompMeta()).toBeDefined(), { timeout: 8000 });
+    const meta = (await loadBodyCompMeta())!;
+    expect(Date.parse(meta.uploadedAt)).toBeGreaterThanOrEqual(before);
+    expect(await loadBodyCompRows()).toBeDefined();
+  });
+
+  it("Settings is a view: it marks no section, and Back returns to the view it was opened from", async () => {
+    await saveWorkoutRows((await loadSampleRows()).slice(0, 5));
+    renderApp();
+    await findRangeView();
+    fireEvent.click(screen.getByRole("button", { name: "Movements" }));
+    const settings = await findDashboard();
+
+    fireEvent.click(settings);
+    await screen.findByRole("heading", { level: 1, name: "Settings" });
+    expect(settings).toHaveAttribute("aria-current", "page");
+    const sections = within(screen.getByRole("navigation", { name: "Sections" }));
+    for (const name of ["Overview", "Training", "Body", "Insights", "Reports"]) {
+      expect(sections.getByRole("button", { name })).not.toHaveAttribute("aria-current");
+    }
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to Training" }));
+    await screen.findByRole("heading", { level: 1, name: "Movements" });
+    expect(settings).not.toHaveAttribute("aria-current");
   });
 
   it("'Start over' on real uploaded data requires confirming a destructive dialog first", async () => {
@@ -479,6 +561,85 @@ describe("App — stale workout log nudge", () => {
   });
 });
 
+describe("App — stale nudges are for the athlete role", () => {
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+  const workoutLine = () => screen.queryByRole("complementary", { name: "Workout log may be out of date" });
+  const bodyLine = () => screen.queryByRole("complementary", { name: "InBody file may be out of date" });
+  afterEach(() => localStorage.removeItem("swift.audience"));
+
+  async function seed(bodyDays: number | null, workoutDays = 45) {
+    await saveWorkoutRows((await loadSampleRows()).slice(0, 5));
+    await saveWorkoutMeta({ uploadedAt: daysAgo(workoutDays) });
+    await saveBodyCompRows(await loadSampleInBodyRows());
+    if (bodyDays !== null) await saveBodyCompMeta({ uploadedAt: daysAgo(bodyDays) });
+  }
+
+  it("does not show the workout line to a coach, and does to an athlete", async () => {
+    await seed(null);
+    localStorage.setItem("swift.audience", "coach");
+    const coach = renderApp();
+    await findDashboard();
+    expect(workoutLine()).toBeNull();
+    coach.unmount();
+    localStorage.setItem("swift.audience", "athlete");
+    renderApp();
+    await findDashboard();
+    expect(workoutLine()).not.toBeNull();
+  });
+
+  it("shows the InBody line on Body Comp only, once the upload is 90 days old", async () => {
+    await seed(95, 1);
+    renderApp();
+    await findDashboard();
+    expect(bodyLine()).toBeNull(); // not on Overview
+    fireEvent.click(screen.getByRole("button", { name: "Body" }));
+    expect(bodyLine()).not.toBeNull();
+    expect(bodyLine()).toHaveTextContent(/InBody file uploaded 95 days ago/);
+  });
+
+  it("stays quiet for a younger InBody upload, a cache with no upload date, and a coach", async () => {
+    await seed(60, 1);
+    const young = renderApp();
+    await findDashboard();
+    fireEvent.click(screen.getByRole("button", { name: "Body" }));
+    expect(bodyLine()).toBeNull();
+    young.unmount();
+    await idbClearAll();
+
+    await seed(null, 1);
+    const old = renderApp();
+    await findDashboard();
+    fireEvent.click(screen.getByRole("button", { name: "Body" }));
+    expect(bodyLine()).toBeNull();
+    old.unmount();
+    await idbClearAll();
+
+    await seed(200, 1);
+    localStorage.setItem("swift.audience", "coach");
+    renderApp();
+    await findDashboard();
+    fireEvent.click(screen.getByRole("button", { name: "Body" }));
+    expect(bodyLine()).toBeNull();
+  });
+
+  it("'Remind me later' hides the InBody line for 30 days and persists it, leaving the workout log's alone", async () => {
+    await seed(120, 1);
+    renderApp();
+    await findDashboard();
+    fireEvent.click(screen.getByRole("button", { name: "Body" }));
+    fireEvent.click(within(bodyLine()!).getByRole("button", { name: "Remind me later" }));
+    expect(bodyLine()).toBeNull();
+    await waitFor(async () => {
+      const until = (await loadBodyCompMeta())?.staleSnoozedUntil;
+      expect(until).toBeTruthy();
+      const days = (Date.parse(until!) - Date.now()) / 86_400_000;
+      expect(days).toBeGreaterThan(29);
+      expect(days).toBeLessThanOrEqual(30);
+    });
+    expect((await loadWorkoutMeta())?.staleSnoozedUntil).toBeUndefined();
+  });
+});
+
 describe("App — keyboard entry", () => {
   it("starts at a skip link to the page, and keeps the view panels out of the tab order", async () => {
     await saveWorkoutRows([graceRow("01/05/2020")]);
@@ -494,5 +655,26 @@ describe("App — keyboard entry", () => {
     expect(focusable[0]).toBe(skip);
     // Radix makes a tab panel a focus stop; here it was an invisible one between the header and the page.
     for (const panel of document.querySelectorAll('[data-slot="tabs-content"]')) expect(panel).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("names every view panel by the page heading, never by a tab trigger that does not exist", async () => {
+    await saveWorkoutRows([graceRow("01/05/2020")]);
+    renderApp();
+    await findDashboard();
+    const check = () => {
+      const panels = document.querySelectorAll('[role="tabpanel"]');
+      expect(panels.length).toBeGreaterThan(0);
+      for (const panel of panels) {
+        const id = panel.getAttribute("aria-labelledby");
+        expect(id).toBe("view-title");
+        expect(document.getElementById(id!)?.tagName).toBe("H1");
+      }
+    };
+    check(); // Overview
+    fireEvent.click(screen.getByRole("button", { name: "Body" }));
+    check();
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    check();
+    expect(screen.getByRole("tabpanel", { name: "Settings" })).toBeInTheDocument();
   });
 });

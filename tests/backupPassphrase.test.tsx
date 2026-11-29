@@ -103,7 +103,7 @@ describe("restoring an encrypted backup", () => {
     await saveWorkoutRows(rowsA);
     renderApp();
     fireEvent.click(await screen.findByRole("button", { name: "Settings" }));
-    await screen.findByRole("dialog", { name: "Settings" });
+    await screen.findByRole("heading", { level: 1, name: "Settings" });
     pickBackup(await encryptedFile({ workout: rowsB }));
 
     await screen.findByRole("dialog", { name: /this backup is encrypted/i });
@@ -154,7 +154,7 @@ describe("downloading an encrypted backup", () => {
     await saveTimeline(entries);
     renderApp();
     fireEvent.click(await screen.findByRole("button", { name: "Settings" }));
-    await screen.findByRole("dialog", { name: "Settings" });
+    await screen.findByRole("heading", { level: 1, name: "Settings" });
     return screen.getByRole("region", { name: "Backup" });
   }
 

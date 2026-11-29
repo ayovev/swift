@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import App from "@/App";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { backupFilename, readBackup, serializeBackup } from "@/lib/backup/backup";
-import { loadBodyCompRows, saveBodyCompRows } from "@/lib/storage/bodyCompStorage";
+import { loadBodyCompMeta, loadBodyCompRows, saveBodyCompRows } from "@/lib/storage/bodyCompStorage";
 import { idbClearAll } from "@/lib/storage/idbStore";
 import { loadTimeline, saveTimeline } from "@/lib/storage/timelineStorage";
 import { loadWorkoutRows, saveWorkoutRows } from "@/lib/storage/workoutStorage";
@@ -60,6 +60,9 @@ describe("backup restore from the landing page", () => {
       // Entries used to be dropped here: the handler checked a screen that hadn't changed yet.
       expect(await loadTimeline()).toEqual([...entries, otherEntry]);
     });
+    // Dated when it arrived here: a backup carries no upload date of its own.
+    const meta = await loadBodyCompMeta();
+    expect(Date.now() - Date.parse(meta!.uploadedAt)).toBeLessThan(60_000);
   });
 
   it("restores a backup dropped on the upload area instead of rejecting it as a bad CSV", { timeout: 15000 }, async () => {
@@ -120,7 +123,7 @@ describe("backup restore from Settings", () => {
     await saveTimeline(entries);
     renderApp();
     fireEvent.click(await screen.findByRole("button", { name: "Settings" }));
-    return screen.findByRole("dialog", { name: "Settings" });
+    return screen.findByRole("heading", { level: 1, name: "Settings" });
   }
 
   it("asks before replacing, and Cancel changes nothing", { timeout: 15000 }, async () => {

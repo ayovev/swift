@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import { STALE_LOG_DAYS } from "./insightConfig";
+import { STALE_BODY_COMP_DAYS, STALE_LOG_DAYS } from "./insightConfig";
 
 export interface LogStaleness {
   /**
@@ -50,4 +50,37 @@ export function logStaleness(input: LogStalenessInput): LogStaleness | null {
   const days = dayjs(input.today).diff(dayjs(from), "day");
   if (days < STALE_LOG_DAYS) return null;
   return { basis, days, uploadedOn, lastWorkoutOn: input.lastWorkoutOn };
+}
+
+export interface BodyCompStaleness {
+  /** Whole days since the file reached this browser, as of `today`. */
+  days: number;
+  /** Day the file reached this browser (YYYY-MM-DD). */
+  uploadedOn: string;
+}
+
+export interface BodyCompStalenessInput {
+  /** ISO timestamp the InBody file was loaded, or null for a cache saved before it was recorded. */
+  uploadedAt: string | null;
+  /** ISO timestamp the reminder is snoozed until, or null. */
+  snoozedUntil: string | null;
+  /** Today as YYYY-MM-DD; passed in so tests can pin it. */
+  today: string;
+  /** Present moment, for the snooze comparison. */
+  now: string;
+}
+
+/**
+ * Whether the InBody file is old enough to suggest adding a newer one, or null when it is not, is snoozed, or has no
+ * upload date. Unlike `logStaleness` there is no fallback to the newest record: a last scan date cannot say whether a
+ * newer file exists, and scans are infrequent enough that it would nag. Measured from the upload, with its own
+ * threshold (`STALE_BODY_COMP_DAYS`). A date in the future (clock skew between devices) is never stale.
+ */
+export function bodyCompStaleness(input: BodyCompStalenessInput): BodyCompStaleness | null {
+  if (!input.uploadedAt) return null;
+  if (input.snoozedUntil && dayjs(input.snoozedUntil).isAfter(dayjs(input.now))) return null;
+  const uploadedOn = dayOf(input.uploadedAt);
+  const days = dayjs(input.today).diff(dayjs(uploadedOn), "day");
+  if (days < STALE_BODY_COMP_DAYS) return null;
+  return { days, uploadedOn };
 }

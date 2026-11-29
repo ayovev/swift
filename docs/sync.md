@@ -75,7 +75,7 @@ back to one.
   `handleSyncedTimeline`) — all are
   unconditional writers, exactly like `handleFile`/`handleBodyCompFile` are today, because
   `SyncDialog` is what gates the call, not the handler. Synced data always carries
-  `source: "upload"` (sync's entry points in the dashboard's Settings sheet, `SettingsSheet.tsx`,
+  `source: "upload"` (sync's entry points in the dashboard's Settings page, `SettingsPage.tsx`,
   are disabled unless `source === "upload"` — sample data was never meant to sync anywhere), so
   it persists and participates in "Start over" identically to a direct upload.
   `handleSyncedWorkoutData` reuses `run()`'s shared post-parse tail

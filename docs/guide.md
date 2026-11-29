@@ -57,14 +57,24 @@ Movements chart the list below narrows to that month, week or quarter; on
 Overview's months or a lift's dots you get a link to those workouts. You can also
 drag across a chart to set the date range. Every chart has a table version: the
 **Table** switch in a chart's header flips them all. Replacing a file, syncing,
-backup, accent color, dark mode and Start over are all in **Settings**.
+backup, accent color, dark mode and Start over are all in **Settings**, the
+page behind the button at the top right. **Back** returns you to where you were.
 
 **Updating your data.** A fresher export doesn't need a fresh start. In
 **Settings**, **Replace file** next to your workout log swaps in a new SugarWOD
 CSV, and the one next to body composition does the same for InBody (also on the
 Body Comp view). Each replaces only that dataset. When the stored log is more
 than 30 days old, Overview and the Insights views show a quiet line offering the
-same action.
+same action, and the Body Comp view does the same once your InBody file is more
+than 90 days old (scans come less often than workouts). **Remind me later** hides
+each for a while. Only an athlete sees these lines; a coach never does. **Remove** deletes just one dataset (InBody, weigh-ins or the
+timeline) after a confirmation; the workout log has no Remove, so **Start over**
+is how it goes. **Keep my data** asks your browser not to clear what is stored,
+which matters most in Safari.
+
+**Privacy.** **Settings → Privacy** turns anonymous usage statistics off for this
+browser, and lists everything Swift can send. A browser that asks sites not to
+track it starts with them off.
 
 **Backing up.** Clearing your browser's site data, or moving to a new computer,
 would lose what is stored here, including timeline entries and weigh-ins, which
