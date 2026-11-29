@@ -515,7 +515,7 @@ home. Read the header comments of the files named here before moving anything be
   (`SETTINGS_TAB`) behind the header's single Settings button (a ghost button in muted text, so it never out-weighs the
   section links). It is a tab like any other, switched through `onTabChange`, but it is deliberately in neither `ALL_TABS` nor
   `SECTIONS` (no section is marked while it shows, and it has no scope line or sub-navigation); it has a Back to the section
-  it was opened from, and it unmounts on leaving, which clears a passphrase typed for a backup. It was a slide-over sheet until
+  it was opened from, a rail of in-page links to its sections from `lg` up (links, not buttons, so a rail "Start over" never doubles the real one; no URL behind them, the app has no router), and it unmounts on leaving, which clears a passphrase typed for a backup. It was a slide-over sheet until
   it outgrew one. It holds: replace either file, back up to or restore from a file, send/receive to another
   device, accent and mode, Start over. Every control there calls the same handler it did when it lived in the header; moving
   them changed where they live, not what they do. The accent/mode UI there is a second rendering

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SettingsPage } from "@/components/dashboard/SettingsPage";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
@@ -103,5 +103,28 @@ describe("SettingsPage", () => {
     fireEvent.click(await screen.findByRole("button", { name: /start over/i }));
     expect(onReset).toHaveBeenCalledOnce();
     expect(screen.queryByText(/this can't be undone/i)).not.toBeInTheDocument();
+  });
+
+  it("lists its sections in a rail, with Branding only for a coach", async () => {
+    localStorage.setItem("swift.audience", "athlete");
+    renderSheet("upload");
+    const rail = await screen.findByRole("navigation", { name: "Settings sections" });
+    const names = () => within(rail).getAllByRole("link").map((b) => b.textContent);
+    expect(names()).toEqual(["Your data", "Backup", "Other devices", "Appearance", "Role", "Start over"]);
+    expect(within(rail).getByRole("link", { name: "Your data" })).toHaveAttribute("aria-current", "location");
+    cleanup();
+    localStorage.setItem("swift.audience", "coach");
+    renderSheet("upload");
+    expect(
+      within(await screen.findByRole("navigation", { name: "Settings sections" })).getByRole("link", { name: "Branding" })
+    ).toBeInTheDocument();
+  });
+
+  it("marks the section a rail link was clicked on", async () => {
+    renderSheet("upload");
+    const rail = await screen.findByRole("navigation", { name: "Settings sections" });
+    fireEvent.click(within(rail).getByRole("link", { name: "Backup" }));
+    expect(within(rail).getByRole("link", { name: "Backup" })).toHaveAttribute("aria-current", "location");
+    expect(within(rail).getByRole("link", { name: "Your data" })).not.toHaveAttribute("aria-current");
   });
 });

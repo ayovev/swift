@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowDownToLine,
   ArrowLeft,
@@ -70,12 +70,64 @@ interface SettingsPageProps {
   backLabel: string;
 }
 
+const sectionId = (title: string) => `settings-${title.toLowerCase().replace(/\s+/g, "-")}`;
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="flex flex-col gap-3.5 border-b border-border py-5 last:border-b-0">
+    <section id={sectionId(title)} aria-label={title} className="scroll-mt-6 flex flex-col gap-3.5 border-b border-border py-5 last:border-b-0">
       <h2 className="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">{title}</h2>
       {children}
     </section>
+  );
+}
+
+/**
+ * The rail beside the page, from `lg` up: one link per section, scrolling to it, with the section
+ * in view marked. There is no URL behind it (the app has no router), so it is in-page navigation only.
+ * Below `lg` the sections just stack, which is short enough to scroll.
+ */
+function SettingsRail({ titles }: { titles: string[] }) {
+  const [current, setCurrent] = useState<string>(titles[0]!);
+  useEffect(() => {
+    // jsdom has no IntersectionObserver; a browser always does.
+    if (typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const hit = entries.find((e) => e.isIntersecting);
+        if (hit) setCurrent(titles.find((t) => sectionId(t) === hit.target.id) ?? titles[0]!);
+      },
+      // The band a section crosses when it is near the top of the viewport.
+      { rootMargin: "-10% 0px -75% 0px" }
+    );
+    for (const t of titles) {
+      const el = document.getElementById(sectionId(t));
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, [titles]);
+  return (
+    <nav aria-label="Settings sections" className="sticky top-6 hidden flex-col gap-0.5 self-start lg:flex">
+      {titles.map((t) => (
+        <a
+          key={t}
+          href={`#${sectionId(t)}`}
+          aria-current={t === current ? "location" : undefined}
+          onClick={(e) => {
+            e.preventDefault();
+            setCurrent(t);
+            document.getElementById(sectionId(t))?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+          }}
+          className={cn(
+            "rounded-md px-3 py-1.5 text-left text-sm transition-colors",
+            t === current
+              ? "bg-muted font-medium text-foreground forced-colors:outline-2 forced-colors:outline-[Highlight]"
+              : "text-muted-foreground hover:text-foreground"
+          )}
+        >
+          {t}
+        </a>
+      ))}
+    </nav>
   );
 }
 
@@ -172,9 +224,18 @@ export function SettingsPage(props: SettingsPageProps) {
   });
 
   const reset = props.onReset;
+  const titles = [
+    "Your data",
+    "Backup",
+    "Other devices",
+    "Appearance",
+    ...(audience === "coach" ? ["Branding"] : []),
+    "Role",
+    "Start over",
+  ];
 
   return (
-    <div className="flex max-w-2xl flex-col">
+    <div className="flex flex-col">
       <Button
         variant="ghost"
         size="sm"
@@ -184,7 +245,9 @@ export function SettingsPage(props: SettingsPageProps) {
         <ArrowLeft className="size-3.5" aria-hidden="true" />
         Back to {props.backLabel}
       </Button>
-      <div className="flex flex-col">
+      <div className="grid gap-x-12 lg:grid-cols-[11rem_minmax(0,40rem)]">
+        <SettingsRail titles={titles} />
+        <div className="flex flex-col lg:col-start-2 lg:row-start-1">
         <Section title="Your data">
           <DatasetRow
             title="Workout log"
@@ -465,6 +528,7 @@ export function SettingsPage(props: SettingsPageProps) {
             )}
           </div>
         </Section>
+        </div>
       </div>
     </div>
   );
