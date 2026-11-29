@@ -56,7 +56,7 @@ export function BackupPassphraseForm({
           checked={enabled && available}
           onCheckedChange={(next) => onEnabledChange(next === true)}
           disabled={disabled || !available}
-          className="mt-0.5"
+          className="-mt-0.5"
         />
         <div className="flex flex-col gap-1">
           <Label htmlFor={checkId}>Protect with a passphrase</Label>

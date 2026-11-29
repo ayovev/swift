@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react";
 import { FlaskConical } from "lucide-react";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { SwiftMark } from "@/components/SwiftMark";
@@ -48,6 +48,18 @@ import type { WeighIn } from "@/types/weighIn";
 import type { InBodyRow } from "@/types/inbody";
 import type { SugarWodRow } from "@/types/sugarwod";
 import type { DataSource } from "@/App";
+
+/** The id of the page's `h1`, which names every view panel (see `ViewPanel`). */
+const VIEW_TITLE_ID = "view-title";
+
+/**
+ * A view's panel. Radix points a panel's `aria-labelledby` at its tab trigger, but this navigation is `SectionNav`, not `TabsTrigger`,
+ * so that id never existed and the panel had no name (axe: `aria-valid-attr-value`, incomplete on every view). The panel is named by the
+ * page heading instead, which is what it is the content of. Only one panel is rendered at a time, so the one heading names it.
+ */
+function ViewPanel(props: ComponentProps<typeof TabsContent>) {
+  return <TabsContent aria-labelledby={VIEW_TITLE_ID} {...props} />;
+}
 
 // A stable empty, so a missing InBody file does not rebuild the Body and training report on every render.
 const NO_SCANS: InBodyRow[] = [];
@@ -339,7 +351,7 @@ export function Dashboard({
                 </span>
               ) : null}
             </div>
-            <h1 className="text-3xl font-semibold tracking-tight break-words sm:text-[40px] sm:leading-[1.1]">
+            <h1 id={VIEW_TITLE_ID} className="text-3xl font-semibold tracking-tight break-words sm:text-[40px] sm:leading-[1.1]">
               {pageTitleOf(tab)}
             </h1>
             {pageSubtitleOf(tab) ? (
@@ -404,7 +416,7 @@ export function Dashboard({
         </div>
 
         <Tabs value={tab} onValueChange={onTabChange} className="gap-6">
-          <TabsContent value={OVERVIEW_TAB}>
+          <ViewPanel value={OVERVIEW_TAB}>
             <OverviewTab
               insights={insights}
               workouts={workoutRows}
@@ -415,43 +427,43 @@ export function Dashboard({
               onOpenProgressSubject={onOpenProgressSubject}
               onOpenWorkouts={openWorkouts}
             />
-          </TabsContent>
+          </ViewPanel>
 
-          <TabsContent value={WORKOUTS_TAB}>
+          <ViewPanel value={WORKOUTS_TAB}>
             <LazyView>
               <WorkoutsTab data={insights.modality} summary={insights.dashboard.summary} ranged={range !== null} />
             </LazyView>
-          </TabsContent>
+          </ViewPanel>
 
-          <TabsContent value={LIFT_HISTORY_TAB}>
+          <ViewPanel value={LIFT_HISTORY_TAB}>
             <LazyView>
               <LiftHistoryTab dashboard={insights.dashboard} onOpenWorkouts={openWorkouts} onSelectRange={selectRange} />
             </LazyView>
-          </TabsContent>
+          </ViewPanel>
 
           {DOMAIN_LIST.map((domain: Domain) => (
-            <TabsContent key={domain} value={`domain:${domain}`}>
+            <ViewPanel key={domain} value={`domain:${domain}`}>
               <LazyView>
                 <DomainTab domain={domain} data={insights.dashboard} granularity={granularity} coverage={coverage} onSelectRange={selectRange} onOpen={onTabChange} describe={describe} />
               </LazyView>
-            </TabsContent>
+            </ViewPanel>
           ))}
 
           {MODALITY_LIST.map((modality: Modality) => (
-            <TabsContent key={modality} value={`modality:${modality}`}>
+            <ViewPanel key={modality} value={`modality:${modality}`}>
               <LazyView>
                 <ModalityTab modality={modality} data={insights.modality} granularity={granularity} coverage={coverage} onSelectRange={selectRange} onOpen={onTabChange} describe={describe} />
               </LazyView>
-            </TabsContent>
+            </ViewPanel>
           ))}
 
-          <TabsContent value={MOVEMENTS_TAB}>
+          <ViewPanel value={MOVEMENTS_TAB}>
             <LazyView>
               <MovementsTab data={insights.movements} granularity={granularity} coverage={coverage} onSelectRange={selectRange} describe={describe} />
             </LazyView>
-          </TabsContent>
+          </ViewPanel>
 
-          <TabsContent value={BODY_COMP_TAB}>
+          <ViewPanel value={BODY_COMP_TAB}>
             <LazyView>
               <BodyCompTab
                 state={bodyComp}
@@ -466,15 +478,15 @@ export function Dashboard({
                 onDeleteWeighIn={onDeleteWeighIn}
               />
             </LazyView>
-          </TabsContent>
+          </ViewPanel>
 
-          <TabsContent value={LIFTS_TAB}>
+          <ViewPanel value={LIFTS_TAB}>
             <LazyView>
               <LiftsTab key={progressSubject?.nonce ?? 0} workouts={workoutRows} scans={bodyComp.status === "ready" ? bodyComp.rows : []} weighIns={weighIns} onSeeOnTimeline={onSeeOnTimeline} focusSubjectKey={progressSubject?.key ?? null} />
             </LazyView>
-          </TabsContent>
+          </ViewPanel>
 
-          <TabsContent value={SETTINGS_TAB}>
+          <ViewPanel value={SETTINGS_TAB}>
             <SettingsPage
               source={source}
               workoutRows={workoutRows}
@@ -495,39 +507,39 @@ export function Dashboard({
               onBack={() => onTabChange(settingsFrom)}
               backLabel={sectionOf(settingsFrom)}
             />
-          </TabsContent>
+          </ViewPanel>
 
-          <TabsContent value={REPORTS_TAB}>
+          <ViewPanel value={REPORTS_TAB}>
             <LazyView>
               <ReportsTab workouts={workoutRows} timeline={timeline} scans={bodyComp.status === "ready" ? bodyComp.rows : []} weighIns={weighIns} />
             </LazyView>
-          </TabsContent>
+          </ViewPanel>
 
-          <TabsContent value={TRAINING_MIX_REPORT_TAB}>
+          <ViewPanel value={TRAINING_MIX_REPORT_TAB}>
             <LazyView>
               <TrainingMixTab parsedRows={insights.allRows} />
             </LazyView>
-          </TabsContent>
+          </ViewPanel>
 
-          <TabsContent value={BODY_TRAINING_REPORT_TAB}>
+          <ViewPanel value={BODY_TRAINING_REPORT_TAB}>
             <LazyView>
               <BodyTrainingTab parsedRows={insights.allRows} scans={bodyComp.status === "ready" ? bodyComp.rows : NO_SCANS} weighIns={weighIns} timeline={timeline} />
             </LazyView>
-          </TabsContent>
+          </ViewPanel>
 
-          <TabsContent value={SKILLS_REPORT_TAB}>
+          <ViewPanel value={SKILLS_REPORT_TAB}>
             <LazyView>
               <SkillsTab parsedRows={insights.allRows} />
             </LazyView>
-          </TabsContent>
+          </ViewPanel>
 
-          <TabsContent value={RELATIVE_STRENGTH_TAB}>
+          <ViewPanel value={RELATIVE_STRENGTH_TAB}>
             <LazyView>
               <RelativeStrengthTab workouts={workoutRows} scans={bodyComp.status === "ready" ? bodyComp.rows : []} weighIns={weighIns} />
             </LazyView>
-          </TabsContent>
+          </ViewPanel>
 
-          <TabsContent value={TIMELINE_TAB}>
+          <ViewPanel value={TIMELINE_TAB}>
             <LazyView>
               <TimelineTab
                 key={timelineSubject?.nonce ?? 0}
@@ -541,7 +553,7 @@ export function Dashboard({
                 initialSubjectKey={timelineSubject?.key ?? null}
               />
             </LazyView>
-          </TabsContent>
+          </ViewPanel>
         </Tabs>
 
         <footer className={cn("mt-12 border-t border-border pt-6 text-xs leading-relaxed text-muted-foreground", reportPage && "print:hidden")}>

@@ -656,4 +656,25 @@ describe("App — keyboard entry", () => {
     // Radix makes a tab panel a focus stop; here it was an invisible one between the header and the page.
     for (const panel of document.querySelectorAll('[data-slot="tabs-content"]')) expect(panel).toHaveAttribute("tabindex", "-1");
   });
+
+  it("names every view panel by the page heading, never by a tab trigger that does not exist", async () => {
+    await saveWorkoutRows([graceRow("01/05/2020")]);
+    renderApp();
+    await findDashboard();
+    const check = () => {
+      const panels = document.querySelectorAll('[role="tabpanel"]');
+      expect(panels.length).toBeGreaterThan(0);
+      for (const panel of panels) {
+        const id = panel.getAttribute("aria-labelledby");
+        expect(id).toBe("view-title");
+        expect(document.getElementById(id!)?.tagName).toBe("H1");
+      }
+    };
+    check(); // Overview
+    fireEvent.click(screen.getByRole("button", { name: "Body" }));
+    check();
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    check();
+    expect(screen.getByRole("tabpanel", { name: "Settings" })).toBeInTheDocument();
+  });
 });
