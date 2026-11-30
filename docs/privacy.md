@@ -41,7 +41,7 @@ have open. Nothing you upload is sent anywhere.
   unless you turn it on there. Off means nothing is sent and the analytics
   library is never loaded. When a PostHog key is configured and it is on, Swift sends anonymous
   usage events: page opened, upload attempted, succeeded or failed, sample data
-  used, sync attempted, succeeded or failed, tab viewed, a few named interactions
+  used (from its button or from a link), sync attempted, succeeded or failed, tab viewed, a few named interactions
   (a backup downloaded or restored, branding saved, a dataset removed), theme, date range and
   grouping changed. The payloads carry only fixed strings and coarse buckets,
   never workout text, filenames, row counts or any identifier. `SwiftEvent` in

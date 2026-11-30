@@ -1,0 +1,40 @@
+---
+import Base from "../layouts/Base.astro";
+import ButtonLink from "../components/ButtonLink.astro";
+import PageHeading from "../components/PageHeading.astro";
+import { CONTACT_EMAIL, DEMO_URL, GITHUB_ISSUES_URL } from "../site";
+---
+
+<Base
+  title="Contact"
+  description="Get in touch about Swift, or about running a pilot at your gym."
+>
+  <PageHeading
+    title="Contact"
+    lead="Questions, a bug, or interest in trying Swift with your gym's coaches and members."
+  />
+
+  <section class="mt-12 max-w-2xl" aria-labelledby="pilot">
+    <h2 id="pilot" class="text-xl font-semibold tracking-tight">Running a pilot</h2>
+    <p class="mt-3 leading-relaxed text-muted-foreground">
+      We're looking for a few gyms that use SugarWOD to try Swift with their coaches and a handful of athletes, and tell us
+      what's confusing and what's missing. Tell us your gym's name, roughly how many members log in SugarWOD, and who would be
+      the coach to talk to.
+    </p>
+    <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+      <ButtonLink href={`mailto:${CONTACT_EMAIL}?subject=Swift%20pilot`}>Email {CONTACT_EMAIL}</ButtonLink>
+      <ButtonLink href={DEMO_URL} variant="secondary">See it with sample data</ButtonLink>
+    </div>
+  </section>
+
+  <section class="mt-14 max-w-2xl" aria-labelledby="bugs">
+    <h2 id="bugs" class="text-xl font-semibold tracking-tight">Bugs and questions</h2>
+    <p class="mt-3 leading-relaxed text-muted-foreground">
+      Write to
+      <a href={`mailto:${CONTACT_EMAIL}`} class="text-accent-link underline underline-offset-4">{CONTACT_EMAIL}</a>, or, since
+      Swift is open source, open an issue on
+      <a href={GITHUB_ISSUES_URL} class="text-accent-link underline underline-offset-4">GitHub</a>. Don't attach your export:
+      a description of what you saw, and your browser, is enough.
+    </p>
+  </section>
+</Base>

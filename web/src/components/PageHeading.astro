@@ -1,0 +1,14 @@
+---
+interface Props {
+  title: string;
+  lead?: string;
+}
+
+/** A page's h1 and one-line lead, the same on every inner page. */
+const { title, lead } = Astro.props;
+---
+
+<div class="max-w-2xl pt-14 sm:pt-20">
+  <h1 class="text-balance break-words text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
+  {lead && <p class="mt-4 text-pretty text-lg leading-relaxed text-muted-foreground">{lead}</p>}
+</div>

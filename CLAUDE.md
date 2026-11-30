@@ -131,6 +131,17 @@ is pinned by the tests: a front squat session "at 80% of your clean" is no longe
 "clean and jerk" would let the keyword "jerk" match inside it (measured: it adds Power and Strength tags to real rows), and the parity fixture pins them. So a
 domain tag can still come from a base (pinned in `tests/domainClassifier.test.ts`); fixing that needs claiming in the domain classifier first.
 
+## The marketing site (`web/`)
+
+`web/` is a separate Astro project for the static marketing pages; the app stays at the repo root. Why, and the plan to
+move the app to `app.tryswift.io`, is in `docs/decisions/0001-marketing-site-and-app-split.md`; `web/README.md` covers
+how it is built. It has its own `package.json`, lockfile, `vercel.json`, CSP and tests (a CI job of its own), and the
+app's install, build and suite never see it. It imports the app's `src/index.css`, its wordmark and favicons and the
+README's screenshots, and computes its accent with `src/lib/theme/palette.ts`, so a change to any of those reaches both
+sites (the app's own tests still govern them). Its CSP allows nothing but its own origin and one hashed inline script; a
+form host or embed goes in that policy, never in the app's. It uses TypeScript 6 only because `astro check` does not
+support 7 yet.
+
 ## Deployment headers
 
 `vercel.json` sends a CSP (`connect-src` limited to our origin and PostHog, so the "data never leaves the
@@ -633,7 +644,12 @@ added after the app initially held everything in memory only.
 - **Restore-on-mount**: `App.tsx` starts in `{ status: "loading" }` (reusing `Landing`'s
   existing loading UI — no new component) and a mount-only effect loads all five datasets
   (workout rows, body-comp rows, view preferences, timeline entries, weigh-ins) from storage in parallel before
-  deciding whether to show the dashboard or the upload screen.
+  deciding whether to show the dashboard or the upload screen. With no stored log, the demo link (`?demo`,
+  `src/lib/demoLink.ts`, the marketing site's call to action) opens sample mode instead of the upload screen; over a
+  stored log it is ignored, because sample mode's "Use your own" is an unconfirmed Start over and would put a one-click
+  wipe of real data in front of someone who only meant to look. The parameter is cleared from the address bar either way.
+  Analytics: `sample_data_used` carries `via` (`SampleEntry`: `"button"` or `"link"`), so the website's share of demo
+  visits can be counted; nothing else about the link (other parameters, referrer) is sent.
 - **Write points**: a successful SugarWOD parse persists only when `source === "upload"` — the
   bundled sample file is deliberately never cached, so demo mode never leaves anything behind. A
   successful InBody parse always persists (there's no sample-data concept for it). Data that arrives

@@ -338,6 +338,54 @@ describe("App — local persistence", () => {
     15000
   );
 
+  // The demo link (lib/demoLink.ts). Same sample-load cost as the tests above, so the same explicit budget.
+  it(
+    "opens sample mode from the demo link when nothing is stored, and clears the link",
+    async () => {
+      const csvText = loadSampleCsvText();
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => ({ ok: true, text: async () => csvText }))
+      );
+      window.history.replaceState(null, "", "/?demo");
+
+      try {
+        renderApp();
+        await findDashboard(5000);
+        const strips = screen.getAllByRole("status").filter((el) => /^Sample data/.test(el.textContent ?? ""));
+        expect(strips).toHaveLength(1);
+        expect(window.location.search).toBe("");
+        // Sample mode stores nothing, so the link leaves nothing behind.
+        expect(await loadWorkoutRows()).toBeUndefined();
+      } finally {
+        vi.unstubAllGlobals();
+        window.history.replaceState(null, "", "/");
+      }
+    },
+    15000
+  );
+
+  it("ignores the demo link over a stored workout log, so the athlete's own data opens and stays", async () => {
+    const rows = (await loadSampleRows()).slice(0, 5);
+    await saveWorkoutRows(rows);
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    window.history.replaceState(null, "", "/?demo");
+
+    try {
+      renderApp();
+      await findDashboard();
+      expect(screen.queryAllByRole("status").filter((el) => /^Sample data/.test(el.textContent ?? ""))).toHaveLength(0);
+      expect(screen.getByText(/stored in this browser only/i)).toBeInTheDocument();
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(window.location.search).toBe("");
+      expect(await loadWorkoutRows()).toEqual(rows);
+    } finally {
+      vi.unstubAllGlobals();
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
   // Parses the real 1,209-row export and waits out the upload's
   // MIN_LOADING_MS/REVEAL_HOLD_MS floors — about 4s alone, so it gets the
   // same explicit budget as the persistence test above rather than the

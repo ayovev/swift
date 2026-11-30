@@ -1,0 +1,9 @@
+/*
+ * The app's own stylesheet: Tailwind, the achromatic tokens for light and dark mode, and the base layer.
+ * Importing it, rather than copying the tokens, keeps both sites one product. The accent arrives from
+ * /accent.css (src/pages/accent.css.ts), computed from the app's palette at build time.
+ */
+@import "../../../src/index.css";
+
+/* Scan this site's own markup for classes; the app's sources are not part of this build. */
+@source "../";

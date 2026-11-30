@@ -1,0 +1,90 @@
+---
+import Base from "../layouts/Base.astro";
+import PageHeading from "../components/PageHeading.astro";
+import Prose from "../components/Prose.astro";
+import { CONTACT_EMAIL, GITHUB_ISSUES_URL } from "../site";
+
+/*
+ * DRAFT. The substance follows docs/privacy.md at the repo root, which is checked against the code. Have it reviewed
+ * as a policy (who operates Swift, jurisdiction) before tryswift.io serves this site, and change the
+ * two together from then on.
+ */
+const updated = "November 30, 2026";
+---
+
+<Base
+  title="Privacy"
+  description="Swift has no backend and no accounts. Your training data is read and kept in your own browser and never sent anywhere."
+>
+  <PageHeading title="Privacy" lead="Your training data never leaves your browser. This page says exactly what that means." />
+
+  <Prose>
+    <p class="text-sm text-muted-foreground">Last updated {updated}.</p>
+
+    <h2>The short version</h2>
+    <ul>
+      <li>Swift has no backend, no database and no accounts.</li>
+      <li>
+        Your SugarWOD and InBody files are read in the browser page you have open. Their contents are never uploaded to
+        Swift or to anyone else.
+      </li>
+      <li>
+        Swift can send anonymous usage events (which page was opened, whether an upload worked). They never contain your
+        workouts, file names or anything that identifies you, and you can turn them off.
+      </li>
+    </ul>
+
+    <h2>What stays in your browser</h2>
+    <p>
+      So you don't have to upload your file every visit, Swift keeps your workout log, InBody history, weigh-ins and timeline
+      entries in your browser's own storage on that device. Your date range, grouping, light or dark mode and accent color
+      are kept there too. None of it is sent anywhere.
+    </p>
+    <p>
+      Start over in Settings deletes all of it at once. Remove next to body composition, weigh-ins or the timeline deletes
+      just that one. Clearing your browser's site data deletes it too, which is why Settings also lets you download a backup
+      file.
+    </p>
+
+    <h2>Backups</h2>
+    <p>
+      A backup is a file saved to your own device, optionally encrypted with a passphrase you choose. Restoring one reads the
+      file in your browser. The passphrase is never stored or sent, and there is no way to recover it.
+    </p>
+
+    <h2>Moving to another device</h2>
+    <p>
+      Send to a device and Receive from a device connect your two browsers directly, using QR codes to set up the connection.
+      Your data goes from one device to the other and through no server Swift controls. Only the connection setup, never your
+      data, briefly touches a public STUN server, as it would for a peer-to-peer video call.
+    </p>
+
+    <h2>Coach branding</h2>
+    <p>
+      A gym logo, name and color are kept in the browser on that device only. The logo is redrawn in the browser, so only its
+      pixels are kept, without any location or camera data the original file carried. Branding is never uploaded, synced or
+      included in a backup.
+    </p>
+
+    <h2>Usage analytics</h2>
+    <p>
+      The app uses PostHog to count anonymous usage events: the app was opened, an upload was attempted, succeeded or failed,
+      the sample data was used (from its button or from a link), a view was opened, a device sync was attempted, and a few named actions (a backup saved or
+      restored, branding saved, a dataset removed, theme, date range or grouping changed). Events carry only fixed labels and
+      coarse ranges, never workout text, movement names, file names, exact counts or any identifier. Session recording and
+      automatic click capture are off, and no profile is built for you.
+    </p>
+    <p>
+      You can turn analytics off in the app's Settings, under Privacy, for each browser. If your browser sends Do Not Track or
+      Global Privacy Control, analytics start off. When they're off, nothing is sent and the analytics code is never loaded.
+    </p>
+    <p>This website (the pages you're reading now, as opposed to the app) has no analytics and sets no cookies.</p>
+
+    <h2>Questions</h2>
+    <p>
+      Write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> with any question about privacy. The code is open
+      source, including the tests that check every analytics event for workout content, so you can also ask on
+      <a href={GITHUB_ISSUES_URL}>GitHub</a>.
+    </p>
+  </Prose>
+</Base>

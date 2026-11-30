@@ -44,7 +44,7 @@ describe("analytics — disabled without a key (the shipped default)", () => {
     const { initAnalytics, capture } = await loadAnalytics("");
     initAnalytics();
     capture({ name: "app_opened" });
-    capture({ name: "sample_data_used" });
+    capture({ name: "sample_data_used", props: { via: "button" } });
     expect(mocked.capture).not.toHaveBeenCalled();
   });
 });
@@ -98,7 +98,7 @@ describe("analytics — event payloads carry no workout content", () => {
       props: { rows: bucketRowCount(1209), duration_bucket: bucketDuration(50) },
     });
     capture({ name: "upload_failed", props: { reason: "missing_columns" } });
-    capture({ name: "sample_data_used" });
+    capture({ name: "sample_data_used", props: { via: "button" } });
 
     expect(mocked.capture.mock.calls.map((c) => c[0])).toEqual([
       "app_opened",
@@ -107,6 +107,14 @@ describe("analytics — event payloads carry no workout content", () => {
       "upload_failed",
       "sample_data_used",
     ]);
+  });
+
+  it("says only how sample mode was opened: one of two fixed words", async () => {
+    const { initAnalytics, capture } = await loadAnalytics("phc_test");
+    await started(initAnalytics);
+    capture({ name: "sample_data_used", props: { via: "link" } });
+    capture({ name: "sample_data_used", props: { via: "button" } });
+    expect(mocked.capture.mock.calls.map((c) => c[1])).toEqual([{ via: "link" }, { via: "button" }]);
   });
 
   it("buckets row counts instead of sending an exact, fingerprintable total", async () => {
@@ -192,7 +200,7 @@ describe("analytics — PostHog loads after the first paint", () => {
     const { initAnalytics, capture } = await loadAnalytics("phc_test");
     initAnalytics();
     capture({ name: "app_opened" });
-    capture({ name: "sample_data_used" });
+    capture({ name: "sample_data_used", props: { via: "button" } });
     // Nothing has been sent and nothing initialized yet: the library is still a pending chunk.
     expect(mocked.init).not.toHaveBeenCalled();
     expect(mocked.capture).not.toHaveBeenCalled();
@@ -250,7 +258,7 @@ describe("analytics — the athlete can turn it off", () => {
     setAnalyticsChoice("off");
     applyAnalyticsPreference();
     expect(mocked.reset).toHaveBeenCalledOnce();
-    capture({ name: "sample_data_used" });
+    capture({ name: "sample_data_used", props: { via: "button" } });
     expect(mocked.capture).toHaveBeenCalledTimes(1);
   });
 

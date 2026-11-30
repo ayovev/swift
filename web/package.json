@@ -1,0 +1,26 @@
+{
+  "name": "swift-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Swift's marketing site: static pages for tryswift.io. The app itself lives at the repo root.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "typecheck": "astro check",
+    "test": "astro build && vitest run"
+  },
+  "dependencies": {
+    "astro": "7.4.13"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "26.6.11",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

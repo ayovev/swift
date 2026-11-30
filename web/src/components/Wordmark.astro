@@ -1,0 +1,11 @@
+---
+import wordmarkDark from "../../../src/assets/wordmark-dark.svg?url";
+import wordmarkLight from "../../../src/assets/wordmark-light.svg?url";
+
+/** The app's own wordmark files: dark ink on the light page, light ink on the dark page, as SwiftMark.tsx does. */
+---
+
+<span class="flex shrink-0 items-center">
+  <img src={wordmarkDark} alt="Swift" class="h-8 w-auto dark:hidden" />
+  <img src={wordmarkLight} alt="Swift" class="hidden h-8 w-auto dark:block" />
+</span>

@@ -15,6 +15,24 @@ updates:
         update-types: [minor, patch]
     labels: [dependencies]
 
+  # The marketing site (web/) is its own npm project with its own lockfile, so it needs its own entry: the one above
+  # only reads the root. Same cadence and grouping. Its dependencies are pinned to exact versions, so without this
+  # they would never move. CI's `web` job builds and tests each bump.
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      web-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # TypeScript stays on 6 here until `astro check` (@astrojs/check) supports 7; the app at the root is on 7.
+      # Remove this once it does, and move web/ to 7 in the same change.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+    labels: [dependencies]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
