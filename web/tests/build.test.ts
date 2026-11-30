@@ -39,10 +39,12 @@ describe("built pages", () => {
   });
 
   it.each(pages)("$path has no inline script but the theme script, and no inline style", ({ html }) => {
-    const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
+    // Case-insensitive, and tolerant of anything before a closing tag's ">", because HTML is: an uppercase or oddly spaced
+    // <script> or style attribute is still one, and would otherwise slip past this check.
+    const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script[^>]*>/gi)];
     expect(scripts.map((m) => m[2])).toEqual([THEME_SCRIPT]);
-    expect(html).not.toMatch(/<style\b/);
-    expect(html).not.toMatch(/\sstyle="/);
+    expect(html).not.toMatch(/<style\b/i);
+    expect(html).not.toMatch(/\sstyle\s*=/i);
   });
 
   it.each(pages)("$path has a title, description, canonical URL and link preview", ({ html }) => {
