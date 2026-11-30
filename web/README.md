@@ -34,5 +34,4 @@ npm run typecheck   # astro check
 ## Before tryswift.io serves this site
 
 - Privacy and Terms are drafts (see the comment at the top of each page); have them reviewed.
-- `CONTACT_EMAIL` in `src/site.ts` is unset, so the contact page points to GitHub issues.
 - The app moves to `app.tryswift.io` first, as the ADR describes.

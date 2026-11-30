@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { accentStylesheet } from "../src/accent";
-import { NOT_AFFILIATED } from "../src/site";
+import { CONTACT_EMAIL, NOT_AFFILIATED } from "../src/site";
 import { THEME_SCRIPT } from "../src/themeScript";
 
 /**
@@ -63,6 +63,13 @@ describe("built pages", () => {
   it.each(pages)("$path links only to pages that exist", ({ html }) => {
     const internal = [...html.matchAll(/<a\b[^>]*\shref="(\/[^"#?]*)/g)].map((m) => m[1]!.replace(/\/$/, "") || "/");
     expect(internal.filter((href) => !routes.has(href))).toEqual([]);
+  });
+
+  it("gives the contact address on the Contact and Privacy pages", () => {
+    for (const route of ["/contact", "/privacy"]) {
+      const page = pages.find((p) => routeOf(p.path) === route)!;
+      expect(page.html).toContain(`href="mailto:${CONTACT_EMAIL}`);
+    }
   });
 
   it("serves the app's default accent, computed by the app's own palette code", () => {

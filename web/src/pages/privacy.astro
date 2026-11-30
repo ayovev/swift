@@ -2,11 +2,11 @@
 import Base from "../layouts/Base.astro";
 import PageHeading from "../components/PageHeading.astro";
 import Prose from "../components/Prose.astro";
-import { GITHUB_ISSUES_URL } from "../site";
+import { CONTACT_EMAIL, GITHUB_ISSUES_URL } from "../site";
 
 /*
  * DRAFT. The substance follows docs/privacy.md at the repo root, which is checked against the code. Have it reviewed
- * as a policy (who operates Swift, a contact address, jurisdiction) before tryswift.io serves this site, and change the
+ * as a policy (who operates Swift, jurisdiction) before tryswift.io serves this site, and change the
  * two together from then on.
  */
 const updated = "November 30, 2026";
@@ -82,8 +82,9 @@ const updated = "November 30, 2026";
 
     <h2>Questions</h2>
     <p>
-      The code is open source, including the tests that check every analytics event for workout content. Questions about
-      privacy are welcome as an issue on <a href={GITHUB_ISSUES_URL}>GitHub</a>.
+      Write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> with any question about privacy. The code is open
+      source, including the tests that check every analytics event for workout content, so you can also ask on
+      <a href={GITHUB_ISSUES_URL}>GitHub</a>.
     </p>
   </Prose>
 </Base>

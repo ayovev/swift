@@ -12,11 +12,8 @@ export const APP_URL: string = (import.meta.env.PUBLIC_APP_URL ?? "https://app.t
  */
 export const DEMO_URL = `${APP_URL}/?demo`;
 
-/**
- * Where pilot gyms and visitors write to. Null until a real address exists: the contact page then points to GitHub issues.
- * Never put a made-up address here.
- */
-export const CONTACT_EMAIL: string | null = null;
+/** Where pilot gyms and visitors write to: the Contact page and the privacy policy. */
+export const CONTACT_EMAIL = "team@tryswift.io";
 
 export const GITHUB_ISSUES_URL = "https://github.com/ayovev/swift/issues";
 
