@@ -1,0 +1,81 @@
+---
+import Base from "../layouts/Base.astro";
+import ButtonLink from "../components/ButtonLink.astro";
+import PageHeading from "../components/PageHeading.astro";
+import { APP_URL, DEMO_URL } from "../site";
+
+// The steps are the app's own (src/components/landing/ExportGuide.tsx). Change both together.
+const sources = [
+  {
+    id: "sugarwod",
+    title: "SugarWOD: your workout log",
+    lead: "This is the one file Swift needs.",
+    steps: [
+      "Open SugarWOD and go to your training log.",
+      "Choose Export Workouts.",
+      "Pick a date range. Your full history gives Swift the most to work with.",
+      "SugarWOD gives you a CSV. That's the file to open in Swift.",
+    ],
+  },
+  {
+    id: "inbody",
+    title: "InBody: your scans (optional)",
+    lead: "Adds body weight, lean mass and fat mass beside your training.",
+    steps: [
+      "Open the InBody app and go to your result history.",
+      "Tap Export or Share on a scan, and choose CSV.",
+      "Include as many past scans as you want tracked.",
+      "That CSV goes on the Body Comp view, once you're in the dashboard.",
+    ],
+  },
+];
+---
+
+<Base
+  title="Getting your export"
+  description="How to export your workout log from SugarWOD, and your scans from InBody, to open in Swift."
+>
+  <PageHeading
+    title="Getting your export"
+    lead="Swift reads the CSV files SugarWOD and InBody already give you. There's nothing to connect and no password to share."
+  />
+
+  <div class="mt-12 grid gap-8 md:grid-cols-2">
+    {
+      sources.map((source) => (
+        <section class="rounded-xl border border-border p-6" aria-labelledby={source.id}>
+          <h2 id={source.id} class="text-xl font-semibold tracking-tight">
+            {source.title}
+          </h2>
+          <p class="mt-2 text-sm text-muted-foreground">{source.lead}</p>
+          <ol class="mt-5 flex flex-col gap-3">
+            {source.steps.map((step, i) => (
+              <li class="flex gap-3">
+                <span
+                  class="tabular flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-subtle text-xs font-semibold"
+                  aria-hidden="true"
+                >
+                  {i + 1}
+                </span>
+                <span class="text-sm leading-relaxed">{step}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))
+    }
+  </div>
+
+  <section class="mt-16 max-w-2xl" aria-labelledby="after">
+    <h2 id="after" class="text-2xl font-semibold tracking-tight">Once you have the file</h2>
+    <p class="mt-3 leading-relaxed text-muted-foreground">
+      Open Swift and drop the CSV on the upload area. If something about the file is off (missing columns, no readable
+      dates, not a CSV), Swift says which in a sentence. When SugarWOD has newer workouts, export again and use Replace file
+      in Settings; everything else you've added stays.
+    </p>
+    <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+      <ButtonLink href={APP_URL}>Open Swift</ButtonLink>
+      <ButtonLink href={DEMO_URL} variant="secondary">See it with sample data first</ButtonLink>
+    </div>
+  </section>
+</Base>

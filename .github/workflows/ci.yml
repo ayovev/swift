@@ -40,3 +40,27 @@ jobs:
       # export and the parity fixture are both committed. Runs from the repo
       # root because tests/fixtures/sampleRows.ts resolves from process.cwd().
       - run: npm test
+
+  # The marketing site (web/, docs/decisions/0001-marketing-site-and-app-split.md): its own npm project and lockfile,
+  # so it installs and builds on its own, exactly as its Vercel project does. `npm test` builds the site first, then
+  # checks the built pages and the CSP.
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+
+      # `astro check`: the .astro pages and the .ts files they import, the app's palette included.
+      - run: npm run typecheck
+
+      - run: npm test

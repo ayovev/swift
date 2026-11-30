@@ -1,0 +1,51 @@
+---
+import Base from "../layouts/Base.astro";
+import PageHeading from "../components/PageHeading.astro";
+import Prose from "../components/Prose.astro";
+import { NOT_AFFILIATED } from "../site";
+
+/*
+ * DRAFT. A plain starting point, not legal advice. Have it reviewed (who offers the service, governing law, and any
+ * paid terms once there are any) before tryswift.io serves this site.
+ */
+const updated = "November 30, 2026";
+---
+
+<Base title="Terms" description="The terms for using Swift, the training-insights app for SugarWOD exports.">
+  <PageHeading title="Terms" />
+
+  <Prose>
+    <p class="text-sm text-muted-foreground">Last updated {updated}.</p>
+
+    <h2>Using Swift</h2>
+    <p>
+      Swift is free to use. It runs in your browser and works on files you choose to open in it. You're responsible for the
+      files you open, and for having the right to open them, such as an export an athlete has sent you as their coach.
+    </p>
+
+    <h2>Not medical or professional advice</h2>
+    <p>
+      Swift describes the training you logged. Its classifications, estimates (such as an estimated one-rep max) and verdicts
+      are heuristics read from your log and can be wrong. They aren't medical, nutritional or coaching advice. Talk to a
+      qualified professional before changing your training, diet or health routine.
+    </p>
+
+    <h2>Your data</h2>
+    <p>
+      Your data stays in your browser (see <a href="/privacy">Privacy</a>). Because nothing is kept on a server, Swift can't
+      restore data your browser has deleted. Keep a backup file if your log matters to you.
+    </p>
+
+    <h2>No warranty</h2>
+    <p>
+      Swift is provided as is, without warranties of any kind. To the extent the law allows, its makers aren't liable for any
+      loss arising from using it.
+    </p>
+
+    <h2>Trademarks</h2>
+    <p>{NOT_AFFILIATED}</p>
+
+    <h2>Changes</h2>
+    <p>These terms may change. The date at the top of this page says when they last did.</p>
+  </Prose>
+</Base>

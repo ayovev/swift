@@ -1,0 +1,63 @@
+---
+import "../styles/global.css";
+import faviconDark from "../../../public/favicon-dark.svg?url";
+import faviconLight from "../../../public/favicon-light.svg?url";
+import appleTouchIcon from "../../../public/apple-touch-icon.png?url";
+import ogImage from "../../../docs/images/overview-light.png";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import { TAGLINE } from "../site";
+import { THEME_SCRIPT } from "../themeScript";
+
+interface Props {
+  /** The page's own name, shown before " · Swift" in the tab. The home page passes none and gets the tagline. */
+  title?: string;
+  /** One or two sentences for search results and link previews. Every page writes its own. */
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const fullTitle = title ? `${title} · Swift` : `Swift · ${TAGLINE}`;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const ogImageUrl = new URL(ogImage.src, Astro.site).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script is:inline set:html={THEME_SCRIPT} />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href={faviconDark} media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/svg+xml" href={faviconLight} media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" href={appleTouchIcon} />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#201e1d" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/accent.css" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Swift" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content={String(ogImage.width)} />
+    <meta property="og:image:height" content={String(ogImage.height)} />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <a
+      href="#main"
+      class="sr-only rounded-md bg-background px-3 py-2 text-sm focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10"
+      >Skip to content</a
+    >
+    <Header />
+    <main id="main" class="mx-auto w-full max-w-5xl flex-1 px-5 pb-24">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

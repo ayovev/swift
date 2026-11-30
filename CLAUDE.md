@@ -131,6 +131,17 @@ is pinned by the tests: a front squat session "at 80% of your clean" is no longe
 "clean and jerk" would let the keyword "jerk" match inside it (measured: it adds Power and Strength tags to real rows), and the parity fixture pins them. So a
 domain tag can still come from a base (pinned in `tests/domainClassifier.test.ts`); fixing that needs claiming in the domain classifier first.
 
+## The marketing site (`web/`)
+
+`web/` is a separate Astro project for the static marketing pages; the app stays at the repo root. Why, and the plan to
+move the app to `app.tryswift.io`, is in `docs/decisions/0001-marketing-site-and-app-split.md`; `web/README.md` covers
+how it is built. It has its own `package.json`, lockfile, `vercel.json`, CSP and tests (a CI job of its own), and the
+app's install, build and suite never see it. It imports the app's `src/index.css`, its wordmark and favicons and the
+README's screenshots, and computes its accent with `src/lib/theme/palette.ts`, so a change to any of those reaches both
+sites (the app's own tests still govern them). Its CSP allows nothing but its own origin and one hashed inline script; a
+form host or embed goes in that policy, never in the app's. It uses TypeScript 6 only because `astro check` does not
+support 7 yet.
+
 ## Deployment headers
 
 `vercel.json` sends a CSP (`connect-src` limited to our origin and PostHog, so the "data never leaves the

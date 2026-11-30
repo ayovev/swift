@@ -1,0 +1,25 @@
+---
+import { FOOTER_NAV, NOT_AFFILIATED, TAGLINE } from "../site";
+---
+
+<footer class="border-t border-border">
+  <div class="mx-auto flex w-full max-w-5xl flex-col gap-4 px-5 py-8 text-sm text-muted-foreground">
+    <div class="flex flex-col justify-between gap-4 sm:flex-row">
+      <p>{TAGLINE}</p>
+      <nav aria-label="Footer">
+        <ul class="flex flex-wrap gap-x-5 gap-y-2">
+          {
+            FOOTER_NAV.map((item) => (
+              <li>
+                <a href={item.href} class="hover:text-foreground">
+                  {item.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </div>
+    <p class="text-xs" data-not-affiliated>{NOT_AFFILIATED}</p>
+  </div>
+</footer>

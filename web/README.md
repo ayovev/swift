@@ -1,0 +1,39 @@
+# Swift's marketing site
+
+The static pages at tryswift.io: what Swift does, how to get an export, a page for coaches, privacy, terms and contact.
+The app itself lives at the repo root. Why the two are split, and why they share a repo, is in
+[ADR 0001](../docs/decisions/0001-marketing-site-and-app-split.md).
+
+## Commands
+
+Run from this folder. npm only.
+
+```
+npm install
+npm run dev         # astro dev server
+npm run build       # static build into dist/
+npm test            # builds, then checks the built pages and the CSP
+npm run typecheck   # astro check
+```
+
+## How it fits with the app
+
+- **Its own project.** Its own `package.json` and lockfile, deployed as a second Vercel project with `web` as its root
+  directory. The app's install, build and tests at the repo root don't see it.
+- **The app's look, not a copy of it.** `src/styles/global.css` imports the app's `src/index.css` (tokens, dark mode,
+  base layer), and `/accent.css` is the app's default accent computed at build time by the app's own palette code. The
+  wordmark, favicons and screenshots are read from the app's folders and the README's `docs/images`. Change them there.
+- **Static, with its own CSP.** Every page is pre-rendered HTML. `vercel.json` here allows scripts, styles, images and
+  connections from this origin only, plus one inline script (the dark-mode switch in `src/themeScript.ts`) by hash.
+  `tests/headers.test.ts` fails if that script changes without the hash. A form host or an embed is added here, never to
+  the app's policy.
+- **Where the app is.** `PUBLIC_APP_URL` (defaults to `https://app.tryswift.io`). Until the app moves there, set it to
+  `https://tryswift.io` on the Vercel project.
+- **TypeScript 6, not 7.** `astro check` doesn't support TypeScript 7 yet. The app at the root stays on 7.
+
+## Before tryswift.io serves this site
+
+- Privacy and Terms are drafts (see the comment at the top of each page); have them reviewed.
+- `CONTACT_EMAIL` in `src/site.ts` is unset, so the contact page points to GitHub issues.
+- The demo link (`?demo`) needs the app to open sample mode from it; until then it lands on the upload screen.
+- The app moves to `app.tryswift.io` first, as the ADR describes.

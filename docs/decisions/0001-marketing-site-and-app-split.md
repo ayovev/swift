@@ -2,7 +2,7 @@
 
 Back to the [README](../../README.md).
 
-- **Status:** Proposed
+- **Status:** Accepted. `web/` is scaffolded; the app has not moved to `app.` yet
 - **Date:** 2026-11-30
 - **Decides:** where a marketing site lives (domain and repository), and where the app moves to make room for it
 
@@ -138,5 +138,7 @@ decided).
 - **Trademarks.** The app uses "SugarWOD" and "CrossFit", and quotes CrossFit's definitions of the GPP domains. Public
   marketing pages carry more risk than the tool does: they need a "not affiliated with" line and wording that does not
   imply endorsement, and a check with someone who knows trademark law before anything is sold.
-- **Static site generator.** Astro is the working choice. Confirm when `web/` is scaffolded that it can read the app's
-  Tailwind tokens directly, and pin its version like every other dependency.
+- **Static site generator.** Settled: Astro, pinned to an exact version. It reads the app's `src/index.css` directly
+  (the one wrinkle is resolving `tailwindcss` from the marketing site's own install, aliased in its Astro config), and
+  computes the default accent with the app's `src/lib/theme/palette.ts` at build time. It uses TypeScript 6, because
+  `astro check` does not support 7 yet; the app stays on 7.
