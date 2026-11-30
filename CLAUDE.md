@@ -644,7 +644,10 @@ added after the app initially held everything in memory only.
 - **Restore-on-mount**: `App.tsx` starts in `{ status: "loading" }` (reusing `Landing`'s
   existing loading UI — no new component) and a mount-only effect loads all five datasets
   (workout rows, body-comp rows, view preferences, timeline entries, weigh-ins) from storage in parallel before
-  deciding whether to show the dashboard or the upload screen.
+  deciding whether to show the dashboard or the upload screen. With no stored log, the demo link (`?demo`,
+  `src/lib/demoLink.ts`, the marketing site's call to action) opens sample mode instead of the upload screen; over a
+  stored log it is ignored, because sample mode's "Use your own" is an unconfirmed Start over and would put a one-click
+  wipe of real data in front of someone who only meant to look. The parameter is cleared from the address bar either way.
 - **Write points**: a successful SugarWOD parse persists only when `source === "upload"` — the
   bundled sample file is deliberately never cached, so demo mode never leaves anything behind. A
   successful InBody parse always persists (there's no sample-data concept for it). Data that arrives

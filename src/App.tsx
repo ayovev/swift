@@ -20,6 +20,7 @@ import { clearWeighIns, loadWeighIns, saveWeighIns } from "@/lib/storage/weighIn
 import { removeWeighIn, upsertWeighIn } from "@/lib/analytics/weighIns";
 import type { WeighIn } from "@/types/weighIn";
 import { idbClearAll } from "@/lib/storage/idbStore";
+import { clearDemoParam, hasDemoParam } from "@/lib/demoLink";
 import { loadViewPreferences, saveViewPreferences } from "@/lib/storage/viewPreferencesStorage";
 import {
   loadWorkoutMeta,
@@ -112,12 +113,17 @@ export default function App() {
   const [workoutMeta, setWorkoutMeta] = useState<WorkoutMeta | null>(null);
   // The same for the InBody file. Null for sample scans and for caches saved before it existed.
   const [bodyCompMeta, setBodyCompMeta] = useState<BodyCompMeta | null>(null);
+  // Whether the page was opened with the demo link (lib/demoLink.ts). Read once, without side effects, so a double render keeps it.
+  const [demoLink] = useState(() => hasDemoParam(window.location.search));
+  // Set by the restore below when the demo link should open sample mode; the effect after handleSample acts on it.
+  const [demoPending, setDemoPending] = useState(false);
 
   // Restore whatever was uploaded last time — persistence is local-only (see
   // CLAUDE.md) and lasts until "Start over" clears it. Sample data is never
   // written to storage, so a restore always resumes as an "upload".
   useEffect(() => {
     let canceled = false;
+    if (demoLink) clearDemoParam();
     void (async () => {
       const [rows, storedMeta, bodyRows, storedBodyMeta, viewPrefs, storedTimeline, storedWeighIns] = await Promise.all([
         loadWorkoutRows(),
@@ -138,6 +144,9 @@ export default function App() {
         else setPipelineFailed(true);
         setState({ status: "ready", rows, source: "upload" });
         if (storedMeta) setWorkoutMeta(storedMeta);
+      } else if (demoLink) {
+        // Stays on the loading screen: the sample's own run() takes it from here. A stored log above wins over the link.
+        setDemoPending(true);
       } else {
         setState({ status: "idle" });
         if (typeof requestIdleCallback === "function") requestIdleCallback(preloadDashboard, { timeout: 3000 });
@@ -165,7 +174,7 @@ export default function App() {
     return () => {
       canceled = true;
     };
-  }, []);
+  }, [demoLink]);
 
   // The two explicit write points for view preferences, mirroring the
   // pattern for the uploaded datasets above: persist only where the athlete
@@ -500,6 +509,14 @@ export default function App() {
       ),
     [run]
   );
+
+  // The demo link, once the restore has found no stored log. Runs after the restore has set any stored InBody file, timeline
+  // or weigh-ins, so the sample fills only what is still empty, exactly as the "Or try it with sample data" button does.
+  useEffect(() => {
+    if (!demoPending) return;
+    setDemoPending(false);
+    handleSample();
+  }, [demoPending, handleSample]);
 
   const reset = useCallback(() => {
     setState({ status: "idle" });

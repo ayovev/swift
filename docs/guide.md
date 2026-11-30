@@ -14,6 +14,9 @@ which, not a parser error.
 loads a bundled export and renders the full dashboard with no upload. A one-line
 strip, "Sample data · Use your own", stays at the top the whole time so it is
 never mistaken for your results; **Use your own** returns to the upload screen.
+A link to the app ending in `?demo` (the website's "See it with sample data")
+opens the sample straight away, unless this browser already holds your own log,
+in which case your dashboard opens as usual.
 
 **Body composition, optionally.** An InBody scan-history export is a separate,
 optional upload with its own view under **Body**. It expects InBody's own

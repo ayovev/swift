@@ -35,5 +35,4 @@ npm run typecheck   # astro check
 
 - Privacy and Terms are drafts (see the comment at the top of each page); have them reviewed.
 - `CONTACT_EMAIL` in `src/site.ts` is unset, so the contact page points to GitHub issues.
-- The demo link (`?demo`) needs the app to open sample mode from it; until then it lands on the upload screen.
 - The app moves to `app.tryswift.io` first, as the ADR describes.

@@ -7,8 +7,8 @@
 export const APP_URL: string = (import.meta.env.PUBLIC_APP_URL ?? "https://app.tryswift.io").replace(/\/$/, "");
 
 /**
- * Opens the app straight into sample mode. The app does not read `?demo` yet (it is the next app change in the decision
- * record); until it does, the link lands on the app's upload screen, whose "Or try it with sample data" is one click away.
+ * Opens the app straight into sample mode (the app's src/lib/demoLink.ts). A browser that already holds the visitor's own
+ * workout log opens their dashboard instead.
  */
 export const DEMO_URL = `${APP_URL}/?demo`;
 

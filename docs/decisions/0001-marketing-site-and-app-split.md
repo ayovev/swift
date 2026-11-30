@@ -115,6 +115,11 @@ The marketing site's main call to action opens the app straight into sample mode
 reads once on load and that runs the same handler as "Or try it with sample data". Sample mode stores nothing, so the
 link cannot leave data behind. This is the one app change the split needs besides its new host.
 
+Built as `?demo` (`src/lib/demoLink.ts`). It is honored only when the browser has no stored workout log: over a stored
+log the athlete's own dashboard opens, because sample mode's "Use your own" runs Start over without a confirmation and a
+demo opened over real data would put a one-click wipe in reach. It skips the first visit's athlete-or-coach choice, which
+is asked when the visitor leaves the sample for their own file.
+
 ## Scope of the first marketing site
 
 For the pilot, and no more until the pilot says otherwise:
