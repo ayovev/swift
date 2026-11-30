@@ -153,6 +153,7 @@ how the Timeline works.
 - [Architecture](docs/architecture.md): how the code is organized
 - [How classification works](docs/classification.md): the GPP and M/W/G logic
 - [Testing](docs/testing.md)
+- [ADR 0001: a marketing site beside the app, in one repo](docs/decisions/0001-marketing-site-and-app-split.md)
 - [The movement lexicon](docs/movement-lexicon.md), [cross-device sync](docs/sync.md), [backup](docs/backup.md) and [the bundle split](docs/bundle-split.md): developer references for those areas
 - [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md)
 
