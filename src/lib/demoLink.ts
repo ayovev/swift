@@ -8,6 +8,9 @@
  *
  * Sample mode stores nothing, so following the link never leaves anything behind. It is removed from the address bar
  * either way, so a reload or a bookmark does not reopen the demo.
+ *
+ * Analytics: the sample it opens sends `sample_data_used` with `via: "link"` (the button sends `"button"`), and nothing about
+ * the link itself: no other parameter, referrer or page.
  */
 export const DEMO_PARAM = "demo";
 

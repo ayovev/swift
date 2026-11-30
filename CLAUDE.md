@@ -648,6 +648,8 @@ added after the app initially held everything in memory only.
   `src/lib/demoLink.ts`, the marketing site's call to action) opens sample mode instead of the upload screen; over a
   stored log it is ignored, because sample mode's "Use your own" is an unconfirmed Start over and would put a one-click
   wipe of real data in front of someone who only meant to look. The parameter is cleared from the address bar either way.
+  Analytics: `sample_data_used` carries `via` (`SampleEntry`: `"button"` or `"link"`), so the website's share of demo
+  visits can be counted; nothing else about the link (other parameters, referrer) is sent.
 - **Write points**: a successful SugarWOD parse persists only when `source === "upload"` — the
   bundled sample file is deliberately never cached, so demo mode never leaves anything behind. A
   successful InBody parse always persists (there's no sample-data concept for it). Data that arrives

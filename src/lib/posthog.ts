@@ -73,6 +73,13 @@ export type InteractionName =
   // One dataset (InBody, weigh-ins or timeline) removed from Settings. Never which one or how many entries it held.
   | "dataset_removed";
 
+/**
+ * How sample mode was opened: the landing page's "Or try it with sample data" button, or the demo link (`?demo`,
+ * `src/lib/demoLink.ts`) the marketing site sends visitors through. Two fixed words, so the website's share of demo visits
+ * can be counted without anything about the visitor or where they came from.
+ */
+export type SampleEntry = "button" | "link";
+
 /** Which report was generated (docs/reports.md). A fixed list, never a title, period or anything from the log. */
 export type ReportKind = "progress" | "training-mix" | "body-training" | "skills";
 
@@ -81,7 +88,7 @@ type SwiftEvent =
   | { name: "upload_attempted"; props?: undefined }
   | { name: "upload_succeeded"; props: { rows: SizeBucket; duration_bucket: string } }
   | { name: "upload_failed"; props: { reason: CsvErrorCategory } }
-  | { name: "sample_data_used"; props?: undefined }
+  | { name: "sample_data_used"; props: { via: SampleEntry } }
   | { name: "sync_attempted"; props: { role: SyncRole } }
   | { name: "sync_succeeded"; props: { role: SyncRole; rows: SizeBucket } }
   | { name: "sync_failed"; props: { role: SyncRole; reason: SyncFailureReason } }

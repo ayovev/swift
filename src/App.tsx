@@ -10,7 +10,7 @@ import { computePresetRange, type DateRange, type DateRangePreset } from "@/lib/
 import type { Granularity } from "@/lib/analytics/granularity";
 import { CsvValidationError, parseSugarWodCsv } from "@/lib/csv/parseCsv";
 import { parseInBodyCsv } from "@/lib/csv/parseInBodyCsv";
-import { bucketDuration, bucketRowCount, capture } from "@/lib/posthog";
+import { bucketDuration, bucketRowCount, capture, type SampleEntry } from "@/lib/posthog";
 import { extendSampleRows } from "@/lib/sample/extendSample";
 import { generateSampleBodyComp } from "@/lib/sample/generateSampleBodyComp";
 import { generateSampleTimeline } from "@/lib/sample/generateSampleTimeline";
@@ -287,13 +287,14 @@ export default function App() {
     async (
       source: DataSource,
       load: () => Promise<File | string>,
-      extend?: (rows: SugarWodRow[]) => SugarWodRow[]
+      extend?: (rows: SugarWodRow[]) => SugarWodRow[],
+      sampleVia: SampleEntry = "button"
     ) => {
       setState({ status: "loading" });
       preloadDashboard();
       // Fetched alongside the parse (and the download, for the sample), so a first-time visitor pays for it only once a log is on its way.
       void loadPipeline().then(setPipeline, () => setPipelineFailed(true));
-      capture(source === "sample" ? { name: "sample_data_used" } : { name: "upload_attempted" });
+      capture(source === "sample" ? { name: "sample_data_used", props: { via: sampleVia } } : { name: "upload_attempted" });
 
       const startedAt = performance.now();
       try {
@@ -488,8 +489,9 @@ export default function App() {
     }
   }, []);
 
-  const handleSample = useCallback(
-    () =>
+  // "button" from the landing page, "link" from the demo link; only the analytics event tells them apart.
+  const startSample = useCallback(
+    (via: SampleEntry) =>
       void run(
         "sample",
         async () => {
@@ -505,18 +507,20 @@ export default function App() {
         // gap between its last logged date and today entirely in memory so
         // demo mode never looks stale, without ever touching the file the
         // parity fixture is pinned to.
-        extendSampleRows
+        extendSampleRows,
+        via
       ),
     [run]
   );
+  const handleSample = useCallback(() => startSample("button"), [startSample]);
 
   // The demo link, once the restore has found no stored log. Runs after the restore has set any stored InBody file, timeline
   // or weigh-ins, so the sample fills only what is still empty, exactly as the "Or try it with sample data" button does.
   useEffect(() => {
     if (!demoPending) return;
     setDemoPending(false);
-    handleSample();
-  }, [demoPending, handleSample]);
+    startSample("link");
+  }, [demoPending, startSample]);
 
   const reset = useCallback(() => {
     setState({ status: "idle" });
