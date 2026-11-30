@@ -44,7 +44,7 @@ on the landing page.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/breakdown-dark.png">
-  <img alt="The Strength page in the Training section: share of workouts that train strength, month by month." src="docs/images/breakdown-light.png">
+  <img alt="The Strength page in the Training section: the share of all workouts that train strength, then all ten domains compared, each with its change from the first half of the workouts to the second." src="docs/images/breakdown-light.png">
 </picture>
 
 </td>
