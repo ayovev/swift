@@ -173,6 +173,29 @@
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "cv11", "ss01";
     text-rendering: optimizeLegibility;
+    /* Installed on an iPhone's Home Screen (black-translucent status bar, viewport-fit=cover)
+       the page runs under the clock. Pad past it and paint the strip solid, so iOS's own edge
+       blur falls on the page color instead of fading the header. env() is 0 everywhere else. */
+    padding-top: env(safe-area-inset-top);
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: env(safe-area-inset-top);
+    background: var(--background);
+    z-index: 60;
+    pointer-events: none;
+  }
+
+  @media print {
+    body {
+      padding-top: 0;
+    }
+    body::before {
+      display: none;
+    }
   }
 
   /* Tailwind v4's preflight no longer gives buttons a pointer cursor (v3 did), and the
