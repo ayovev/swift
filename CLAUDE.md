@@ -490,8 +490,8 @@ home. Read the header comments of the files named here before moving anything be
   glyphs were picked from three candidates each at 14px; avoid ones that suggest a direction or a judgment (a trend arrow, a scale). The views
   inside a section are a plain row of tabs under the page title, never a dropdown, so every
   sibling is visible; a one-view section shows no second row. Where a section mixes kinds of
-  view (Training's Log, Domains and Modalities), each group's label sits *above* its tabs as a
-  header — in line with them it read as one more tab. Workouts, Lifts and Movements share a group headed "Log"
+  view (Training's History, Domains and Modalities), each group's label sits *above* its tabs as a
+  header — in line with them it read as one more tab. Workouts, Lifts and Movements share a group headed "History"
   (the record of what was done, and what it was made of by movement; Movements sits beside Lifts so it is in view at the left of the scrolling row, which is why
   it is grouped there and not with the Domains and Modalities it is otherwise like);
   Workouts comes first, so selecting Training opens the log. Training is the long row: it fits at 1280px with

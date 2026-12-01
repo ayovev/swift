@@ -48,7 +48,7 @@ export const SECTIONS: { id: Section; groups: SubGroup[] }[] = [
   {
     id: "Training",
     groups: [
-      { label: "Log", values: [WORKOUTS_TAB, LIFT_HISTORY_TAB, MOVEMENTS_TAB] },
+      { label: "History", values: [WORKOUTS_TAB, LIFT_HISTORY_TAB, MOVEMENTS_TAB] },
       { label: "Domains", values: ALL_TABS.filter((t) => t.group === "Domains").map((t) => t.value) },
       { label: "Modalities", values: ALL_TABS.filter((t) => t.group === "Modalities").map((t) => t.value) },
     ],
