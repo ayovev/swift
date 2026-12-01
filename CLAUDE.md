@@ -567,8 +567,8 @@ through `useBrand()`.
   Its tests are mutation-checked (the hue-edge merge, the chroma weighting and the neighbor suppression each have a test that fails without them): keep them that way.
 - **The Swift mark itself** (`src/assets/wordmark-*.svg`, `public/favicon-*.svg`, `public/icon-source.svg` and the PNG icons rendered from it) is the Segment S: a seven-segment 5 on a
   64-unit grid, upright, every segment the same hexagon (24 units tip to tip, 8 thick, ends cut at 45 degrees) as on a real display, filling the grid's full height, with a decimal point in fixed LED red `#EB3B2B`, the only color in the mark. It is one drawing at every size: a thicker
-  small-size cut was rendered against it and dropped, because its gaps closed up at 24px and under. The point is 8 units across, the segment width, 3.5 units from the lower-right segment with its bottom on the bottom
-  segment's baseline; only the favicons differ, with a 10-unit point so it stays visible at 16px. Alone in a square (the app icon, the favicons), the mark is centered by visual
+  small-size cut was rendered against it and dropped, because its gaps closed up at 24px and under. The point is 8 units across, the segment width, 4 units (half a segment's thickness) from the lower-right segment with its bottom
+  on the bottom segment's baseline, so the mark is exactly 48 units wide; only the favicons differ, with a 10-unit point so it stays visible at 16px. Alone in a square (the app icon, the favicons), the mark is centered by visual
   weight left to right, so the digit sits in the middle and the point hangs to the right, and by its box top to bottom. That red is drawn into the files and is never a token, so it never follows the accent or a coach's
   brand color. SWIFT is Oxanium Medium in capitals at 0.06em tracking, outlined to paths, so the app and the site load no brand font (the CSP allows fonts only from our own origin). Interface type is the
   system sans and system mono; Oxanium and JetBrains Mono are for static brand material only. Redraw the files rather than hand-editing a path.
