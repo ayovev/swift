@@ -5,11 +5,15 @@ import PageHeading from "../components/PageHeading.astro";
 import { APP_URL, DEMO_URL } from "../site";
 import video from "../assets/sugarwod-export.mp4?url";
 import poster from "../assets/sugarwod-export-poster.jpg";
+import portraitVideo from "../assets/sugarwod-export-portrait.mp4?url";
+import portraitPoster from "../assets/sugarwod-export-portrait-poster.jpg";
 
 // The steps are the app's own (src/components/landing/ExportGuide.tsx). Change both together.
 // The video is a screen recording of the SugarWOD iPhone app (name and email blurred) showing the same path, so if
 // SugarWOD moves Export Workouts, the steps and the video both need redoing. It is served from our own origin, which
 // the CSP's default-src 'self' already allows, and it never autoplays: the visitor starts it, and the controls pause it.
+// It comes in two shapes: landscape from sm up, and portrait below it, because at phone width the landscape video's text is
+// a few pixels tall. CSS picks one, with no script; the other is display:none and, with preload="none", is never fetched.
 const sources = [
   {
     id: "sugarwod",
@@ -56,7 +60,20 @@ const sources = [
       loop
       playsinline
       preload="none"
-      class="h-auto w-full rounded-xl border border-border shadow-sm"
+      class="hidden h-auto w-full rounded-xl border border-border shadow-sm sm:block"
+      aria-describedby="video-caption"
+    ></video>
+    <video
+      src={portraitVideo}
+      poster={portraitPoster.src}
+      width="1080"
+      height="1920"
+      controls
+      muted
+      loop
+      playsinline
+      preload="none"
+      class="h-auto w-full rounded-xl border border-border shadow-sm sm:hidden"
       aria-describedby="video-caption"
     ></video>
     <figcaption id="video-caption" class="mt-3 text-sm text-muted-foreground">
