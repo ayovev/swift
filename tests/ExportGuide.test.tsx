@@ -8,18 +8,18 @@ describe("ExportGuide", () => {
 
     const trigger = screen.getByRole("button", { name: /don't have your export yet/i });
     expect(trigger).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByText(/choose export workouts/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/again to confirm/i)).not.toBeInTheDocument();
   });
 
   it("opens to the SugarWOD steps by default, and switches to InBody's", () => {
     render(<ExportGuide />);
 
     fireEvent.click(screen.getByRole("button", { name: /don't have your export yet/i }));
-    expect(screen.getByText(/choose export workouts/i)).toBeInTheDocument();
+    expect(screen.getByText(/again to confirm/i)).toBeInTheDocument();
 
     // Radix's Tabs.Trigger activates on mousedown (or focus), not click.
     fireEvent.mouseDown(screen.getByRole("tab", { name: "InBody" }));
     expect(screen.getByText(/open the inbody app and go to your result history/i)).toBeVisible();
-    expect(screen.queryByText(/choose export workouts/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/again to confirm/i)).not.toBeInTheDocument();
   });
 });

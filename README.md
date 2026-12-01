@@ -130,8 +130,8 @@ npm run typecheck  # tsc -b --noEmit
 
 ## Getting your data in
 
-In SugarWOD, open your training log and choose **Export Workouts**, then drop
-the CSV on Swift's upload area. Swift expects SugarWOD's own export columns
+In SugarWOD, open Account Settings and choose **Export Workouts**. SugarWOD
+emails you a CSV; drop it on Swift's upload area. Swift expects SugarWOD's own export columns
 (`date`, `title`, `description`, `best_result_raw`, `best_result_display`,
 `score_type`, `barbell_lift`, `rx_or_scaled`, `pr`) and says in plain language
 which one is missing if a file doesn't fit.

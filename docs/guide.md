@@ -2,8 +2,8 @@
 
 The full walkthrough for getting data in, keeping it, and moving it. Back to the [README](../README.md).
 
-**Your own export.** In SugarWOD, open your training log and choose **Export
-Workouts**, then drop the CSV on Swift's upload area or pick it with the file
+**Your own export.** In SugarWOD, open Account Settings and choose **Export
+Workouts**. SugarWOD emails you a CSV; drop it on Swift's upload area or pick it with the file
 picker. Swift expects SugarWOD's own export columns (`date`, `title`,
 `description`, `best_result_raw`, `best_result_display`, `score_type`,
 `barbell_lift`, `rx_or_scaled`, `pr`). If a file is missing columns, is empty,
