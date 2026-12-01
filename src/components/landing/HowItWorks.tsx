@@ -1,7 +1,7 @@
 const STEPS = [
   {
     title: "Upload your export",
-    body: "In SugarWOD, open your training log and choose Export Workouts. You get a CSV. That's the whole setup.",
+    body: "In SugarWOD, choose Export Workouts in Account Settings. You get a CSV by email. That's the whole setup.",
   },
   {
     title: "We read it, right here",

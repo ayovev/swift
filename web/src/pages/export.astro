@@ -3,18 +3,23 @@ import Base from "../layouts/Base.astro";
 import ButtonLink from "../components/ButtonLink.astro";
 import PageHeading from "../components/PageHeading.astro";
 import { APP_URL, DEMO_URL } from "../site";
+import video from "../assets/sugarwod-export.mp4?url";
+import poster from "../assets/sugarwod-export-poster.jpg";
 
 // The steps are the app's own (src/components/landing/ExportGuide.tsx). Change both together.
+// The video is a screen recording of the SugarWOD iPhone app (name and email blurred) showing the same path, so if
+// SugarWOD moves Export Workouts, the steps and the video both need redoing. It is served from our own origin, which
+// the CSP's default-src 'self' already allows, and it never autoplays: the visitor starts it, and the controls pause it.
 const sources = [
   {
     id: "sugarwod",
     title: "SugarWOD: your workout log",
     lead: "This is the one file Swift needs.",
     steps: [
-      "Open SugarWOD and go to your training log.",
-      "Choose Export Workouts.",
-      "Pick a date range. Your full history gives Swift the most to work with.",
-      "SugarWOD gives you a CSV. That's the file to open in Swift.",
+      "In the SugarWOD app, tap your profile photo at the top right, then Account Settings.",
+      "Tap Export Workouts, then Export Workouts again to confirm.",
+      "SugarWOD emails you a CSV of every workout you've logged.",
+      "Save the CSV from that email. That's the file to open in Swift.",
     ],
   },
   {
@@ -39,6 +44,25 @@ const sources = [
     title="Getting your export"
     lead="Swift reads the CSV files SugarWOD and InBody already give you. There's nothing to connect and no password to share."
   />
+
+  <figure class="mt-12">
+    <video
+      src={video}
+      poster={poster.src}
+      width="1920"
+      height="1080"
+      controls
+      muted
+      loop
+      playsinline
+      preload="none"
+      class="h-auto w-full rounded-xl border border-border shadow-sm"
+      aria-describedby="video-caption"
+    ></video>
+    <figcaption id="video-caption" class="mt-3 text-sm text-muted-foreground">
+      Exporting from the SugarWOD app, in 15 seconds with no sound. The same steps are written out below.
+    </figcaption>
+  </figure>
 
   <div class="mt-12 grid gap-8 md:grid-cols-2">
     {

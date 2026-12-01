@@ -59,7 +59,7 @@ function validate(
       "missing_columns",
       `This doesn't look like a SugarWOD export — it's missing the ` +
         `${missing.length > 1 ? "columns" : "column"} ${missing.join(", ")}. ` +
-        `In SugarWOD, use Export Workouts from your training log and upload that file.`
+        `In SugarWOD, use Export Workouts in Account Settings and upload the file it emails you.`
     );
   }
 

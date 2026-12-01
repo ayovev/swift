@@ -14,10 +14,10 @@ const SOURCES: readonly ExportSource[] = [
     id: "sugarwod",
     label: "SugarWOD",
     steps: [
-      "Open SugarWOD and go to your training log.",
-      "Choose Export Workouts.",
-      "Pick a date range — your full history gives Swift the most to work with.",
-      "SugarWOD gives you a CSV. That's the file to drop in above.",
+      "In the SugarWOD app, tap your profile photo at the top right, then Account Settings.",
+      "Tap Export Workouts, then Export Workouts again to confirm.",
+      "SugarWOD emails you a CSV of every workout you've logged.",
+      "Save the CSV from that email. That's the file to drop in above.",
     ],
   },
   {
