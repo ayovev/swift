@@ -571,7 +571,8 @@ through `useBrand()`.
   on the bottom segment's baseline, so the mark is exactly 48 units wide; only the favicons differ, with a 10-unit point so it stays visible at 16px. Alone in a square (the app icon, the favicons), the mark is centered by visual
   weight left to right, so the digit sits in the middle and the point hangs to the right, and by its box top to bottom. That red is drawn into the files and is never a token, so it never follows the accent or a coach's
   brand color. SWIFT is Oxanium Medium in capitals at 0.06em tracking, outlined to paths, so the app and the site load no brand font (the CSP allows fonts only from our own origin). Interface type is the
-  system sans and system mono; Oxanium and JetBrains Mono are for static brand material only. Redraw the files rather than hand-editing a path.
+  system sans and system mono; Oxanium and JetBrains Mono are for static brand material only. Redraw the files rather than hand-editing a path: the generator that draws them (and the design system's copies) lives in
+  the Swift Design System under `assets/brand/generator/`, outside this repo because it is Python; its README says how to run it.
 - **The Swift mark is never removable.** `BrandMark.tsx` only adds a logo beside `SwiftMark` (Dashboard and Landing headers); alt text is the gym name, else "Gym logo". A see-through
   logo the page would swallow sits on a fixed light or dark plate (`plateFor`, from a tone measured at upload).
 - **Analytics:** `brand_saved` and `brand_removed` are bare `interaction_used` names; no logo, name or color, and not which field.
