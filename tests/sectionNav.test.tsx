@@ -137,10 +137,12 @@ describe("SectionLinks", () => {
 });
 
 describe("SubNav", () => {
-  it("shows Workouts, Lifts and Movements first in Training, then every domain and modality at once as two labeled groups", () => {
+  it("shows Workouts, Lifts and Movements first in Training, then every domain and modality at once, as three labeled groups", () => {
     const onValueChange = vi.fn();
     render(<SubNav value={strengthTab.value} onValueChange={onValueChange} />);
 
+    const log = screen.getByRole("group", { name: "Log" });
+    expect(within(log).getAllByRole("button").map((b) => b.textContent)).toEqual(["Workouts", "Lifts", "Movements"]);
     const domains = screen.getByRole("group", { name: "Domains" });
     const modalities = screen.getByRole("group", { name: "Modalities" });
     expect(within(domains).getAllByRole("button")).toHaveLength(DOMAIN_LIST.length);
@@ -158,7 +160,7 @@ describe("SubNav", () => {
 
   it("puts each group's label above its tabs, not in line with them", () => {
     render(<SubNav value={strengthTab.value} onValueChange={vi.fn()} />);
-    for (const name of ["Domains", "Modalities"]) {
+    for (const name of ["Log", "Domains", "Modalities"]) {
       const group = screen.getByRole("group", { name });
       const [label, tabs] = Array.from(group.children);
       expect(label).toHaveTextContent(name);
@@ -239,7 +241,7 @@ describe("SubNav overflow", () => {
   it("keeps a group's label in view while its tabs scroll", () => {
     render(<SubNav value={WORKOUTS_TAB} onValueChange={() => {}} />);
     const labels = [...document.querySelectorAll("[data-group-label]")];
-    expect(labels.map((l) => l.textContent)).toEqual(["Domains", "Modalities"]);
+    expect(labels.map((l) => l.textContent)).toEqual(["Log", "Domains", "Modalities"]);
     for (const l of labels) expect(l.className.split(" ")).toEqual(expect.arrayContaining(["sticky", "left-0", "bg-background"]));
   });
 

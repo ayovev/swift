@@ -489,11 +489,11 @@ home. Read the header comments of the files named here before moving anything be
   Settings does. Sections only, on purpose: the Training row has no width to spare, and sixteen look-alike icons would not tell the ten domains apart. The
   glyphs were picked from three candidates each at 14px; avoid ones that suggest a direction or a judgment (a trend arrow, a scale). The views
   inside a section are a plain row of tabs under the page title, never a dropdown, so every
-  sibling is visible; a one-view section shows no second row. Where a section mixes two kinds of
-  view (Training's Domains and Modalities), each group's label sits *above* its tabs as a
-  header — in line with them it read as one more tab. Workouts, Lifts and Movements share an unlabeled
-  group (the record of what was done, and what it was made of by movement), so it has no header, and Movements sits beside Lifts so it is
-  in view at the left of the scrolling row;
+  sibling is visible; a one-view section shows no second row. Where a section mixes kinds of
+  view (Training's Log, Domains and Modalities), each group's label sits *above* its tabs as a
+  header — in line with them it read as one more tab. Workouts, Lifts and Movements share a group headed "Log"
+  (the record of what was done, and what it was made of by movement; Movements sits beside Lifts so it is in view at the left of the scrolling row, which is why
+  it is grouped there and not with the Domains and Modalities it is otherwise like);
   Workouts comes first, so selecting Training opens the log. Training is the long row: it fits at 1280px with
   the gaps tightened from `lg`, and below that scrolls sideways, with a fade (and on a pointer device a button) at each edge that
   has more tabs past it and the selected tab scrolled into view. The Cardio domain and the M modality are both labeled "Cardio" on
