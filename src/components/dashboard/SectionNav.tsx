@@ -48,10 +48,9 @@ export const SECTIONS: { id: Section; groups: SubGroup[] }[] = [
   {
     id: "Training",
     groups: [
-      { values: [WORKOUTS_TAB, LIFT_HISTORY_TAB] },
+      { values: [WORKOUTS_TAB, LIFT_HISTORY_TAB, MOVEMENTS_TAB] },
       { label: "Domains", values: ALL_TABS.filter((t) => t.group === "Domains").map((t) => t.value) },
       { label: "Modalities", values: ALL_TABS.filter((t) => t.group === "Modalities").map((t) => t.value) },
-      { values: [MOVEMENTS_TAB] },
     ],
   },
   { id: "Body", groups: [{ values: [BODY_COMP_TAB] }] },
@@ -222,7 +221,7 @@ function ScrollButton({ side, enabled, onScroll }: { side: "left" | "right"; ena
  * Training's sixteen tabs can be wider than the row, even on a 1280px window, so the row scrolls sideways; the hidden part is
  * never silent. A fade marks each edge with more tabs past it (and on a pointer device a button sits beside each end), a group's
  * label stays in view while any of its tabs do, and the selected tab is
- * scrolled into view whenever it changes, so arriving at Movements from a link doesn't leave Workouts as the only visible tab.
+ * scrolled into view whenever it changes, so arriving at a modality from a link doesn't leave Workouts as the only visible tab.
  * From `lg` up the gaps tighten, which is what fits the whole row at 1280px: measured, it was 1293px in a 1216px row before
  * and is 1216px after, with no room to spare, so a longer tab label would bring the fades back.
  */

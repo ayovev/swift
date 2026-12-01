@@ -137,7 +137,7 @@ describe("SectionLinks", () => {
 });
 
 describe("SubNav", () => {
-  it("shows Workouts and Lifts first in Training, then every domain and modality at once as two labeled groups, then Movements", () => {
+  it("shows Workouts, Lifts and Movements first in Training, then every domain and modality at once as two labeled groups", () => {
     const onValueChange = vi.fn();
     render(<SubNav value={strengthTab.value} onValueChange={onValueChange} />);
 
@@ -152,9 +152,8 @@ describe("SubNav", () => {
 
     const nav = screen.getByRole("navigation", { name: "Training views" });
     const all = within(nav).getAllByRole("button").map((b) => b.textContent);
-    expect(all.slice(0, 2)).toEqual(["Workouts", "Lifts"]);
-    expect(all.at(-1)).toBe("Movements");
-    expect(all).toHaveLength(2 + DOMAIN_LIST.length + MODALITY_LIST.length + 1);
+    expect(all.slice(0, 3)).toEqual(["Workouts", "Lifts", "Movements"]);
+    expect(all).toHaveLength(3 + DOMAIN_LIST.length + MODALITY_LIST.length);
   });
 
   it("puts each group's label above its tabs, not in line with them", () => {
@@ -261,9 +260,9 @@ describe("SubNav overflow", () => {
     Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { value: scrollIntoView, configurable: true });
     try {
       const { rerender } = render(<SubNav value={WORKOUTS_TAB} onValueChange={() => {}} />);
-      rerender(<SubNav value={MOVEMENTS_TAB} onValueChange={() => {}} />);
+      rerender(<SubNav value={gymnasticsTab.value} onValueChange={() => {}} />);
       const last = scrollIntoView.mock.contexts.at(-1) as HTMLElement;
-      expect(last).toHaveTextContent("Movements");
+      expect(last).toHaveTextContent("Gymnastics");
       expect(scrollIntoView).toHaveBeenLastCalledWith({ inline: "nearest", block: "nearest" });
     } finally {
       delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
