@@ -108,17 +108,7 @@ export function Landing({
           <SwiftMark />
           <BrandMark />
         </div>
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-muted-foreground"
-            onClick={() => chooseAudience(isCoach ? "athlete" : "coach")}
-          >
-            {isCoach ? "I'm an athlete" : "I'm a coach"}
-          </Button>
-          <ThemeControls />
-        </div>
+        <ThemeControls />
       </header>
 
       <main className="mx-auto w-full max-w-5xl px-5 pb-24">
@@ -216,6 +206,15 @@ export function Landing({
                 There's no account and no server.
               </span>
             </p>
+            {/* The role is a per-device preference the page copy follows. It lives here, in the
+                flow, rather than in the header, so it has the same place at every width. */}
+            <button
+              type="button"
+              className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+              onClick={() => chooseAudience(isCoach ? "athlete" : "coach")}
+            >
+              {isCoach ? "I'm an athlete" : "I'm a coach"}
+            </button>
           </div>
 
           <ExportGuide />

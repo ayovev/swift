@@ -57,8 +57,6 @@ describe("forced colors", () => {
   });
 
   it("keeps the accent swatches visible", () => {
-    for (const f of ["src/components/theme/ThemeControls.tsx", "src/components/dashboard/SettingsPage.tsx"]) {
-      expect(read(f)).toContain("forced-colors:forced-color-adjust-none");
-    }
+    expect(read("src/components/dashboard/SettingsPage.tsx")).toContain("forced-colors:forced-color-adjust-none");
   });
 });

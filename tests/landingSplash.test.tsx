@@ -63,6 +63,17 @@ describe("Landing splash", () => {
     fireEvent.click(screen.getByRole("button", { name: "I'm an athlete" }));
     expect(readAudience()).toBe("athlete");
     expect(screen.queryByText(/an athlete sends you/i)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "I'm a coach" }));
+    expect(readAudience()).toBe("coach");
+  });
+
+  it("keeps the role switch out of the header, which holds only the color mode switch (no accent picker)", () => {
+    localStorage.setItem("swift.audience", "athlete");
+    renderLanding();
+    const header = screen.getByRole("banner");
+    expect(header.querySelector("button:not([role=radio])")).toBeNull();
+    expect(screen.getByRole("radiogroup", { name: /color mode/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /accent color/i })).toBeNull();
   });
 
   it("skips the splash once a choice is stored", () => {

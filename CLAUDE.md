@@ -534,8 +534,8 @@ home. Read the header comments of the files named here before moving anything be
   it was opened from, a rail of in-page links to its sections from `lg` up (links, not buttons, so a rail "Start over" never doubles the real one; no URL behind them, the app has no router), and it unmounts on leaving, which clears a passphrase typed for a backup. It was a slide-over sheet until
   it outgrew one. It holds: what is stored (with a per-dataset Remove, and Keep my data), replace either file, back up to or restore from a file, send/receive to another
   device, accent and mode, Start over. Every control there calls the same handler it did when it lived in the header; moving
-  them changed where they live, not what they do. The accent/mode UI there is a second rendering
-  of the same `useTheme()` state `ThemeControls.tsx` renders on the landing page.
+  them changed where they live, not what they do. The accent/mode UI there is the full one: the landing page
+  header carries only the light/dark/system switch (`ThemeControls.tsx`) and no accent picker on purpose (nothing is uploaded yet, so there is nothing to style), and the role switch there is a text link in the page, not a header button.
 
 Sample mode is announced exactly once, by the full-width strip above the header — never by a
 chip in the header or a second note on the page; `tests/App.test.tsx` checks there's one and
