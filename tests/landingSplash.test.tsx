@@ -67,11 +67,12 @@ describe("Landing splash", () => {
     expect(readAudience()).toBe("coach");
   });
 
-  it("keeps the role switch out of the header, and the theme controls off the landing page", () => {
+  it("keeps the role switch out of the header, which holds only the color mode switch (no accent picker)", () => {
     localStorage.setItem("swift.audience", "athlete");
     renderLanding();
-    expect(screen.getByRole("banner")?.querySelector("button") ?? null).toBeNull();
-    expect(screen.queryByRole("radiogroup", { name: /color mode/i })).toBeNull();
+    const header = screen.getByRole("banner");
+    expect(header.querySelector("button:not([role=radio])")).toBeNull();
+    expect(screen.getByRole("radiogroup", { name: /color mode/i })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /accent color/i })).toBeNull();
   });
 

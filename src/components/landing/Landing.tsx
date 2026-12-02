@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, FileUp, Lock, PlayCircle, Smartphone } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { ThemeControls } from "@/components/theme/ThemeControls";
 import { FilePickerButton } from "@/components/dashboard/FilePickerButton";
 import { useBackupRestore } from "@/components/backup/useBackupRestore";
 import { looksLikeBackup } from "@/lib/backup/backup";
@@ -102,9 +103,12 @@ export function Landing({
     <div className="relative isolate min-h-svh bg-background">
       <WhiteboardTexture />
 
-      <header className="mx-auto flex w-full max-w-5xl items-center gap-3 px-5 py-5">
-        <SwiftMark />
-        <BrandMark />
+      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-5 py-5">
+        <div className="flex items-center gap-3">
+          <SwiftMark />
+          <BrandMark />
+        </div>
+        <ThemeControls />
       </header>
 
       <main className="mx-auto w-full max-w-5xl px-5 pb-24">
