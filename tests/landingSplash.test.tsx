@@ -60,10 +60,10 @@ describe("Landing splash", () => {
     fireEvent.click(screen.getByRole("button", { name: /continue as a coach/i }));
     expect(readAudience()).toBe("coach");
     expect(screen.getByText(/an athlete sends you/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Switch to athlete" }));
+    fireEvent.click(screen.getByRole("button", { name: "I'm an athlete" }));
     expect(readAudience()).toBe("athlete");
     expect(screen.queryByText(/an athlete sends you/i)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Switch to coach" }));
+    fireEvent.click(screen.getByRole("button", { name: "I'm a coach" }));
     expect(readAudience()).toBe("coach");
   });
 

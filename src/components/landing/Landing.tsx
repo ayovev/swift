@@ -204,16 +204,13 @@ export function Landing({
             </p>
             {/* The role is a per-device preference the page copy follows. It lives here, in the
                 flow, rather than in the header, so it has the same place at every width. */}
-            <p className="text-xs text-muted-foreground">
-              {isCoach ? "Looking at your own training? " : "Reading someone else's logbook? "}
-              <button
-                type="button"
-                className="underline underline-offset-4 hover:text-foreground"
-                onClick={() => chooseAudience(isCoach ? "athlete" : "coach")}
-              >
-                {isCoach ? "Switch to athlete" : "Switch to coach"}
-              </button>
-            </p>
+            <button
+              type="button"
+              className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+              onClick={() => chooseAudience(isCoach ? "athlete" : "coach")}
+            >
+              {isCoach ? "I'm an athlete" : "I'm a coach"}
+            </button>
           </div>
 
           <ExportGuide />
