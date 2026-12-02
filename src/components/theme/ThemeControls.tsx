@@ -1,14 +1,32 @@
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Monitor, Moon, Smartphone, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ACTIVE_SEGMENT_CLASSES } from "@/components/dashboard/SegmentedControl";
 import { capture } from "@/lib/posthog";
 import { useTheme, type ModePreference } from "@/lib/theme/useTheme";
 import { cn } from "@/lib/utils";
 
-const MODE_OPTIONS: { value: ModePreference; label: string; Icon: typeof Sun }[] = [
-  { value: "light", label: "Light", Icon: Sun },
-  { value: "dark", label: "Dark", Icon: Moon },
-  { value: "system", label: "System", Icon: Monitor },
+const ICON_CLASS = "size-3.5";
+
+/**
+ * "System" follows the device, so its icon is the device: a phone on a touch
+ * screen (a coarse primary pointer), a monitor otherwise. Both are rendered
+ * and CSS picks one, so there is no script, no resize listener and no flash.
+ * It follows the input, not the window width, so a narrow desktop window
+ * keeps the monitor.
+ */
+function SystemIcon() {
+  return (
+    <>
+      <Monitor className={cn(ICON_CLASS, "pointer-coarse:hidden")} aria-hidden="true" />
+      <Smartphone className={cn(ICON_CLASS, "hidden pointer-coarse:block")} aria-hidden="true" />
+    </>
+  );
+}
+
+const MODE_OPTIONS: { value: ModePreference; label: string; Icon: () => React.JSX.Element }[] = [
+  { value: "light", label: "Light", Icon: () => <Sun className={ICON_CLASS} aria-hidden="true" /> },
+  { value: "dark", label: "Dark", Icon: () => <Moon className={ICON_CLASS} aria-hidden="true" /> },
+  { value: "system", label: "System", Icon: SystemIcon },
 ];
 
 /**
@@ -43,7 +61,7 @@ export function ThemeControls() {
             }}
             className={cn("h-7 w-8 px-0", active && ACTIVE_SEGMENT_CLASSES)}
           >
-            <Icon className="size-3.5" aria-hidden="true" />
+            <Icon />
           </Button>
         );
       })}
