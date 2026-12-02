@@ -60,9 +60,19 @@ describe("Landing splash", () => {
     fireEvent.click(screen.getByRole("button", { name: /continue as a coach/i }));
     expect(readAudience()).toBe("coach");
     expect(screen.getByText(/an athlete sends you/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "I'm an athlete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Switch to athlete" }));
     expect(readAudience()).toBe("athlete");
     expect(screen.queryByText(/an athlete sends you/i)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Switch to coach" }));
+    expect(readAudience()).toBe("coach");
+  });
+
+  it("keeps the role switch out of the header, and the theme controls off the landing page", () => {
+    localStorage.setItem("swift.audience", "athlete");
+    renderLanding();
+    expect(screen.getByRole("banner")?.querySelector("button") ?? null).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: /color mode/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /accent color/i })).toBeNull();
   });
 
   it("skips the splash once a choice is stored", () => {

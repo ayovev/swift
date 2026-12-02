@@ -16,7 +16,7 @@ export interface SegmentedControlOption<T extends string> {
 }
 
 /**
- * The active-item accent classes, shared with ThemeControls' mode buttons
+ * The active-item accent classes, shared with Settings' mode buttons
  * (which hand-render for icon support but are otherwise the same control
  * family).
  * The ghost Button variant's own hover is two separate rules — plain

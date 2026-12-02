@@ -38,7 +38,7 @@ function CalendarDayButton({ className, day: _day, modifiers, ...props }: DayBut
  * Thin Tailwind wrapper around react-day-picker — no default rdp stylesheet
  * is imported, so every visual state is driven by `classNames` here instead.
  * Selected/range coloring uses `--primary` (the athlete's accent), matching
- * how ThemeControls and the dashboard nav mark an active selection.
+ * how Settings' mode buttons and the dashboard nav mark an active selection.
  */
 function Calendar({
   className,

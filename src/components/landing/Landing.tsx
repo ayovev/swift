@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, FileUp, Lock, PlayCircle, Smartphone } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { ThemeControls } from "@/components/theme/ThemeControls";
 import { FilePickerButton } from "@/components/dashboard/FilePickerButton";
 import { useBackupRestore } from "@/components/backup/useBackupRestore";
 import { looksLikeBackup } from "@/lib/backup/backup";
@@ -103,22 +102,9 @@ export function Landing({
     <div className="relative isolate min-h-svh bg-background">
       <WhiteboardTexture />
 
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-5 py-5">
-        <div className="flex items-center gap-3">
-          <SwiftMark />
-          <BrandMark />
-        </div>
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-muted-foreground"
-            onClick={() => chooseAudience(isCoach ? "athlete" : "coach")}
-          >
-            {isCoach ? "I'm an athlete" : "I'm a coach"}
-          </Button>
-          <ThemeControls />
-        </div>
+      <header className="mx-auto flex w-full max-w-5xl items-center gap-3 px-5 py-5">
+        <SwiftMark />
+        <BrandMark />
       </header>
 
       <main className="mx-auto w-full max-w-5xl px-5 pb-24">
@@ -215,6 +201,18 @@ export function Landing({
                 <br />
                 There's no account and no server.
               </span>
+            </p>
+            {/* The role is a per-device preference the page copy follows. It lives here, in the
+                flow, rather than in the header, so it has the same place at every width. */}
+            <p className="text-xs text-muted-foreground">
+              {isCoach ? "Looking at your own training? " : "Reading someone else's logbook? "}
+              <button
+                type="button"
+                className="underline underline-offset-4 hover:text-foreground"
+                onClick={() => chooseAudience(isCoach ? "athlete" : "coach")}
+              >
+                {isCoach ? "Switch to athlete" : "Switch to coach"}
+              </button>
             </p>
           </div>
 
