@@ -15,7 +15,9 @@ export const DEMO_URL = `${APP_URL}/?demo`;
 /** Where pilot gyms and visitors write to: the Contact page and the privacy policy. */
 export const CONTACT_EMAIL = "team@tryswift.io";
 
-export const GITHUB_ISSUES_URL = "https://github.com/ayovev/swift/issues";
+export const GITHUB_URL = "https://github.com/ayovev/swift";
+
+export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
 
 export const TAGLINE = "Training insights, no strings attached.";
 
@@ -31,17 +33,44 @@ export const NAV = [
   { href: "/faq", label: "FAQ" },
 ] as const;
 
-export const FOOTER_NAV = [
-  { href: "/athletes", label: "For athletes" },
-  { href: "/coaches", label: "For coaches" },
-  { href: "/export", label: "Getting your export" },
-  { href: "/pricing", label: "Pricing" },
-  { href: "/faq", label: "FAQ" },
-  { href: "/about", label: "About" },
-  { href: "/trust", label: "How your data is handled" },
-  { href: "/privacy", label: "Privacy" },
-  { href: "/terms", label: "Terms" },
-  { href: "/contact", label: "Contact" },
+/**
+ * The footer's links, in four groups: what Swift is, how to start, how data is handled, and who's behind it. Every page
+ * in src/pages appears here, so the footer is also the site map. External links (the app, GitHub) say so in `external`.
+ */
+export const FOOTER_GROUPS = [
+  {
+    title: "Product",
+    links: [
+      { href: "/athletes", label: "For athletes" },
+      { href: "/coaches", label: "For coaches" },
+      { href: "/pricing", label: "Pricing" },
+    ],
+  },
+  {
+    title: "Get started",
+    links: [
+      { href: "/export", label: "Getting your export" },
+      { href: DEMO_URL, label: "Sample data", external: true },
+      { href: APP_URL, label: "Open Swift", external: true },
+    ],
+  },
+  {
+    title: "Your data",
+    links: [
+      { href: "/trust", label: "How it's handled" },
+      { href: "/privacy", label: "Privacy" },
+      { href: "/terms", label: "Terms" },
+    ],
+  },
+  {
+    title: "Swift",
+    links: [
+      { href: "/about", label: "About" },
+      { href: "/faq", label: "FAQ" },
+      { href: "/contact", label: "Contact" },
+      { href: GITHUB_URL, label: "GitHub", external: true },
+    ],
+  },
 ] as const;
 
 /** Printed in every page's footer. The names are other companies' trademarks; Swift reads their files and nothing more. */

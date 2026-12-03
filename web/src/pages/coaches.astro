@@ -1,7 +1,9 @@
 ---
 import Base from "../layouts/Base.astro";
-import ButtonLink from "../components/ButtonLink.astro";
+import Closing from "../components/Closing.astro";
+import ItemGrid from "../components/ItemGrid.astro";
 import PageHeading from "../components/PageHeading.astro";
+import Section from "../components/Section.astro";
 import { DEMO_URL } from "../site";
 
 const workflow = [
@@ -41,6 +43,17 @@ const reports = [
     body: "Which skills the athlete has done as prescribed, and which are new in the period. Counts only: no score, grade or badge.",
   },
 ];
+
+const gym = [
+  {
+    title: "Your brand on every report",
+    body: "Add your gym's logo, name and color in Settings. The color is adjusted only as far as it needs to be readable in light and dark mode, and Swift can suggest one from your logo. Branding is kept on your device and is never part of an athlete's data.",
+  },
+  {
+    title: "Nothing to set up for your members",
+    body: "There are no accounts, so there's nothing to invite anyone to and no member list to keep. An athlete who wants to see their own dashboard opens the same export in Swift on their own device.",
+  },
+];
 ---
 
 <Base
@@ -52,73 +65,25 @@ const reports = [
     lead="Turn an athlete's SugarWOD export into a report you can talk through with them, with your gym's name on it."
   />
 
-  <section class="mt-14" aria-labelledby="workflow">
-    <h2 id="workflow" class="text-sm font-semibold uppercase tracking-wide text-muted-foreground">How it works</h2>
-    <ol class="mt-6 grid gap-6 sm:grid-cols-2">
-      {
-        workflow.map((step, i) => (
-          <li class="flex gap-4">
-            <span
-              class="tabular flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
-              aria-hidden="true"
-            >
-              {i + 1}
-            </span>
-            <div>
-              <h3 class="font-semibold">{step.title}</h3>
-              <p class="mt-1 text-sm leading-relaxed text-muted-foreground">{step.body}</p>
-            </div>
-          </li>
-        ))
-      }
-    </ol>
-  </section>
+  <Section label="How it works" id="workflow">
+    <ItemGrid items={workflow} numbered />
+  </Section>
 
-  <section class="mt-20" aria-labelledby="reports">
-    <h2 id="reports" class="text-2xl font-semibold tracking-tight">Reports</h2>
-    <p class="mt-3 max-w-2xl leading-relaxed text-muted-foreground">
-      Every report is a printable page built from the same numbers the dashboard shows, so a report never disagrees with
-      what the athlete sees on their own screen. Each states its basis: which period it covers and that a lift's pounds are
-      an estimate.
+  <Section label="Reports" id="reports">
+    <p class="mb-10 max-w-2xl text-xl leading-snug tracking-tight">
+      Every report is a printable page built from the same numbers the dashboard shows, so it never disagrees with what the
+      athlete sees on their own screen.
     </p>
-    <ul class="mt-8 grid gap-6 sm:grid-cols-2">
-      {
-        reports.map((report) => (
-          <li class="rounded-xl border border-border p-5">
-            <h3 class="font-semibold">{report.title}</h3>
-            <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{report.body}</p>
-          </li>
-        ))
-      }
-    </ul>
-  </section>
+    <ItemGrid items={reports} />
+  </Section>
 
-  <section class="mt-20 grid gap-10 md:grid-cols-2">
-    <div>
-      <h2 class="text-2xl font-semibold tracking-tight">Your brand on every report</h2>
-      <p class="mt-3 leading-relaxed text-muted-foreground">
-        Add your gym's logo, name and color in Settings. The color is adjusted only as far as it needs to be readable in
-        light and dark mode, and Swift can suggest one from your logo. Branding is kept on your device and is never part of
-        an athlete's data.
-      </p>
-    </div>
-    <div>
-      <h2 class="text-2xl font-semibold tracking-tight">Nothing to set up for your members</h2>
-      <p class="mt-3 leading-relaxed text-muted-foreground">
-        There are no accounts, so there's nothing to invite anyone to and no member list to keep. An athlete who wants to see
-        their own dashboard opens the same export in Swift on their own device.
-      </p>
-    </div>
-  </section>
+  <Section label="Your gym" id="gym">
+    <ItemGrid items={gym} />
+  </Section>
 
-  <section class="mt-20 rounded-xl border border-border px-6 py-10 text-center">
-    <h2 class="text-2xl font-semibold tracking-tight">Running a pilot at your gym</h2>
-    <p class="mx-auto mt-3 max-w-lg text-muted-foreground">
-      We're working with a few gyms to shape Swift for coaches. Try it on the sample data, then get in touch.
-    </p>
-    <div class="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-      <ButtonLink href={DEMO_URL}>See it with sample data</ButtonLink>
-      <ButtonLink href="/contact" variant="secondary">Get in touch</ButtonLink>
-    </div>
-  </section>
+  <Closing
+    text="We're working with a few gyms to shape Swift for coaches. Try it on the sample data, then get in touch."
+    primary={{ href: DEMO_URL, label: "See it with sample data" }}
+    secondary={{ href: "/contact", label: "Join the pilot" }}
+  />
 </Base>

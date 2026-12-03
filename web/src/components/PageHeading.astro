@@ -4,11 +4,14 @@ interface Props {
   lead?: string;
 }
 
-/** A page's h1 and one-line lead, the same on every inner page. */
+/**
+ * A page's h1 and one-sentence lead, the same on every inner page. Display-sized and left-aligned, with the generous top
+ * space the home page's hero uses, so moving from Home to any page reads as one site.
+ */
 const { title, lead } = Astro.props;
 ---
 
-<div class="max-w-2xl pt-14 sm:pt-20">
-  <h1 class="text-balance break-words text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
-  {lead && <p class="mt-4 text-pretty text-lg leading-relaxed text-muted-foreground">{lead}</p>}
+<div class="max-w-3xl pt-20 sm:pt-28">
+  <h1 class="text-balance break-words text-4xl font-semibold leading-[1.05] tracking-tighter sm:text-6xl">{title}</h1>
+  {lead && <p class="mt-6 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground">{lead}</p>}
 </div>

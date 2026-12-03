@@ -1,13 +1,16 @@
 ---
 import Base from "../layouts/Base.astro";
-import ButtonLink from "../components/ButtonLink.astro";
+import Closing from "../components/Closing.astro";
+import ItemGrid from "../components/ItemGrid.astro";
 import PageHeading from "../components/PageHeading.astro";
+import Section from "../components/Section.astro";
+import TextLink from "../components/TextLink.astro";
 import { CONTACT_EMAIL, DEMO_URL, GITHUB_ISSUES_URL } from "../site";
 
 /*
- * SCAFFOLD. The brief and the principles describe the product as it is (each principle is a rule CLAUDE.md enforces). The
- * story and the people are the owner's to write: every block marked data-draft holds placeholder copy, and the build
- * should not ship to tryswift.io while any remains (`grep -r data-draft src/pages`; see web/README.md).
+ * The brief and the principles describe the product as it is (each principle is a rule CLAUDE.md enforces). The story and
+ * the people are the owner's to write: every block marked data-draft holds placeholder copy, and the build should not
+ * ship to tryswift.io while any remains (`grep -r data-draft src/pages`; see web/README.md).
  *
  * The brief is laid out like the day's workout on a gym whiteboard. It uses the sport's format, not CrossFit's name or
  * marks: the footer's not-affiliated line stays true only while the site borrows the vocabulary and nothing else.
@@ -46,65 +49,50 @@ const principles = [
 >
   <PageHeading title="About Swift" lead="A training log is years of effort written down. Swift is for reading it back." />
 
-  <section class="mt-12 max-w-2xl" aria-labelledby="brief">
-    <div class="rounded-xl border-2 border-foreground/80 p-6 font-mono">
-      <h2 id="brief" class="text-sm font-semibold uppercase tracking-widest">The brief</h2>
-      <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-[10rem_1fr]">
-        {
-          brief.map((item) => (
-            <>
-              <dt class="font-semibold uppercase tracking-wide text-muted-foreground">{item.label}</dt>
-              <dd class="leading-relaxed">{item.value}</dd>
-            </>
-          ))
-        }
-      </dl>
-    </div>
-  </section>
-
-  <section class="mt-16 max-w-2xl" aria-labelledby="story" data-draft>
-    <h2 id="story" class="text-2xl font-semibold tracking-tight">The story</h2>
-    <p class="mt-3 leading-relaxed text-muted-foreground">
-      [Draft: how Swift started. The question the SugarWOD log couldn't answer, the first version, and what changed when it
-      ran on a real export.]
-    </p>
-    <p class="mt-4 leading-relaxed text-muted-foreground">
-      [Draft: why it runs in the browser with no account, told as a decision rather than a feature.]
-    </p>
-  </section>
-
-  <section class="mt-16" aria-labelledby="principles">
-    <h2 id="principles" class="text-2xl font-semibold tracking-tight">What Swift holds itself to</h2>
-    <ul class="mt-6 grid gap-6 sm:grid-cols-2">
+  <Section label="The brief" id="brief">
+    <dl class="max-w-3xl divide-y divide-border border-y border-foreground font-mono text-sm">
       {
-        principles.map((item) => (
-          <li class="rounded-xl border border-border p-5">
-            <h3 class="font-semibold">{item.title}</h3>
-            <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{item.body}</p>
-          </li>
+        brief.map((item) => (
+          <div class="grid gap-1 py-4 sm:grid-cols-[10rem_1fr] sm:gap-6">
+            <dt class="uppercase tracking-wider text-muted-foreground">{item.label}</dt>
+            <dd class="leading-relaxed">{item.value}</dd>
+          </div>
         ))
       }
-    </ul>
-  </section>
+    </dl>
+  </Section>
 
-  <section class="mt-16 max-w-2xl" aria-labelledby="people" data-draft>
-    <h2 id="people" class="text-2xl font-semibold tracking-tight">Who makes it</h2>
-    <p class="mt-3 leading-relaxed text-muted-foreground">
+  <Section label="The story" id="story">
+    <div class="max-w-2xl space-y-4 text-xl leading-snug tracking-tight text-muted-foreground" data-draft>
+      <p>
+        [Draft: how Swift started. The question the SugarWOD log couldn't answer, the first version, and what changed when it
+        ran on a real export.]
+      </p>
+      <p>[Draft: why it runs in the browser with no account, told as a decision rather than a feature.]</p>
+    </div>
+  </Section>
+
+  <Section label="What Swift holds itself to" id="principles">
+    <ItemGrid items={principles} />
+  </Section>
+
+  <Section label="Who makes it" id="people">
+    <p class="max-w-2xl text-xl leading-snug tracking-tight text-muted-foreground" data-draft>
       [Draft: who builds Swift, where they train, and their background in the sport and in software.]
     </p>
-  </section>
+  </Section>
 
-  <section class="mt-16 max-w-2xl" aria-labelledby="open">
-    <h2 id="open" class="text-2xl font-semibold tracking-tight">Built in the open</h2>
-    <p class="mt-3 leading-relaxed text-muted-foreground">
+  <Section label="Built in the open" id="open">
+    <p class="max-w-2xl leading-relaxed text-muted-foreground">
       Swift is open source, so anyone can read how a workout is classified, how a verdict is reached and what the analytics
-      can send. Questions and bugs are welcome on{" "}
-      <a href={GITHUB_ISSUES_URL} class="text-accent-link underline underline-offset-4">GitHub</a> or at{" "}
-      <a href={`mailto:${CONTACT_EMAIL}`} class="text-accent-link underline underline-offset-4">{CONTACT_EMAIL}</a>.
+      can send. Questions and bugs are welcome on <TextLink href={GITHUB_ISSUES_URL}>GitHub</TextLink> or at{" "}
+      <TextLink href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</TextLink>.
     </p>
-    <div class="mt-6 flex flex-col gap-3 sm:flex-row">
-      <ButtonLink href={DEMO_URL}>See it with sample data</ButtonLink>
-      <ButtonLink href="/contact" variant="secondary">Get in touch</ButtonLink>
-    </div>
-  </section>
+  </Section>
+
+  <Closing
+    text="The quickest way to understand Swift is to open it."
+    primary={{ href: DEMO_URL, label: "See it with sample data" }}
+    secondary={{ href: "/contact", label: "Get in touch" }}
+  />
 </Base>

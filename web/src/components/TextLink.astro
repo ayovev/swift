@@ -1,0 +1,12 @@
+---
+interface Props {
+  href: string;
+  /** Adds a trailing arrow, for a link that leads to another page rather than sitting in a sentence. */
+  arrow?: boolean;
+}
+
+/** The site's one link style: the accent link color, underlined. */
+const { href, arrow = false } = Astro.props;
+---
+
+<a href={href} class="text-accent-link underline underline-offset-4"><slot />{arrow && " →"}</a>
