@@ -1,0 +1,178 @@
+---
+import Base from "../layouts/Base.astro";
+import ButtonLink from "../components/ButtonLink.astro";
+import PageHeading from "../components/PageHeading.astro";
+import { CONTACT_EMAIL, DEMO_URL } from "../site";
+
+/*
+ * SCAFFOLD. Each answer describes the app as it is today; check an answer against the app (and CLAUDE.md) before changing
+ * what it says, and keep it to a few sentences that link to the page with the detail. Questions are <details>, so the page
+ * needs no script (the CSP allows only the one theme script) and every answer is in the HTML for search engines and
+ * find-in-page. Each has an id, so an answer can be linked to directly.
+ */
+
+interface Item {
+  id: string;
+  question: string;
+  /** HTML, so an answer can link. Written here, never from input. */
+  answer: string;
+}
+
+const link = (href: string, text: string) =>
+  `<a href="${href}" class="text-accent-link underline underline-offset-4">${text}</a>`;
+
+const groups: { title: string; items: Item[] }[] = [
+  {
+    title: "Getting started",
+    items: [
+      {
+        id: "what-do-i-need",
+        question: "What do I need to use Swift?",
+        answer: `Your workout export from SugarWOD and a browser. There's no account to create and nothing to install. ${link("/export", "Getting your export")} shows the steps.`,
+      },
+      {
+        id: "other-apps",
+        question: "Does it work with apps other than SugarWOD?",
+        answer:
+          "Not today. Swift reads SugarWOD's workout export, and InBody's export for body composition. You can also log weigh-ins by hand.",
+      },
+      {
+        id: "phone",
+        question: "Does it work on my phone?",
+        answer:
+          "Yes. Swift runs in any current browser, on a phone, tablet or computer. To get your data from one device to another, use Send to a device in Settings, which works by QR code.",
+      },
+      {
+        id: "try-first",
+        question: "Can I try it without my own data?",
+        answer: `Yes. ${link(DEMO_URL, "The sample")} is a full training log and opens the whole dashboard. Nothing from the sample is kept.`,
+      },
+      {
+        id: "cost",
+        question: "What does it cost?",
+        answer: `Nothing, for athletes and coaches. ${link("/pricing", "Pricing")} says why it can be free.`,
+      },
+    ],
+  },
+  {
+    title: "Your data",
+    items: [
+      {
+        id: "uploaded",
+        question: "Is my file uploaded anywhere?",
+        answer: `No. Your file is read in the page you have open, and the browser itself stops the page from connecting anywhere but Swift's own site and its anonymous usage counter. ${link("/trust", "How your data is handled")} has the detail.`,
+      },
+      {
+        id: "where-kept",
+        question: "Where is my data kept?",
+        answer:
+          "In your browser's own storage on that device, so you don't have to open your file again every visit. It isn't on any server, which also means nobody can restore it for you.",
+      },
+      {
+        id: "clear-browser",
+        question: "What happens if I clear my browser data?",
+        answer:
+          "Your data in Swift is deleted with it. Save a backup file from Settings if your log matters to you, and use Keep my data there to ask the browser not to clear it on its own.",
+      },
+      {
+        id: "new-workouts",
+        question: "How do I add new workouts?",
+        answer:
+          "Export again from SugarWOD and choose Replace file in Settings. It replaces only the workout log; your weigh-ins, timeline and body composition stay. Swift reminds you when your file is a month old.",
+      },
+      {
+        id: "delete",
+        question: "How do I delete everything?",
+        answer:
+          "Start over in Settings deletes all of it from that browser at once. Remove next to body composition, weigh-ins or the timeline deletes just that one.",
+      },
+      {
+        id: "analytics",
+        question: "Does Swift track me?",
+        answer: `The app can send anonymous usage counts, like which page was opened. They never include your workouts, file names or anything that identifies you, and you can turn them off in Settings. This website sends nothing. ${link("/privacy", "Privacy")} lists every kind of event.`,
+      },
+    ],
+  },
+  {
+    title: "What Swift shows",
+    items: [
+      {
+        id: "how-classified",
+        question: "How does Swift know what a workout trained?",
+        answer:
+          "It reads each workout's title, description and lift for the movements and words that name each skill. It's a reading, not a certainty, so every list shows the words it matched on.",
+      },
+      {
+        id: "not-classified",
+        question: "Why wasn't one of my workouts classified?",
+        answer:
+          "When Swift recognizes no movement in a workout, it leaves it out of the cardio, weightlifting and gymnastics split rather than count it as zero. The page footer says how many workouts that is.",
+      },
+      {
+        id: "one-rep-max",
+        question: "Why does Progress show a different number than my best lift?",
+        answer:
+          "Progress compares lifts done for different reps, so it uses an estimated one-rep max, and always calls it an estimate with the set it came from. Lifts shows what you actually logged.",
+      },
+      {
+        id: "units",
+        question: "Can I see kilograms?",
+        answer: "No. SugarWOD exports every load in pounds, and Swift shows them as exported.",
+      },
+    ],
+  },
+  {
+    title: "Coaches",
+    items: [
+      {
+        id: "coach-see",
+        question: "Can my coach see my data?",
+        answer:
+          "Only if you send them your export. There are no accounts, so there's nothing to connect and nothing shared unless you share the file yourself.",
+      },
+      {
+        id: "many-athletes",
+        question: "I coach many athletes. How does that work?",
+        answer: `Open one athlete's export, print the report, then Start over before the next one. Your gym's branding stays. ${link("/coaches", "Swift for coaches")} walks through it.`,
+      },
+    ],
+  },
+];
+---
+
+<Base
+  title="FAQ"
+  description="Answers about Swift: what you need, where your data is kept, how workouts are classified, and how coaches use it."
+>
+  <PageHeading title="Questions" lead="The short answers, with links to the detail." />
+
+  {
+    groups.map((group) => (
+      <section class="mt-14 max-w-2xl">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{group.title}</h2>
+        <div class="mt-4 divide-y divide-border border-y border-border">
+          {group.items.map((item) => (
+            <details id={item.id} class="group py-4">
+              <summary class="flex cursor-pointer list-none items-start justify-between gap-4 font-medium [&::-webkit-details-marker]:hidden">
+                <span>{item.question}</span>
+                <span aria-hidden="true" class="text-muted-foreground transition-transform group-open:rotate-45">
+                  +
+                </span>
+              </summary>
+              <p class="mt-3 leading-relaxed text-muted-foreground" set:html={item.answer} />
+            </details>
+          ))}
+        </div>
+      </section>
+    ))
+  }
+
+  <section class="mt-20 rounded-xl border border-border px-6 py-10 text-center">
+    <h2 class="text-2xl font-semibold tracking-tight">Something else?</h2>
+    <p class="mx-auto mt-3 max-w-lg text-muted-foreground">Write to {CONTACT_EMAIL}. Don't attach your export.</p>
+    <div class="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+      <ButtonLink href="/contact">Contact</ButtonLink>
+      <ButtonLink href={DEMO_URL} variant="secondary">See it with sample data</ButtonLink>
+    </div>
+  </section>
+</Base>

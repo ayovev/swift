@@ -1,0 +1,123 @@
+---
+import Base from "../layouts/Base.astro";
+import ButtonLink from "../components/ButtonLink.astro";
+import PageHeading from "../components/PageHeading.astro";
+import { APP_URL, DEMO_URL } from "../site";
+
+/*
+ * SCAFFOLD. Swift is free (the Terms say so too; change the two together). Visitors look for a pricing page, and a missing
+ * one reads as "expensive" or "there's a catch", so this page exists to say "free" and why. Two things are deliberately
+ * left out until the owner decides them, because each is a promise: "free forever", and what would stay free if paid
+ * features ever arrive. The data-draft block is where that answer goes.
+ *
+ * Every line in a plan's list is something the app does today.
+ */
+
+const plans = [
+  {
+    name: "Athletes",
+    price: "$0",
+    lead: "Everything in Swift, on your own log.",
+    features: [
+      "Every view: Overview, Workouts, Lifts, Movements, the ten skills, cardio, weightlifting and gymnastics",
+      "Progress, Timeline and Relative strength",
+      "Body composition from InBody exports and weigh-ins",
+      "Printable reports",
+      "Sync between your devices, and backup files",
+    ],
+    cta: { href: APP_URL, label: "Use your own export" },
+  },
+  {
+    name: "Coaches and gyms",
+    price: "$0",
+    lead: "Open any athlete's export and print a report with your gym's brand.",
+    features: [
+      "All four reports, for any period",
+      "Your gym's logo, name and color on every report",
+      "Nothing to set up for your members",
+      "A say in what comes next, through the pilot",
+    ],
+    cta: { href: "/coaches", label: "Swift for coaches" },
+  },
+];
+
+const why = [
+  {
+    title: "There's no server to pay for",
+    body: "Swift is a set of files your browser downloads and runs. Your training data is processed on your own device, so it costs nothing to run per athlete.",
+  },
+  {
+    title: "Your data isn't the product",
+    body: "Swift never receives your workouts, so there's nothing to sell or show ads against. The only thing it can send is anonymous usage counts, and you can turn those off.",
+  },
+];
+---
+
+<Base
+  title="Pricing"
+  description="Swift is free for athletes and coaches: every view, every report, no account, no trial and no card. Here's why it can be."
+>
+  <PageHeading title="Pricing" lead="Free. No account, no trial, no card." />
+
+  <section class="mt-12" aria-label="Plans">
+    <ul class="grid gap-6 md:grid-cols-2">
+      {
+        plans.map((plan) => (
+          <li class="flex flex-col rounded-xl border border-border p-6">
+            <h2 class="text-lg font-semibold">{plan.name}</h2>
+            <p class="mt-3">
+              <span class="tabular text-4xl font-semibold tracking-tight">{plan.price}</span>
+            </p>
+            <p class="mt-3 text-sm leading-relaxed text-muted-foreground">{plan.lead}</p>
+            <ul class="mt-5 flex-1 space-y-2 text-sm">
+              {plan.features.map((feature) => (
+                <li class="flex gap-2">
+                  <span aria-hidden="true" class="text-muted-foreground">
+                    –
+                  </span>
+                  <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
+            <div class="mt-6">
+              <ButtonLink href={plan.cta.href} variant="secondary">
+                {plan.cta.label}
+              </ButtonLink>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="mt-20" aria-labelledby="why">
+    <h2 id="why" class="text-2xl font-semibold tracking-tight">Why it can be free</h2>
+    <ul class="mt-6 grid gap-6 sm:grid-cols-2">
+      {
+        why.map((item) => (
+          <li>
+            <h3 class="font-semibold">{item.title}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{item.body}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="mt-16 max-w-2xl" aria-labelledby="later" data-draft>
+    <h2 id="later" class="text-2xl font-semibold tracking-tight">If that changes</h2>
+    <p class="mt-3 leading-relaxed text-muted-foreground">
+      [Draft: what stays free if paid features ever arrive, and how much notice there would be. Leave this section out
+      rather than publish a promise that isn't decided.]
+    </p>
+  </section>
+
+  <section class="mt-20 rounded-xl border border-border px-6 py-10 text-center">
+    <h2 class="text-2xl font-semibold tracking-tight">See it before you export anything</h2>
+    <p class="mx-auto mt-3 max-w-lg text-muted-foreground">The sample opens the full dashboard.</p>
+    <div class="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+      <ButtonLink href={DEMO_URL}>See it with sample data</ButtonLink>
+      <ButtonLink href="/faq" variant="secondary">Read the FAQ</ButtonLink>
+    </div>
+  </section>
+</Base>

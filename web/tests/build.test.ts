@@ -35,7 +35,20 @@ const decode = (s: string): string =>
 
 describe("built pages", () => {
   it("builds every page", () => {
-    expect([...routes].sort()).toEqual(["/", "/404", "/coaches", "/contact", "/export", "/privacy", "/terms"]);
+    expect([...routes].sort()).toEqual([
+      "/",
+      "/404",
+      "/about",
+      "/athletes",
+      "/coaches",
+      "/contact",
+      "/export",
+      "/faq",
+      "/pricing",
+      "/privacy",
+      "/terms",
+      "/trust",
+    ]);
   });
 
   it.each(pages)("$path has no inline script but the theme script, and no inline style", ({ html }) => {

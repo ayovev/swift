@@ -1,6 +1,7 @@
 # Swift's marketing site
 
-The static pages at tryswift.io: what Swift does, how to get an export, a page for coaches, privacy, terms and contact.
+The static pages at tryswift.io: what Swift does, pages for athletes and coaches, how to get an export,
+pricing, an FAQ, how data is handled, about, privacy, terms and contact.
 The app itself lives at the repo root. Why the two are split, and why they share a repo, is in
 [ADR 0001](../docs/decisions/0001-marketing-site-and-app-split.md).
 
@@ -34,4 +35,6 @@ npm run typecheck   # astro check
 ## Before tryswift.io serves this site
 
 - Privacy and Terms are drafts (see the comment at the top of each page); have them reviewed.
+- About and Pricing hold placeholder copy, in blocks marked `data-draft`. Write them, or drop the block, until
+  `grep -r data-draft src/pages` finds nothing.
 - The app moves to `app.tryswift.io` first, as the ADR describes.

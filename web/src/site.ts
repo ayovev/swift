@@ -19,16 +19,26 @@ export const GITHUB_ISSUES_URL = "https://github.com/ayovev/swift/issues";
 
 export const TAGLINE = "Training insights, no strings attached.";
 
-/** The header's links. Every page in src/pages that a visitor should find is reachable from here or the footer. */
+/**
+ * The header's links. Every page in src/pages that a visitor should find is reachable from here or the footer.
+ * The header holds what a first-time visitor is deciding with; About and the legal pages are in the footer.
+ */
 export const NAV = [
+  { href: "/athletes", label: "For athletes" },
   { href: "/coaches", label: "For coaches" },
-  { href: "/export", label: "Getting your export" },
-  { href: "/privacy", label: "Privacy" },
+  { href: "/pricing", label: "Pricing" },
+  { href: "/trust", label: "Your data" },
+  { href: "/faq", label: "FAQ" },
 ] as const;
 
 export const FOOTER_NAV = [
+  { href: "/athletes", label: "For athletes" },
   { href: "/coaches", label: "For coaches" },
   { href: "/export", label: "Getting your export" },
+  { href: "/pricing", label: "Pricing" },
+  { href: "/faq", label: "FAQ" },
+  { href: "/about", label: "About" },
+  { href: "/trust", label: "How your data is handled" },
   { href: "/privacy", label: "Privacy" },
   { href: "/terms", label: "Terms" },
   { href: "/contact", label: "Contact" },

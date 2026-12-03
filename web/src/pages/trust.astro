@@ -1,0 +1,190 @@
+---
+import Base from "../layouts/Base.astro";
+import ButtonLink from "../components/ButtonLink.astro";
+import PageHeading from "../components/PageHeading.astro";
+import { CONTACT_EMAIL, GITHUB_ISSUES_URL } from "../site";
+
+/*
+ * SCAFFOLD. The technical companion to /privacy: Privacy is the policy, this page is how the promise is kept and how to
+ * check it. Every fact here comes from the app and is pinned there: the network list from the app's vercel.json CSP,
+ * src/lib/posthog.ts and src/lib/sync/webrtcTransport.ts (ICE_SERVERS); the storage list from src/lib/storage/ and
+ * src/lib/brand/; the backup numbers from docs/backup.md. Change this page in the same change as any of those, and keep
+ * it in step with /privacy and docs/privacy.md.
+ */
+
+const network = [
+  {
+    what: "Loading Swift",
+    where: "Swift's own site",
+    carries: "The app's own files, downloaded to your browser. Nothing goes the other way.",
+  },
+  {
+    what: "Usage counts, if on",
+    where: "PostHog (US)",
+    carries:
+      "Fixed labels and coarse ranges, such as “an upload succeeded” or “Progress was opened”. Never workout text, movement names, file names, exact counts or an identifier. Off in Settings, and off from the start if your browser sends Do Not Track or Global Privacy Control.",
+  },
+  {
+    what: "Setting up a sync",
+    where: "A public STUN server (Google's)",
+    carries:
+      "Only the network addresses two devices need to find each other, as in a peer-to-peer video call. Your data then goes directly between the devices, encrypted, through no server.",
+  },
+];
+
+const stored = [
+  {
+    what: "Workout log, InBody history, weigh-ins, timeline entries",
+    where: "This browser's storage, on this device",
+    moves: "Sync to your other devices and backup files. Deleted by Start over.",
+  },
+  {
+    what: "Date range, grouping, light or dark mode, accent color, chart or table view",
+    where: "This browser, on this device",
+    moves: "Never synced or backed up.",
+  },
+  {
+    what: "A coach's gym logo, name and color",
+    where: "This browser, on this device",
+    moves: "Never synced or backed up. Kept through Start over, so the next athlete's report has it. Remove branding deletes it.",
+  },
+  {
+    what: "Your analytics choice",
+    where: "This browser, on this device",
+    moves: "Never synced or backed up.",
+  },
+];
+
+const enforced = [
+  {
+    title: "The browser enforces it",
+    body: "Swift's pages are served with a Content Security Policy that lets them connect only to Swift's own site and the usage counter. A change that tried to send your data anywhere else would be blocked by your browser, not just by our good intentions.",
+  },
+  {
+    title: "Tests check every event",
+    body: "The analytics vocabulary is a short fixed list. Tests rebuild real workout titles from the sample export and fail if any of them appear in anything Swift could send.",
+  },
+  {
+    title: "There's no relay",
+    body: "Device sync deliberately has no relay server, because a relay would carry your data. If two devices can't reach each other directly, sync says so and a backup file is the way across.",
+  },
+  {
+    title: "You can read the code",
+    body: "Swift is open source. The policy, the analytics list and the tests are all there to check.",
+  },
+];
+
+const limits = [
+  "Anyone who can use your browser can open Swift in it and see your data. On a shared computer, use Start over when you're done.",
+  "A browser extension allowed to read every page can read Swift's pages too.",
+  "A backup file saved without a passphrase can be read by anyone who has the file.",
+  "A file you send to your coach travels however you send it, such as email.",
+];
+
+const cardClass = "rounded-xl border border-border p-5";
+const labelClass = "text-xs font-medium uppercase tracking-wide text-muted-foreground";
+---
+
+<Base
+  title="How your data is handled"
+  description="How Swift keeps your training data in your browser: what is stored where, the only things that cross the network, how the browser enforces it, and what Swift can't protect."
+>
+  <PageHeading
+    title="How your data is handled"
+    lead="Swift has no backend and no accounts. Here is exactly what that means, and how you can check it."
+  />
+
+  <section class="mt-12 max-w-2xl" aria-labelledby="short">
+    <h2 id="short" class="text-2xl font-semibold tracking-tight">The short version</h2>
+    <ul class="mt-4 list-disc space-y-2 pl-5 leading-relaxed">
+      <li>Your file is read, sorted and charted in the browser page you have open.</li>
+      <li>What you add is kept in that browser on that device, and nowhere else.</li>
+      <li>We never receive your training data, so we can't read it, lose it in a breach, hand it over or recover it.</li>
+    </ul>
+  </section>
+
+  <section class="mt-16" aria-labelledby="network">
+    <h2 id="network" class="text-2xl font-semibold tracking-tight">Everything that crosses the network</h2>
+    <p class="mt-3 max-w-2xl leading-relaxed text-muted-foreground">
+      This is the whole list. None of it carries your workouts.
+    </p>
+    <ul class="mt-6 grid gap-4 md:grid-cols-3">
+      {
+        network.map((item) => (
+          <li class={cardClass}>
+            <h3 class="font-semibold">{item.what}</h3>
+            <p class:list={["mt-1", labelClass]}>{item.where}</p>
+            <p class="mt-3 text-sm leading-relaxed text-muted-foreground">{item.carries}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="mt-16" aria-labelledby="stored">
+    <h2 id="stored" class="text-2xl font-semibold tracking-tight">What is kept, and where</h2>
+    <ul class="mt-6 grid gap-4 sm:grid-cols-2">
+      {
+        stored.map((item) => (
+          <li class={cardClass}>
+            <h3 class="font-semibold">{item.what}</h3>
+            <p class:list={["mt-1", labelClass]}>{item.where}</p>
+            <p class="mt-3 text-sm leading-relaxed text-muted-foreground">{item.moves}</p>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="mt-6 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+      The sample data is never stored. A gym logo is redrawn in the browser before it's kept, so only its pixels remain,
+      without any location or camera details the original file carried.
+    </p>
+  </section>
+
+  <section class="mt-16" aria-labelledby="enforced">
+    <h2 id="enforced" class="text-2xl font-semibold tracking-tight">How it's enforced</h2>
+    <ul class="mt-6 grid gap-6 sm:grid-cols-2">
+      {
+        enforced.map((item) => (
+          <li>
+            <h3 class="font-semibold">{item.title}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{item.body}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="mt-16 max-w-2xl" aria-labelledby="backups">
+    <h2 id="backups" class="text-2xl font-semibold tracking-tight">Backup files</h2>
+    <p class="mt-3 leading-relaxed text-muted-foreground">
+      A backup is a file saved to your own device. You can encrypt it with a passphrase: Swift derives a key with
+      PBKDF2-HMAC-SHA-256 at 600,000 iterations and encrypts with AES-256-GCM, using your browser's built-in cryptography. The
+      passphrase is never stored or sent, and there's no way to recover it. A wrong passphrase and a damaged file look the
+      same, on purpose.
+    </p>
+  </section>
+
+  <section class="mt-16 max-w-2xl" aria-labelledby="limits">
+    <h2 id="limits" class="text-2xl font-semibold tracking-tight">What Swift can't protect</h2>
+    <p class="mt-3 leading-relaxed text-muted-foreground">Keeping data on your device moves some of the job to you.</p>
+    <ul class="mt-4 list-disc space-y-2 pl-5 leading-relaxed text-muted-foreground">
+      {limits.map((item) => <li>{item}</li>)}
+    </ul>
+  </section>
+
+  <section class="mt-16 max-w-2xl" aria-labelledby="report">
+    <h2 id="report" class="text-2xl font-semibold tracking-tight">Found a problem?</h2>
+    <p class="mt-3 leading-relaxed text-muted-foreground">
+      If you think something could expose an athlete's data, write to{" "}
+      <a href={`mailto:${CONTACT_EMAIL}`} class="text-accent-link underline underline-offset-4">{CONTACT_EMAIL}</a> rather
+      than opening a public issue. For anything else, <a
+        href={GITHUB_ISSUES_URL}
+        class="text-accent-link underline underline-offset-4">GitHub</a
+      > is fine.
+    </p>
+    <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+      <ButtonLink href="/privacy">Read the privacy policy</ButtonLink>
+      <ButtonLink href="/faq" variant="secondary">FAQ</ButtonLink>
+    </div>
+  </section>
+</Base>

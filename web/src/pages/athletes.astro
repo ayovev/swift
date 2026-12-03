@@ -1,0 +1,172 @@
+---
+import Base from "../layouts/Base.astro";
+import ButtonLink from "../components/ButtonLink.astro";
+import PageHeading from "../components/PageHeading.astro";
+import Screenshot from "../components/Screenshot.astro";
+import breakdownLight from "../../../docs/images/breakdown-light.png";
+import breakdownDark from "../../../docs/images/breakdown-dark.png";
+import progressLight from "../../../docs/images/progress-light.png";
+import progressDark from "../../../docs/images/progress-dark.png";
+import { APP_URL, DEMO_URL } from "../site";
+
+/*
+ * SCAFFOLD. The athlete's counterpart to /coaches: Home says what Swift is in a screen or two, this page walks through what
+ * each part answers. Every claim here describes something the app does today; check a sentence against the app (and
+ * CLAUDE.md) before changing what it promises. A screenshot per question is the obvious next step, once docs/images has
+ * more than the three the README uses.
+ */
+
+const questions = [
+  {
+    question: "Am I showing up?",
+    view: "Overview and Workouts",
+    body: "Days trained per month over the last year, and every workout you've logged, each with its cardio, weightlifting and gymnastics split.",
+  },
+  {
+    question: "What have I lifted?",
+    view: "Lifts",
+    body: "Every session of every lift and named benchmark, RX and Scaled kept apart, with your PRs as you logged them in SugarWOD.",
+  },
+  {
+    question: "Am I getting better?",
+    view: "Progress",
+    body: "Your recent sessions of each lift and benchmark compared with the ones before them: Up, Down or No clear change, with the evidence. A lift you haven't tested lately is never called a decline.",
+  },
+  {
+    question: "What is my training actually building?",
+    view: "Domains and modalities",
+    body: "Each workout read for which of the ten general physical skills it trained, and how your training splits between cardio, weightlifting and gymnastics, month by month.",
+  },
+  {
+    question: "Which movements do I do, and how often?",
+    view: "Movements",
+    body: "Every movement Swift recognizes in your log, with the workouts behind it and the words it matched on, so you can check its reading.",
+  },
+  {
+    question: "Did that change work?",
+    view: "Timeline",
+    body: "Note a new program, a diet or an injury, and see how your lifts compared before and after it.",
+  },
+];
+
+const body = [
+  {
+    title: "Body composition",
+    body: "Open an InBody export, or log weigh-ins by hand, to see body weight, lean mass and fat mass over time. A change in body weight no bigger than your normal reading-to-reading swing is called that, not a gain or a loss.",
+  },
+  {
+    title: "Relative strength",
+    body: "Each lift divided by your body weight on the day you lifted it, and how much of a change came from the bar and how much from the scale.",
+  },
+];
+---
+
+<Base
+  title="For athletes"
+  description="What Swift shows you from your SugarWOD export: consistency, lifts and PRs, progress verdicts, the ten physical skills, your movement mix and body composition. In your browser, with no account."
+>
+  <PageHeading
+    title="Swift for athletes"
+    lead="You've logged years of workouts in SugarWOD. Swift reads the export and answers the questions the log can't."
+  />
+
+  <section class="mt-14" aria-labelledby="questions">
+    <h2 id="questions" class="text-sm font-semibold uppercase tracking-wide text-muted-foreground">What it answers</h2>
+    <ul class="mt-6 grid gap-6 sm:grid-cols-2">
+      {
+        questions.map((item) => (
+          <li class="rounded-xl border border-border p-5">
+            <h3 class="font-semibold">{item.question}</h3>
+            <p class="mt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{item.view}</p>
+            <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{item.body}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="mt-20 grid items-center gap-8 md:grid-cols-5" aria-labelledby="honest">
+    <div class="md:col-span-2">
+      <h2 id="honest" class="text-2xl font-semibold tracking-tight">Numbers that say what they're based on</h2>
+      <p class="mt-3 leading-relaxed text-muted-foreground">
+        An estimated one-rep max is always called an estimate, with the set it came from. A month with only a few workouts is
+        marked as thin. Every chart has a table behind it, and any point opens the workouts that made it.
+      </p>
+    </div>
+    <div class="md:col-span-3">
+      <Screenshot
+        light={progressLight}
+        dark={progressDark}
+        alt="The Progress page: a headline across all lifts and benchmarks, then a verdict and the evidence for each."
+      />
+    </div>
+  </section>
+
+  <section class="mt-20 grid items-center gap-8 md:grid-cols-5" aria-labelledby="skills">
+    <div class="md:order-last md:col-span-2">
+      <h2 id="skills" class="text-2xl font-semibold tracking-tight">The ten skills, from your own log</h2>
+      <p class="mt-3 leading-relaxed text-muted-foreground">
+        Most workouts train three or more of them, so each skill gets its own share rather than a slice of a pie. Drift shows
+        up as a slow change in a line, not a single bad month.
+      </p>
+    </div>
+    <div class="md:col-span-3">
+      <Screenshot
+        light={breakdownLight}
+        dark={breakdownDark}
+        alt="The Strength page in the Training section: the share of all workouts that train strength, then all ten domains compared."
+      />
+    </div>
+  </section>
+
+  <section class="mt-20" aria-labelledby="body">
+    <h2 id="body" class="text-sm font-semibold uppercase tracking-wide text-muted-foreground">If you track your body too</h2>
+    <ul class="mt-6 grid gap-6 sm:grid-cols-2">
+      {
+        body.map((item) => (
+          <li class="rounded-xl border border-border p-5">
+            <h3 class="font-semibold">{item.title}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{item.body}</p>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="mt-6 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+      Body data is shown beside your training and never used to explain it. It doesn't change a verdict or a count.
+    </p>
+  </section>
+
+  <section class="mt-20 grid gap-10 md:grid-cols-2">
+    <div>
+      <h2 class="text-2xl font-semibold tracking-tight">Kept in your browser</h2>
+      <p class="mt-3 leading-relaxed text-muted-foreground">
+        Your file is read in the page you have open and kept in that browser, so you don't upload it every visit. Move it to
+        your phone by QR code, or save a backup file, encrypted if you like.
+      </p>
+      <p class="mt-4 text-sm">
+        <a href="/trust" class="text-accent-link underline underline-offset-4">How your data is handled</a>
+      </p>
+    </div>
+    <div>
+      <h2 class="text-2xl font-semibold tracking-tight">Print it for your coach</h2>
+      <p class="mt-3 leading-relaxed text-muted-foreground">
+        Reports turn progress, training mix, body and training, and skills done as prescribed into a page you can save as a
+        PDF and bring to a conversation.
+      </p>
+    </div>
+  </section>
+
+  <section class="mt-24 rounded-xl border border-border px-6 py-10 text-center">
+    <h2 class="text-2xl font-semibold tracking-tight">Try it on a full sample log first</h2>
+    <p class="mx-auto mt-3 max-w-lg text-muted-foreground">
+      The sample opens the whole dashboard. Your own export takes about a minute to get.
+    </p>
+    <div class="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+      <ButtonLink href={DEMO_URL}>See it with sample data</ButtonLink>
+      <ButtonLink href={APP_URL} variant="secondary">Use your own export</ButtonLink>
+    </div>
+    <p class="mt-5 text-sm">
+      <a href="/export" class="text-accent-link underline underline-offset-4">How to get your export</a>
+    </p>
+  </section>
+</Base>
