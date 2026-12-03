@@ -19,7 +19,7 @@ interface Item {
 }
 
 const link = (href: string, text: string) =>
-  `<a href="${href}" class="text-accent-link underline underline-offset-4">${text}</a>`;
+  `<a href="${href}" class="text-foreground underline underline-offset-4 hover:decoration-2">${text}</a>`;
 
 const groups: { title: string; items: Item[] }[] = [
   {

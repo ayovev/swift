@@ -6,7 +6,7 @@ interface Props {
 
 /**
  * A link styled as a filled or outline button. The site is monotone, so the filled button is ink on paper (--foreground
- * on --background, which flip together in dark mode) rather than the accent; the accent is left to text links. Its hover
+ * on --background, which flip together in dark mode) rather than the accent, as text links are (TextLink.astro). Its hover
  * fades the ink to 85%, which keeps the label well above 4.5:1 in both modes (both tokens are near black and near white).
  */
 const { href, variant = "primary" } = Astro.props;
