@@ -35,6 +35,6 @@ npm run typecheck   # astro check
 ## Before tryswift.io serves this site
 
 - Privacy and Terms are drafts (see the comment at the top of each page); have them reviewed.
-- About and Pricing hold placeholder copy, in blocks marked `data-draft`. Write them, or drop the block, until
+- About holds placeholder copy, in blocks marked `data-draft`. Write them, or drop the block, until
   `grep -r data-draft src/pages` finds nothing.
 - The app moves to `app.tryswift.io` first, as the ADR describes.

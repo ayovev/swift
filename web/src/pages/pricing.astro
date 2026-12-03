@@ -5,18 +5,22 @@ import PageHeading from "../components/PageHeading.astro";
 import { APP_URL, DEMO_URL } from "../site";
 
 /*
- * SCAFFOLD. Swift is free (the Terms say so too; change the two together). Visitors look for a pricing page, and a missing
- * one reads as "expensive" or "there's a catch", so this page exists to say "free" and why. Two things are deliberately
- * left out until the owner decides them, because each is a promise: "free forever", and what would stay free if paid
- * features ever arrive. The data-draft block is where that answer goes.
+ * Two decisions, made by the owner, set this page:
+ *   - Swift is free for athletes, with no "for now". It costs nothing to run per athlete, and an athlete who uses Swift is
+ *     how a coach finds it.
+ *   - Coach features are free during the pilot. If they are ever charged for, pilot gyms hear first, with 60 days' notice.
+ * Terms ("Using Swift") and the FAQ ("What does it cost?") say the same; change the three together, and keep
+ * PILOT_NOTICE_DAYS as the one place the number lives.
  *
  * Every line in a plan's list is something the app does today.
  */
+const PILOT_NOTICE_DAYS = 60;
 
 const plans = [
   {
     name: "Athletes",
     price: "$0",
+    term: "Always",
     lead: "Everything in Swift, on your own log.",
     features: [
       "Every view: Overview, Workouts, Lifts, Movements, the ten skills, cardio, weightlifting and gymnastics",
@@ -30,34 +34,27 @@ const plans = [
   {
     name: "Coaches and gyms",
     price: "$0",
+    term: "During the pilot",
     lead: "Open any athlete's export and print a report with your gym's brand.",
     features: [
       "All four reports, for any period",
       "Your gym's logo, name and color on every report",
       "Nothing to set up for your members",
-      "A say in what comes next, through the pilot",
+      "A say in what comes next",
     ],
     cta: { href: "/coaches", label: "Swift for coaches" },
-  },
-];
-
-const why = [
-  {
-    title: "There's no server to pay for",
-    body: "Swift is a set of files your browser downloads and runs. Your training data is processed on your own device, so it costs nothing to run per athlete.",
-  },
-  {
-    title: "Your data isn't the product",
-    body: "Swift never receives your workouts, so there's nothing to sell or show ads against. The only thing it can send is anonymous usage counts, and you can turn those off.",
   },
 ];
 ---
 
 <Base
   title="Pricing"
-  description="Swift is free for athletes and coaches: every view, every report, no account, no trial and no card. Here's why it can be."
+  description="Swift is free for athletes, and free for coaches and gyms during the pilot. No account, no trial and no card."
 >
-  <PageHeading title="Pricing" lead="Free. No account, no trial, no card." />
+  <PageHeading
+    title="Pricing"
+    lead="Free for athletes. Free for coaches during the pilot. No account, no trial, no card."
+  />
 
   <section class="mt-12" aria-label="Plans">
     <ul class="grid gap-6 md:grid-cols-2">
@@ -65,8 +62,9 @@ const why = [
         plans.map((plan) => (
           <li class="flex flex-col rounded-xl border border-border p-6">
             <h2 class="text-lg font-semibold">{plan.name}</h2>
-            <p class="mt-3">
+            <p class="mt-3 flex items-baseline gap-2">
               <span class="tabular text-4xl font-semibold tracking-tight">{plan.price}</span>
+              <span class="text-sm text-muted-foreground">{plan.term}</span>
             </p>
             <p class="mt-3 text-sm leading-relaxed text-muted-foreground">{plan.lead}</p>
             <ul class="mt-5 flex-1 space-y-2 text-sm">
@@ -90,26 +88,31 @@ const why = [
     </ul>
   </section>
 
-  <section class="mt-20" aria-labelledby="why">
-    <h2 id="why" class="text-2xl font-semibold tracking-tight">Why it can be free</h2>
-    <ul class="mt-6 grid gap-6 sm:grid-cols-2">
-      {
-        why.map((item) => (
-          <li>
-            <h3 class="font-semibold">{item.title}</h3>
-            <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{item.body}</p>
-          </li>
-        ))
-      }
-    </ul>
-  </section>
-
-  <section class="mt-16 max-w-2xl" aria-labelledby="later" data-draft>
-    <h2 id="later" class="text-2xl font-semibold tracking-tight">If that changes</h2>
-    <p class="mt-3 leading-relaxed text-muted-foreground">
-      [Draft: what stays free if paid features ever arrive, and how much notice there would be. Leave this section out
-      rather than publish a promise that isn't decided.]
-    </p>
+  <section class="mt-20 grid gap-10 md:grid-cols-2">
+    <div>
+      <h2 class="text-2xl font-semibold tracking-tight">Why it's free for athletes</h2>
+      <p class="mt-3 leading-relaxed text-muted-foreground">
+        Swift is a set of files your browser downloads and runs. Your log is processed on your own device, so there's no
+        server to pay for each athlete who uses it.
+      </p>
+      <p class="mt-4 leading-relaxed text-muted-foreground">
+        Your data isn't the product either. Swift never receives your workouts, so there's nothing to sell or show ads
+        against. The only thing it can send is anonymous usage counts, and you can turn those off.
+      </p>
+    </div>
+    <div>
+      <h2 class="text-2xl font-semibold tracking-tight">The coach pilot</h2>
+      <p class="mt-3 leading-relaxed text-muted-foreground">
+        We're working with a few gyms to learn what coaches need from Swift. Coach features are free while we do.
+      </p>
+      <p class="mt-4 leading-relaxed text-muted-foreground">
+        If we start charging for them, gyms in the pilot hear from us first, at least {PILOT_NOTICE_DAYS} days before
+        anything changes. Reports you've already saved are yours, and Swift stays free for athletes.
+      </p>
+      <p class="mt-4 text-sm">
+        <a href="/contact" class="text-accent-link underline underline-offset-4">Join the pilot</a>
+      </p>
+    </div>
   </section>
 
   <section class="mt-20 rounded-xl border border-border px-6 py-10 text-center">
