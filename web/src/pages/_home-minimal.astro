@@ -1,0 +1,78 @@
+---
+import Base from "../layouts/Base.astro";
+import ButtonLink from "../components/ButtonLink.astro";
+import overviewLight from "../../../docs/images/overview-light.png";
+import overviewDark from "../../../docs/images/overview-dark.png";
+import { APP_URL, DEMO_URL, TAGLINE } from "../site";
+
+/*
+ * MOCKUP, the sparest of the two home page variants (the other is _home-preview.astro). Four things only: what Swift is,
+ * what it shows, how to start, and that the data stays in the browser. Everything else (the feature list, the coach
+ * pitch, the second and third screenshots) lives one click away on For athletes, For coaches and the Trust page.
+ *
+ * The underscore keeps Astro from building it. To view it, rename it to home-minimal.astro and run `npm run dev`.
+ */
+
+const steps = ["Export your log from SugarWOD", "Open the file in Swift", "See what your training adds up to"];
+---
+
+<Base title="Home, minimal" description="A mockup of the sparest Swift home page, for review. Not linked from the site.">
+  <section class="pt-24 sm:pt-36">
+    <h1 class="max-w-4xl text-balance text-5xl font-semibold leading-[1.02] tracking-tighter sm:text-7xl">{TAGLINE}</h1>
+    <p class="mt-8 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground">
+      Swift reads your SugarWOD export and shows how often you showed up, what got heavier, and what your training has been
+      building.
+    </p>
+    <div class="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+      <ButtonLink href={DEMO_URL}>See it with sample data</ButtonLink>
+      <a href={APP_URL} class="text-sm font-medium underline-offset-4 hover:underline">Use your own export →</a>
+    </div>
+  </section>
+
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset={overviewDark.src} />
+    <img
+      src={overviewLight.src}
+      width={overviewLight.width}
+      height={overviewLight.height}
+      alt="Swift's Overview page: days trained, the most recent PR, body weight and the Progress headline, then days trained and the training mix for each of the last 12 months."
+      loading="eager"
+      decoding="async"
+      class="mt-20 aspect-[16/10] h-auto w-full rounded-xl object-cover object-top ring-1 ring-border sm:mt-28"
+    />
+  </picture>
+
+  <section class="mt-32 grid gap-16 sm:mt-40 md:grid-cols-2 md:gap-12" aria-label="Getting started and privacy">
+    <div>
+      <h2 class="text-sm font-medium text-muted-foreground">How to start</h2>
+      <ol class="mt-6 space-y-4 text-xl tracking-tight">
+        {
+          steps.map((step, i) => (
+            <li class="flex gap-4">
+              <span class="tabular w-4 shrink-0 font-mono text-base leading-7 text-muted-foreground">{i + 1}</span>
+              <span>{step}</span>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="mt-8 text-sm">
+        <a href="/export" class="text-accent-link underline underline-offset-4">Export guide</a>
+      </p>
+    </div>
+    <div>
+      <h2 class="text-sm font-medium text-muted-foreground">Privacy</h2>
+      <p class="mt-6 text-xl leading-snug tracking-tight">
+        Your file never leaves your browser. No account, no server, no upload.
+      </p>
+      <p class="mt-8 text-sm">
+        <a href="/trust" class="text-accent-link underline underline-offset-4">How your data is handled</a>
+      </p>
+    </div>
+  </section>
+
+  <p class="mt-32 text-sm text-muted-foreground sm:mt-40">
+    Free for athletes. Coaching a gym? <a href="/coaches" class="text-accent-link underline underline-offset-4"
+      >Swift for coaches</a
+    >
+  </p>
+</Base>
