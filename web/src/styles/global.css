@@ -7,3 +7,16 @@
 
 /* Scan this site's own markup for classes; the app's sources are not part of this build. */
 @source "../";
+
+/*
+ * The site is monotone: filled buttons are ink on paper and links are ink, underlined, so the keyboard focus outline is
+ * ink too, not the app's accent. Same layer and specificity as the app's rule in index.css, and later, so it wins there.
+ * It stays out of forced-colors mode, where the app's own rule (Highlight) must apply. The app itself keeps its accent focus ring.
+ */
+@layer base {
+  @media not (forced-colors: active) {
+    :focus-visible {
+      outline-color: var(--color-foreground);
+    }
+  }
+}
