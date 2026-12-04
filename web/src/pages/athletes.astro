@@ -1,76 +1,36 @@
 ---
 import Base from "../layouts/Base.astro";
 import Closing from "../components/Closing.astro";
-import ItemGrid from "../components/ItemGrid.astro";
 import PageHeading from "../components/PageHeading.astro";
 import Screenshot from "../components/Screenshot.astro";
 import Section from "../components/Section.astro";
 import TextLink from "../components/TextLink.astro";
-import breakdownLight from "../../../docs/images/breakdown-light.png";
-import breakdownDark from "../../../docs/images/breakdown-dark.png";
 import progressLight from "../../../docs/images/progress-light.png";
 import progressDark from "../../../docs/images/progress-dark.png";
 import { APP_URL, DEMO_URL } from "../site";
 
 /*
- * The athlete's counterpart to /coaches, and where the detail the home page leaves out lives: Home says what Swift is in
- * one screen, this page walks through what each part answers. Every claim here describes something the app does today;
- * check a sentence against the app (and CLAUDE.md) before changing what it promises.
+ * The athlete's counterpart to /coaches. Built the way the home page is: a heading, one screenshot, then statements set
+ * large with a single line under each, and one link where there is more to read. The detail lives one click away (the
+ * FAQ, the Trust page), not here; a question added to this page gets one line, never a paragraph.
+ *
+ * Every claim describes something the app does today; check a sentence against the app (and CLAUDE.md) before changing
+ * what it promises.
  */
 
 const questions = [
+  { question: "Am I showing up?", answer: "Days trained each month, and every workout you've logged." },
+  { question: "What have I lifted?", answer: "Every session of every lift and benchmark, with your PRs." },
   {
-    title: "Am I showing up?",
-    meta: "Overview and Workouts",
-    body: "Days trained per month over the last year, and every workout you've logged, each with its cardio, weightlifting and gymnastics split.",
+    question: "Am I getting better?",
+    answer: "Up, Down or No clear change for each lift, with the sessions behind it.",
   },
   {
-    title: "What have I lifted?",
-    meta: "Lifts",
-    body: "Every session of every lift and named benchmark, RX and Scaled kept apart, with your PRs as you logged them in SugarWOD.",
+    question: "What is my training building?",
+    answer: "The ten physical skills, and your mix of cardio, weightlifting and gymnastics.",
   },
-  {
-    title: "Am I getting better?",
-    meta: "Progress",
-    body: "Your recent sessions of each lift and benchmark compared with the ones before them: Up, Down or No clear change, with the evidence. A lift you haven't tested lately is never called a decline.",
-  },
-  {
-    title: "What is my training actually building?",
-    meta: "Domains and modalities",
-    body: "Each workout read for which of the ten general physical skills it trained, and how your training splits between cardio, weightlifting and gymnastics, month by month.",
-  },
-  {
-    title: "Which movements do I do, and how often?",
-    meta: "Movements",
-    body: "Every movement Swift recognizes in your log, with the workouts behind it and the words it matched on, so you can check its reading.",
-  },
-  {
-    title: "Did that change work?",
-    meta: "Timeline",
-    body: "Note a new program, a diet or an injury, and see how your lifts compared before and after it.",
-  },
-];
-
-const body = [
-  {
-    title: "Body composition",
-    body: "Open an InBody export, or log weigh-ins by hand, to see body weight, lean mass and fat mass over time. A change in body weight no bigger than your normal reading-to-reading swing is called that, not a gain or a loss.",
-  },
-  {
-    title: "Relative strength",
-    body: "Each lift divided by your body weight on the day you lifted it, and how much of a change came from the bar and how much from the scale.",
-  },
-];
-
-const keeping = [
-  {
-    title: "Kept in your browser",
-    body: "Your file is read in the page you have open and kept in that browser, so you don't upload it every visit. Move it to your phone by QR code, or save a backup file, encrypted if you like.",
-  },
-  {
-    title: "Print it for your coach",
-    body: "Reports turn progress, training mix, body and training, and skills done as prescribed into a page you can save as a PDF.",
-  },
+  { question: "Which movements do I do?", answer: "Every movement Swift recognizes, with the words it matched on." },
+  { question: "Did that change work?", answer: "Mark a new program or an injury, and compare before and after." },
 ];
 ---
 
@@ -83,38 +43,42 @@ const keeping = [
     lead="You've logged years of workouts in SugarWOD. Swift reads the export and answers the questions the log can't."
   />
 
-  <Section label="What it answers" id="questions">
-    <ItemGrid items={questions} />
-  </Section>
-
-  <div class="mt-24 grid gap-10 sm:mt-32 md:grid-cols-2 md:gap-8">
+  <div class="mt-20 sm:mt-28">
     <Screenshot
       light={progressLight}
       dark={progressDark}
-      crop="zoom"
+      eager
       alt="The Progress page: a headline across all lifts and benchmarks, then a verdict and the evidence for each."
-      caption={{ title: "Numbers that say what they're based on.", body: "An estimated one-rep max is always called an estimate, with the set it came from." }}
-    />
-    <Screenshot
-      light={breakdownLight}
-      dark={breakdownDark}
-      crop="zoom"
-      alt="The Strength page: the share of all workouts that train strength, then all ten domains compared."
-      caption={{ title: "The ten skills.", body: "Most workouts train three or more, so each skill gets its own share, not a slice of a pie." }}
     />
   </div>
 
-  <Section label="If you track your body too" id="body">
-    <ItemGrid items={body} />
-    <p class="mt-8 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-      Body data is shown beside your training and never used to explain it. It doesn't change a verdict or a count.
-    </p>
+  <Section label="What it answers" id="questions">
+    <dl class="grid gap-x-12 gap-y-10 sm:grid-cols-2">
+      {
+        questions.map((item) => (
+          <div>
+            <dt class="text-xl tracking-tight">{item.question}</dt>
+            <dd class="mt-2 text-pretty leading-relaxed text-muted-foreground">{item.answer}</dd>
+          </div>
+        ))
+      }
+    </dl>
   </Section>
 
-  <Section label="Keeping and sharing it" id="keeping">
-    <ItemGrid items={keeping} />
-    <p class="mt-8 text-sm"><TextLink href="/trust" arrow>How your data is handled</TextLink></p>
-  </Section>
+  <div class="mt-24 grid gap-16 sm:mt-32 md:grid-cols-2 md:gap-12">
+    <Section label="Your body" id="body" class="mt-0!">
+      <p class="text-xl leading-snug tracking-tight">
+        Add an InBody export or your weigh-ins to see body weight, and each lift relative to it.
+      </p>
+      <p class="mt-4 leading-relaxed text-muted-foreground">It sits beside your training and never changes a verdict.</p>
+    </Section>
+    <Section label="Your data" id="data" class="mt-0!">
+      <p class="text-xl leading-snug tracking-tight">
+        Kept in your browser, never uploaded. Move it by QR code, back it up, or print it for your coach.
+      </p>
+      <p class="mt-8 text-sm"><TextLink href="/trust">How your data is handled</TextLink></p>
+    </Section>
+  </div>
 
   <Closing
     text="Try it on a full sample log first."
