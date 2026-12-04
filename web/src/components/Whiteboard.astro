@@ -1,0 +1,23 @@
+---
+interface Props {
+  rows: readonly { label: string; value: string }[];
+}
+
+/**
+ * A workout as it's written on a gym whiteboard: labels on the left in capitals, values in monospace, between a heavy
+ * rule and a light one. The About page's brief and the 404 page use it. It borrows the sport's format and vocabulary
+ * (For time, Time cap, Scaling), never CrossFit's name or marks, so the footer's not-affiliated line stays true.
+ */
+const { rows } = Astro.props;
+---
+
+<dl class="max-w-3xl divide-y divide-border border-y border-foreground font-mono text-sm">
+  {
+    rows.map((row) => (
+      <div class="grid gap-1 py-4 sm:grid-cols-[10rem_1fr] sm:gap-6">
+        <dt class="uppercase tracking-wider text-muted-foreground">{row.label}</dt>
+        <dd class="leading-relaxed">{row.value}</dd>
+      </div>
+    ))
+  }
+</dl>

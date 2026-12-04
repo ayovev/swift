@@ -3,6 +3,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { CONTACT_EMAIL, NOT_AFFILIATED } from "../src/site";
+import { SOURCE_NOTE } from "../src/sourceNote";
 import { THEME_SCRIPT } from "../src/themeScript";
 
 /**
@@ -84,6 +85,23 @@ describe("built pages", () => {
       const page = pages.find((p) => routeOf(p.path) === route)!;
       expect(page.html).toContain(`href="mailto:${CONTACT_EMAIL}`);
     }
+  });
+
+  it.each(pages)("$path opens its source with the drawn mark, straight after the doctype", ({ html }) => {
+    expect(html.startsWith(`<!DOCTYPE html><!--${SOURCE_NOTE}-->`)).toBe(true);
+  });
+
+  it("keeps the source note a valid comment that names where to check", () => {
+    // "--" inside a comment ends or breaks it; the note would then spill onto the page as text.
+    expect(SOURCE_NOTE).not.toContain("--");
+    expect(SOURCE_NOTE).toContain("https://github.com/ayovev/swift");
+  });
+
+  it("writes the 404 page up as a workout, and still links home", () => {
+    const page = pages.find((p) => routeOf(p.path) === "/404")!;
+    const text = decode(page.html);
+    for (const label of ["For time", "Time cap", "Scaling"]) expect(text).toContain(label);
+    expect(page.html).toMatch(/<a\b[^>]*href="\/"[^>]*>Go to the home page/);
   });
 
   it("is monotone: no page loads an accent stylesheet, and none is built", () => {

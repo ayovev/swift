@@ -7,6 +7,7 @@ import ogImage from "../../../docs/images/overview-light.png";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import { TAGLINE } from "../site";
+import { SOURCE_NOTE } from "../sourceNote";
 import { THEME_SCRIPT } from "../themeScript";
 
 interface Props {
@@ -23,6 +24,7 @@ const ogImageUrl = new URL(ogImage.src, Astro.site).href;
 ---
 
 <!doctype html>
+<Fragment set:html={`<!--${SOURCE_NOTE}-->`} />
 <html lang="en">
   <head>
     <meta charset="UTF-8" />

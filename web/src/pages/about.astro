@@ -5,6 +5,7 @@ import ItemGrid from "../components/ItemGrid.astro";
 import PageHeading from "../components/PageHeading.astro";
 import Section from "../components/Section.astro";
 import TextLink from "../components/TextLink.astro";
+import Whiteboard from "../components/Whiteboard.astro";
 import { CONTACT_EMAIL, DEMO_URL, GITHUB_ISSUES_URL } from "../site";
 
 /*
@@ -50,16 +51,7 @@ const principles = [
   <PageHeading title="About Swift" lead="A training log is years of effort written down. Swift is for reading it back." />
 
   <Section label="The brief" id="brief">
-    <dl class="max-w-3xl divide-y divide-border border-y border-foreground font-mono text-sm">
-      {
-        brief.map((item) => (
-          <div class="grid gap-1 py-4 sm:grid-cols-[10rem_1fr] sm:gap-6">
-            <dt class="uppercase tracking-wider text-muted-foreground">{item.label}</dt>
-            <dd class="leading-relaxed">{item.value}</dd>
-          </div>
-        ))
-      }
-    </dl>
+    <Whiteboard rows={brief} />
   </Section>
 
   <Section label="The story" id="story">
