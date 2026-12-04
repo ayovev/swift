@@ -97,10 +97,13 @@ describe("built pages", () => {
     expect(SOURCE_NOTE).toContain("https://github.com/ayovev/swift");
   });
 
-  it("writes the 404 page up as a workout, and still links home", () => {
+  it("draws 404 on a seven-segment display, hidden from assistive technology, and still links home", () => {
     const page = pages.find((p) => routeOf(p.path) === "/404")!;
-    const text = decode(page.html);
-    for (const label of ["For time", "Time cap", "Scaling"]) expect(text).toContain(label);
+    const svg = page.html.match(/<svg[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>/)?.[0] ?? "";
+    // 4, 0, 4: seven segments each, lit 4 + 6 + 4.
+    expect(svg.match(/<polygon/g)).toHaveLength(21);
+    expect(svg.match(/data-lit/g)).toHaveLength(14);
+    expect(decode(page.html)).toContain("Page not found");
     expect(page.html).toMatch(/<a\b[^>]*href="\/"[^>]*>Go to the home page/);
   });
 

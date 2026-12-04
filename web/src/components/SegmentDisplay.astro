@@ -1,0 +1,60 @@
+---
+interface Props {
+  /** Digits only: each is drawn from seven segments. */
+  value: string;
+}
+
+/**
+ * A number on a seven-segment display, the kind on a gym's wall clock. The segments are the Swift mark's own hexagon (24
+ * units tip to tip, 8 thick, ends cut at 45 degrees, on the mark's 64-unit grid), so the number reads as the same hand as
+ * the logo. Unlit segments stay faintly visible, as on a real display. Ink only: the mark's red point is the logo's alone.
+ * Decorative: the page heading says the same thing in words, so the drawing is hidden from assistive technology.
+ */
+const { value } = Astro.props;
+
+const SEGMENTS = {
+  a: "6,4 10,0 26,0 30,4 26,8 10,8",
+  b: "32,6 36,10 36,26 32,30 28,26 28,10",
+  c: "32,34 36,38 36,54 32,58 28,54 28,38",
+  d: "6,60 10,56 26,56 30,60 26,64 10,64",
+  e: "4,34 8,38 8,54 4,58 0,54 0,38",
+  f: "4,6 8,10 8,26 4,30 0,26 0,10",
+  g: "6,32 10,28 26,28 30,32 26,36 10,36",
+} as const;
+type Segment = keyof typeof SEGMENTS;
+
+const LIT: Record<string, readonly Segment[]> = {
+  "0": ["a", "b", "c", "d", "e", "f"],
+  "1": ["b", "c"],
+  "2": ["a", "b", "g", "e", "d"],
+  "3": ["a", "b", "g", "c", "d"],
+  "4": ["f", "g", "b", "c"],
+  "5": ["a", "f", "g", "c", "d"],
+  "6": ["a", "f", "g", "e", "c", "d"],
+  "7": ["a", "b", "c"],
+  "8": ["a", "b", "c", "d", "e", "f", "g"],
+  "9": ["a", "b", "c", "d", "f", "g"],
+};
+
+const DIGIT = 36;
+const GAP = 14;
+const digits = [...value].filter((ch) => ch in LIT);
+const width = digits.length * DIGIT + (digits.length - 1) * GAP;
+const names = Object.keys(SEGMENTS) as Segment[];
+---
+
+<svg viewBox={`0 0 ${width} 64`} class="h-auto w-full" aria-hidden="true" focusable="false">
+  {
+    digits.map((digit, i) => (
+      <g transform={`translate(${i * (DIGIT + GAP)} 0)`}>
+        {names.map((name) => (
+          <polygon
+            points={SEGMENTS[name]}
+            class={LIT[digit]!.includes(name) ? "fill-foreground" : "fill-border"}
+            data-lit={LIT[digit]!.includes(name) ? "" : undefined}
+          />
+        ))}
+      </g>
+    ))
+  }
+</svg>

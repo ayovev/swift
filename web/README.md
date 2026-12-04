@@ -30,6 +30,9 @@ npm run typecheck   # astro check
   the app's policy.
 - **Where the app is.** `PUBLIC_APP_URL` (defaults to `https://app.tryswift.io`). Until the app moves there, set it to
   `https://tryswift.io` on the Vercel project.
+- **The wordmark in the page source is generated.** `src/wordmarkTrace.ts` is traced from the app's wordmark by
+  `scripts/traceWordmark.ts` (run `node scripts/traceWordmark.ts` here; it uses the Playwright already on the machine).
+  Run it again after the wordmark changes, rather than editing the trace by hand.
 - **TypeScript 6, not 7.** `astro check` doesn't support TypeScript 7 yet. The app at the root stays on 7.
 
 ## Before tryswift.io serves this site
