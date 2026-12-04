@@ -3,7 +3,8 @@ import type { ImageMetadata } from "astro";
 
 interface Props {
   light: ImageMetadata;
-  dark: ImageMetadata;
+  /** Omitted for a page that has one look in every mode, such as a report, which is always the light page. */
+  dark?: ImageMetadata;
   /** What the screenshot shows, in words, for anyone who can't see it. */
   alt: string;
   /** The first screenshot on a page loads at once; the rest wait until they are near the screen. */
@@ -20,7 +21,9 @@ interface Props {
 
 /**
  * A screenshot of the app in the visitor's own mode. The images are the README's (docs/images at the repo root), taken
- * from sample mode, so the site and the README never show two versions of the app. Framed by a hairline ring and nothing
+ * from sample mode, so the site and the README never show two versions of the app. The one exception is the Progress
+ * report on For coaches (src/assets/report-progress.png): the README has no report image. It was taken from sample mode
+ * with the coach role and the gym name "Sample Gym" (a placeholder, never a real gym's), the period set to Last year. Framed by a hairline ring and nothing
  * else, in keeping with the site's minimal style.
  */
 const { light, dark, alt, eager = false, crop = "top", caption } = Astro.props;
@@ -32,7 +35,7 @@ const loading = eager ? "eager" : "lazy";
     crop === "zoom" ? (
       <div class="aspect-[4/3] overflow-hidden rounded-xl bg-background ring-1 ring-border">
         <picture>
-          <source media="(prefers-color-scheme: dark)" srcset={dark.src} />
+          {dark && <source media="(prefers-color-scheme: dark)" srcset={dark.src} />}
           <img
             src={light.src}
             width={light.width}
@@ -46,7 +49,7 @@ const loading = eager ? "eager" : "lazy";
       </div>
     ) : (
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset={dark.src} />
+        {dark && <source media="(prefers-color-scheme: dark)" srcset={dark.src} />}
         <img
           src={light.src}
           width={light.width}

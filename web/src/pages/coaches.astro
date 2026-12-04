@@ -2,14 +2,16 @@
 import Base from "../layouts/Base.astro";
 import Closing from "../components/Closing.astro";
 import PageHeading from "../components/PageHeading.astro";
+import Screenshot from "../components/Screenshot.astro";
 import Section from "../components/Section.astro";
 import Statements from "../components/Statements.astro";
 import Steps from "../components/Steps.astro";
 import TextLink from "../components/TextLink.astro";
+import reportProgress from "../assets/report-progress.png";
 import { DEMO_URL } from "../site";
 
 /*
- * Built the way the home page is: steps set large, statements with one line each, two short sections side by side, and
+ * Built the way the home page is: one picture (a printed report), steps set large, statements with one line each, two short sections side by side, and
  * one link where there is more to read. Every claim describes the app today (reports: docs/reports.md; branding:
  * docs/branding.md); check a sentence against them before changing what it promises.
  */
@@ -37,6 +39,14 @@ const reports = [
     title="Swift for coaches and gyms"
     lead="Turn an athlete's SugarWOD export into a report you can talk through with them, with your gym's name on it."
   />
+
+  <div class="mt-20 sm:mt-28">
+    <Screenshot
+      light={reportProgress}
+      eager
+      alt="A Progress report headed with the gym's name: Improving in 13 of 16 lifts and benchmarks, then each lift's verdict a year ago and now."
+    />
+  </div>
 
   <Section label="How it works" id="workflow">
     <Steps steps={steps} />
