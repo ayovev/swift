@@ -1,0 +1,19 @@
+---
+interface Props {
+  steps: readonly string[];
+}
+
+/** Numbered steps as the home page sets them: one large line each, with the number in small monospace beside it. */
+const { steps } = Astro.props;
+---
+
+<ol class="space-y-4 text-xl tracking-tight">
+  {
+    steps.map((step, i) => (
+      <li class="flex gap-4">
+        <span class="tabular w-4 shrink-0 font-mono text-base leading-7 text-muted-foreground">{i + 1}</span>
+        <span>{step}</span>
+      </li>
+    ))
+  }
+</ol>

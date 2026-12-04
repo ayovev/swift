@@ -4,6 +4,7 @@ import Closing from "../components/Closing.astro";
 import PageHeading from "../components/PageHeading.astro";
 import Screenshot from "../components/Screenshot.astro";
 import Section from "../components/Section.astro";
+import Statements from "../components/Statements.astro";
 import TextLink from "../components/TextLink.astro";
 import progressLight from "../../../docs/images/progress-light.png";
 import progressDark from "../../../docs/images/progress-dark.png";
@@ -19,18 +20,18 @@ import { APP_URL, DEMO_URL } from "../site";
  */
 
 const questions = [
-  { question: "Am I showing up?", answer: "Days trained each month, and every workout you've logged." },
-  { question: "What have I lifted?", answer: "Every session of every lift and benchmark, with your PRs." },
+  { term: "Am I showing up?", line: "Days trained each month, and every workout you've logged." },
+  { term: "What have I lifted?", line: "Every session of every lift and benchmark, with your PRs." },
   {
-    question: "Am I getting better?",
-    answer: "Up, Down or No clear change for each lift, with the sessions behind it.",
+    term: "Am I getting better?",
+    line: "Up, Down or No clear change for each lift, with the sessions behind it. A lift you haven't tested lately is never called a decline.",
   },
   {
-    question: "What is my training building?",
-    answer: "The ten physical skills, and your mix of cardio, weightlifting and gymnastics.",
+    term: "What is my training building?",
+    line: "The ten physical skills, and your mix of cardio, weightlifting and gymnastics.",
   },
-  { question: "Which movements do I do?", answer: "Every movement Swift recognizes, with the words it matched on." },
-  { question: "Did that change work?", answer: "Mark a new program or an injury, and compare before and after." },
+  { term: "Which movements do I do?", line: "Every movement Swift recognizes, with the words it matched on." },
+  { term: "Did that change work?", line: "Mark a new program or an injury, and compare before and after." },
 ];
 ---
 
@@ -53,16 +54,7 @@ const questions = [
   </div>
 
   <Section label="What it answers" id="questions">
-    <dl class="grid gap-x-12 gap-y-10 sm:grid-cols-2">
-      {
-        questions.map((item) => (
-          <div>
-            <dt class="text-xl tracking-tight">{item.question}</dt>
-            <dd class="mt-2 text-pretty leading-relaxed text-muted-foreground">{item.answer}</dd>
-          </div>
-        ))
-      }
-    </dl>
+    <Statements items={questions} />
   </Section>
 
   <div class="mt-24 grid gap-16 sm:mt-32 md:grid-cols-2 md:gap-12">
@@ -70,7 +62,10 @@ const questions = [
       <p class="text-xl leading-snug tracking-tight">
         Add an InBody export or your weigh-ins to see body weight, and each lift relative to it.
       </p>
-      <p class="mt-4 leading-relaxed text-muted-foreground">It sits beside your training and never changes a verdict.</p>
+      <p class="mt-4 text-pretty leading-relaxed text-muted-foreground">
+        A change no bigger than your normal swing between readings is called that, not a gain or a loss. Body data sits
+        beside your training and never changes a verdict.
+      </p>
     </Section>
     <Section label="Your data" id="data" class="mt-0!">
       <p class="text-xl leading-snug tracking-tight">

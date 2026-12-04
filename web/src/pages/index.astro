@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import ButtonLink from "../components/ButtonLink.astro";
+import Steps from "../components/Steps.astro";
 import TextLink from "../components/TextLink.astro";
 import overviewLight from "../../../docs/images/overview-light.png";
 import overviewDark from "../../../docs/images/overview-dark.png";
@@ -45,16 +46,7 @@ const steps = ["Export your log from SugarWOD", "Open the file in Swift", "See w
   <div class="mt-32 grid gap-16 sm:mt-40 md:grid-cols-2 md:gap-12">
     <section aria-labelledby="start">
       <h2 id="start" class="text-sm font-medium text-muted-foreground">How to start</h2>
-      <ol class="mt-6 space-y-4 text-xl tracking-tight">
-        {
-          steps.map((step, i) => (
-            <li class="flex gap-4">
-              <span class="tabular w-4 shrink-0 font-mono text-base leading-7 text-muted-foreground">{i + 1}</span>
-              <span>{step}</span>
-            </li>
-          ))
-        }
-      </ol>
+      <div class="mt-6"><Steps steps={steps} /></div>
       <p class="mt-8 text-sm"><TextLink href="/export">Export guide</TextLink></p>
     </section>
     <section aria-labelledby="privacy">

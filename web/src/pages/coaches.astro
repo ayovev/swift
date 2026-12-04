@@ -1,58 +1,31 @@
 ---
 import Base from "../layouts/Base.astro";
 import Closing from "../components/Closing.astro";
-import ItemGrid from "../components/ItemGrid.astro";
 import PageHeading from "../components/PageHeading.astro";
 import Section from "../components/Section.astro";
+import Statements from "../components/Statements.astro";
+import Steps from "../components/Steps.astro";
+import TextLink from "../components/TextLink.astro";
 import { DEMO_URL } from "../site";
 
-const workflow = [
-  {
-    title: "Your athlete exports their log",
-    body: "From SugarWOD's Export Workouts, and an InBody export if they scan. They send you the CSV however you already share files.",
-  },
-  {
-    title: "You open it in Swift",
-    body: "Choose the coach role when you first open Swift. The file is read in your browser; nothing is uploaded to Swift or anyone else.",
-  },
-  {
-    title: "You print a report",
-    body: "Pick a period, add a note if you want one, and save the page as a PDF from your browser's print dialog.",
-  },
-  {
-    title: "You move on to the next athlete",
-    body: "Start over clears the athlete's data from your browser. Your branding stays, so the next report looks the same.",
-  },
+/*
+ * Built the way the home page is: steps set large, statements with one line each, two short sections side by side, and
+ * one link where there is more to read. Every claim describes the app today (reports: docs/reports.md; branding:
+ * docs/branding.md); check a sentence against them before changing what it promises.
+ */
+
+const steps = [
+  "Your athlete sends you their SugarWOD export",
+  "You open it in Swift, in your browser",
+  "You print a report, saved as a PDF",
+  "Start over, and open the next athlete's file",
 ];
 
 const reports = [
-  {
-    title: "Progress",
-    body: "Each lift and named benchmark judged Up, Down or No clear change, compared with the start of the period you choose, with PRs and moves up to RX.",
-  },
-  {
-    title: "Training mix",
-    body: "The ten physical skills as separate bars, and cardio, weightlifting and gymnastics as one split, for the period. The report for talking about programming balance.",
-  },
-  {
-    title: "Body and training",
-    body: "Body weight, and lean and fat mass from InBody scans, beside the athlete's training. Side by side, never linked as cause and effect.",
-  },
-  {
-    title: "Skills",
-    body: "Which skills the athlete has done as prescribed, and which are new in the period. Counts only: no score, grade or badge.",
-  },
-];
-
-const gym = [
-  {
-    title: "Your brand on every report",
-    body: "Add your gym's logo, name and color in Settings. The color is adjusted only as far as it needs to be readable in light and dark mode, and Swift can suggest one from your logo. Branding is kept on your device and is never part of an athlete's data.",
-  },
-  {
-    title: "Nothing to set up for your members",
-    body: "There are no accounts, so there's nothing to invite anyone to and no member list to keep. An athlete who wants to see their own dashboard opens the same export in Swift on their own device.",
-  },
+  { term: "Progress", line: "Up, Down or No clear change for each lift over the period, with PRs and moves up to RX." },
+  { term: "Training mix", line: "The ten physical skills, and the split between cardio, weightlifting and gymnastics." },
+  { term: "Body and training", line: "Body weight and InBody scans beside training. Side by side, never cause and effect." },
+  { term: "Skills", line: "Skills done as prescribed, and which are new. Counts only, no score or grade." },
 ];
 ---
 
@@ -66,20 +39,31 @@ const gym = [
   />
 
   <Section label="How it works" id="workflow">
-    <ItemGrid items={workflow} numbered />
+    <Steps steps={steps} />
+    <p class="mt-8 max-w-xl text-pretty leading-relaxed text-muted-foreground">
+      The file is read in your browser and never uploaded. Start over clears it; your branding stays.
+    </p>
   </Section>
 
   <Section label="Reports" id="reports">
-    <p class="mb-10 max-w-2xl text-xl leading-snug tracking-tight">
-      Every report is a printable page built from the same numbers the dashboard shows, so it never disagrees with what the
-      athlete sees on their own screen.
+    <p class="mb-12 max-w-2xl text-pretty text-xl leading-snug tracking-tight">
+      Built from the same numbers the dashboard shows, so a report never disagrees with the athlete's own screen.
     </p>
-    <ItemGrid items={reports} />
+    <Statements items={reports} />
   </Section>
 
-  <Section label="Your gym" id="gym">
-    <ItemGrid items={gym} />
-  </Section>
+  <div class="mt-24 grid gap-16 sm:mt-32 md:grid-cols-2 md:gap-12">
+    <Section label="Your brand" id="brand" class="mt-0!">
+      <p class="text-xl leading-snug tracking-tight">Your gym's logo, name and color on every report.</p>
+      <p class="mt-4 text-pretty leading-relaxed text-muted-foreground">
+        Kept on your device and never part of an athlete's data. Swift can suggest a color from your logo.
+      </p>
+    </Section>
+    <Section label="Your members" id="members" class="mt-0!">
+      <p class="text-xl leading-snug tracking-tight">No accounts, nobody to invite, no member list to keep.</p>
+      <p class="mt-8 text-sm"><TextLink href="/pricing">Free during the pilot</TextLink></p>
+    </Section>
+  </div>
 
   <Closing
     text="We're working with a few gyms to shape Swift for coaches. Try it on the sample data, then get in touch."
