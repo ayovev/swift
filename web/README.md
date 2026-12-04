@@ -22,8 +22,8 @@ npm run typecheck   # astro check
 - **Its own project.** Its own `package.json` and lockfile, deployed as a second Vercel project with `web` as its root
   directory. The app's install, build and tests at the repo root don't see it.
 - **The app's look, not a copy of it.** `src/styles/global.css` imports the app's `src/index.css` (tokens, dark mode,
-  base layer), and `/accent.css` is the app's default accent computed at build time by the app's own palette code. The
-  wordmark, favicons and screenshots are read from the app's folders and the README's `docs/images`. Change them there.
+  base layer). The site is monotone: filled buttons, links and the keyboard focus outline are ink (`--foreground`),
+  never the accent, so it loads no accent stylesheet. The wordmark, favicons and screenshots are read from the app's folders and the README's `docs/images`. Change them there.
 - **Static, with its own CSP.** Every page is pre-rendered HTML. `vercel.json` here allows scripts, styles, images and
   connections from this origin only, plus one inline script (the dark-mode switch in `src/themeScript.ts`) by hash.
   `tests/headers.test.ts` fails if that script changes without the hash. A form host or an embed is added here, never to

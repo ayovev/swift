@@ -2,7 +2,6 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { accentStylesheet } from "../src/accent";
 import { CONTACT_EMAIL, NOT_AFFILIATED } from "../src/site";
 import { THEME_SCRIPT } from "../src/themeScript";
 
@@ -87,10 +86,9 @@ describe("built pages", () => {
     }
   });
 
-  it("serves the app's default accent, computed by the app's own palette code", () => {
-    expect(readFileSync(join(DIST, "accent.css"), "utf8")).toBe(accentStylesheet());
-    expect(accentStylesheet()).toMatch(/html:root \{[\s\S]*--primary: oklch\(/);
-    expect(accentStylesheet()).toMatch(/html\.dark \{[\s\S]*--primary: oklch\(/);
+  it("is monotone: no page loads an accent stylesheet, and none is built", () => {
+    for (const { html } of pages) expect(html).not.toContain("accent.css");
+    expect(existsSync(join(DIST, "accent.css"))).toBe(false);
   });
 
   it("keeps every asset a file: no data URLs in the built CSS", () => {
