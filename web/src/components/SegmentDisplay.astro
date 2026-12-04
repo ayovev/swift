@@ -8,6 +8,7 @@ interface Props {
  * A number on a seven-segment display, the kind on a gym's wall clock. The segments are the Swift mark's own hexagon (24
  * units tip to tip, 8 thick, ends cut at 45 degrees, on the mark's 64-unit grid), so the number reads as the same hand as
  * the logo. Unlit segments stay faintly visible, as on a real display. Ink only: the mark's red point is the logo's alone.
+ * It switches on with a short flicker (global.css, .segment-display), unless the reader prefers reduced motion.
  * Decorative: the page heading says the same thing in words, so the drawing is hidden from assistive technology.
  */
 const { value } = Astro.props;
@@ -43,7 +44,7 @@ const width = digits.length * DIGIT + (digits.length - 1) * GAP;
 const names = Object.keys(SEGMENTS) as Segment[];
 ---
 
-<svg viewBox={`0 0 ${width} 64`} class="h-auto w-full" aria-hidden="true" focusable="false">
+<svg viewBox={`0 0 ${width} 64`} class="segment-display h-auto w-full" aria-hidden="true" focusable="false">
   {
     digits.map((digit, i) => (
       <g transform={`translate(${i * (DIGIT + GAP)} 0)`}>

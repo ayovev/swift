@@ -20,3 +20,28 @@
     }
   }
 }
+
+/*
+ * The 404's seven-segment display (SegmentDisplay.astro) switches on the way a gym clock does: each lit segment flickers
+ * a few times and holds, digit by digit, with neighbouring segments slightly out of step. Discrete steps, not a fade,
+ * because a display segment is on or off. Only when the reader has not asked for reduced motion; otherwise the number is
+ * simply there.
+ */
+@keyframes segment-on {
+  0% { fill: var(--color-border); }
+  18% { fill: var(--color-foreground); }
+  28% { fill: var(--color-border); }
+  52% { fill: var(--color-foreground); }
+  60% { fill: var(--color-border); }
+  72%, 100% { fill: var(--color-foreground); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .segment-display [data-lit] {
+    animation: segment-on 900ms step-end both;
+    animation-delay: calc(var(--digit-delay, 0ms) + var(--segment-delay, 0ms) + 250ms);
+  }
+  .segment-display g:nth-child(2) { --digit-delay: 180ms; }
+  .segment-display g:nth-child(3) { --digit-delay: 360ms; }
+  .segment-display polygon:nth-child(3n + 2) { --segment-delay: 60ms; }
+  .segment-display polygon:nth-child(3n) { --segment-delay: 120ms; }
+}
