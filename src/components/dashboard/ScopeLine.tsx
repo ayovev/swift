@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { CalendarRange, ChevronDown } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,7 +13,7 @@ import { capture } from "@/lib/posthog";
 
 /** An inline, dashed-underline trigger — a control that reads as part of the sentence around it. */
 export const INLINE_TRIGGER =
-  "inline-flex items-center gap-0.5 border-b border-dashed border-muted-foreground/70 pb-px font-medium text-foreground hover:border-foreground";
+  "mx-0.5 inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-0.5 align-baseline text-[15px] font-medium text-foreground shadow-xs transition-colors hover:border-foreground/30 hover:bg-muted";
 
 const GRANULARITY_PHRASE: Record<Granularity, string> = {
   daily: "by day",
@@ -65,7 +65,7 @@ export function ScopeLine(props: ScopeLineProps) {
   };
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-2.5">
       <p className="text-base text-muted-foreground">
         Showing{" "}
         <DateRangePicker
@@ -106,7 +106,10 @@ export function ScopeLine(props: ScopeLineProps) {
         .
       </p>
       {props.covers ? (
-        <div className="font-mono text-xs tracking-[0.08em] text-muted-foreground">{props.covers}</div>
+        <div className="flex items-center gap-1.5 font-mono text-xs tracking-[0.06em] text-muted-foreground tabular-nums">
+            <CalendarRange className="size-3.5" aria-hidden="true" />
+            {props.covers}
+          </div>
       ) : null}
     </div>
   );

@@ -333,8 +333,8 @@ export function Dashboard({
 
       <main id="content" tabIndex={-1} className={cn("mx-auto w-full max-w-7xl px-5 py-8 outline-none sm:px-8 sm:py-12", reportPage && "print:max-w-none print:p-0")}>
         <div className={cn("mb-8 flex flex-col gap-6", reportPage && "print:hidden")}>
-          <div className="flex flex-col gap-2.5">
-            <h1 id={VIEW_TITLE_ID} className="text-3xl font-semibold tracking-tight break-words sm:text-[40px] sm:leading-[1.1]">
+          <div className="flex flex-col gap-3">
+            <h1 id={VIEW_TITLE_ID} className="text-3xl font-semibold tracking-[-0.03em] break-words sm:text-[44px] sm:leading-[1.05]">
               {pageTitleOf(tab)}
             </h1>
             {pageSubtitleOf(tab) ? (
@@ -344,7 +344,7 @@ export function Dashboard({
           {/* A ruled row of its own: what the page is (heading, definition)
               ends above the line; how you're viewing it starts below. */}
           {settingsPage ? null : (
-          <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t border-border pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-border pt-5">
             {usesRange && insights.dateBounds ? (
               <ScopeLine
                 dateBounds={insights.dateBounds}
