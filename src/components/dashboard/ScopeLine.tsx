@@ -11,7 +11,7 @@ import type { DateRange, DateRangePreset } from "@/lib/analytics/dateRange";
 import { GRANULARITY_OPTIONS, MAX_DAILY_SPAN_DAYS, type Granularity } from "@/lib/analytics/granularity";
 import { capture } from "@/lib/posthog";
 
-/** An inline, dashed-underline trigger — a control that reads as part of the sentence around it. */
+/** An inline chip trigger — a bordered control that still reads as part of the sentence around it. */
 export const INLINE_TRIGGER =
   "mx-0.5 inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-0.5 align-baseline text-[15px] font-medium text-foreground shadow-xs transition-colors hover:border-foreground/30 hover:bg-muted";
 
