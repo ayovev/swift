@@ -42,6 +42,8 @@ interface ScopeLineProps {
   onGranularityChange: (granularity: Granularity) => void;
   /** True once the selected range (or the full log, at "all time") outgrows daily's legibility. */
   dailyDisabled: boolean;
+  /** The days the selected range actually covers ("Nov 21, 2022 – Dec 5, 2026"), shown under the sentence; null when there is nothing to cover. */
+  covers?: string | null;
 }
 
 /**
@@ -63,44 +65,49 @@ export function ScopeLine(props: ScopeLineProps) {
   };
 
   return (
-    <p className="text-base text-muted-foreground">
-      Showing{" "}
-      <DateRangePicker
-        inline
-        dateBounds={props.dateBounds}
-        value={props.range}
-        preset={props.rangePreset}
-        onSelect={props.onRangeSelect}
-      />
-      , grouped{" "}
-      <DropdownMenu>
-        <DropdownMenuTrigger className={INLINE_TRIGGER} aria-label={`Grouped ${GRANULARITY_PHRASE[props.granularity]}`}>
-          {GRANULARITY_PHRASE[props.granularity]}
-          <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <DropdownMenuRadioGroup
-            value={props.granularity}
-            onValueChange={(v) => selectGranularity(v as Granularity)}
-          >
-            {GRANULARITY_OPTIONS.map((o) => {
-              const disabled = o.id === "daily" && props.dailyDisabled;
-              const span = props.range ?? props.dateBounds;
-              const noisy = o.id === "weekly" && span.end.diff(span.start, "day") > WEEKLY_NOISY_AFTER_DAYS;
-              return (
-                <DropdownMenuRadioItem key={o.id} value={o.id} disabled={disabled}>
-                  {o.label}
-                  {disabled ? (
-                    <span className="ml-3 text-xs text-muted-foreground">{DAILY_DISABLED_REASON}</span>
-                  ) : null}
-                  {noisy ? <span className="ml-3 text-xs text-muted-foreground">Noisy over this range</span> : null}
-                </DropdownMenuRadioItem>
-              );
-            })}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      .
-    </p>
+    <div className="flex flex-col gap-1">
+      <p className="text-base text-muted-foreground">
+        Showing{" "}
+        <DateRangePicker
+          inline
+          dateBounds={props.dateBounds}
+          value={props.range}
+          preset={props.rangePreset}
+          onSelect={props.onRangeSelect}
+        />
+        , grouped{" "}
+        <DropdownMenu>
+          <DropdownMenuTrigger className={INLINE_TRIGGER} aria-label={`Grouped ${GRANULARITY_PHRASE[props.granularity]}`}>
+            {GRANULARITY_PHRASE[props.granularity]}
+            <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuRadioGroup
+              value={props.granularity}
+              onValueChange={(v) => selectGranularity(v as Granularity)}
+            >
+              {GRANULARITY_OPTIONS.map((o) => {
+                const disabled = o.id === "daily" && props.dailyDisabled;
+                const span = props.range ?? props.dateBounds;
+                const noisy = o.id === "weekly" && span.end.diff(span.start, "day") > WEEKLY_NOISY_AFTER_DAYS;
+                return (
+                  <DropdownMenuRadioItem key={o.id} value={o.id} disabled={disabled}>
+                    {o.label}
+                    {disabled ? (
+                      <span className="ml-3 text-xs text-muted-foreground">{DAILY_DISABLED_REASON}</span>
+                    ) : null}
+                    {noisy ? <span className="ml-3 text-xs text-muted-foreground">Noisy over this range</span> : null}
+                  </DropdownMenuRadioItem>
+                );
+              })}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        .
+      </p>
+      {props.covers ? (
+        <div className="font-mono text-xs tracking-[0.08em] text-muted-foreground">{props.covers}</div>
+      ) : null}
+    </div>
   );
 }
