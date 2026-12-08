@@ -33,7 +33,7 @@ const SIDES: {
     body: "Review an athlete's training from the export they send you. Their file stays in your browser.",
     cta: "Continue as a coach",
     className: "bg-white text-black focus-visible:outline-black",
-    ctaClassName: "group-hover:bg-black group-hover:text-white group-focus-visible:bg-black group-focus-visible:text-white group-active:bg-black group-active:text-white",
+    ctaClassName: "group-hover:bg-[#2b2b2b] group-hover:text-white group-focus-visible:bg-[#2b2b2b] group-focus-visible:text-white group-active:bg-[#2b2b2b] group-active:text-white",
     texture:
       "linear-gradient(rgb(0 0 0 / 0.7) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgb(0 0 0 / 0.7) 1px, transparent 1px) 0 0 / 22px 22px",
   },
