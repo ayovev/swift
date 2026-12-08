@@ -275,7 +275,7 @@ adding an entry never requires reordering anything else. A movement counts once 
 times it is named. Workouts where nothing is recognized are marked `classified: false` and
 **excluded from every average**, not counted as zeroes (otherwise a logged non-workout drags
 every modality's share down); the count is kept as `unclassified_count` (the page footer says
-how many; no chart prints a note about it).
+how many, on Overview and the Training views only, the views built from the classification; no chart prints a note about it).
 
 Movements have **stable ids**, not just labels (the full account of variants, families, the double-count audit, the `barbell_lift` column, implement labels and the measured effect of each rule on the
 sample is in `docs/movement-lexicon.md`; read it before changing `movementLexicon.ts`, `movementFamilies.ts` or `implement.ts`). The rules that apply everywhere:

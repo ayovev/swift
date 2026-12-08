@@ -16,6 +16,7 @@ import {
   bodyWeightStat,
   daysTrainedStat,
   latestPrStat,
+  prName,
   latestTimelineEntry,
   monthlyDaysTrained,
   overviewScopeSentence,
@@ -103,12 +104,35 @@ describe("latestPrStat", () => {
     ]);
     expect(latestPrStat(rows, TODAY)).toEqual({
       title: "Back Squat 3RM",
+      name: "Back Squat 3RM",
+      scheme: null,
       display: "285 lb",
       scoreType: "",
       date: dayjs(TODAY).subtract(12, "day").format("YYYY-MM-DD"),
       moreThatDay: 1,
       recentCount: 3,
     });
+  });
+});
+
+describe("prName", () => {
+  // The headline names the lift; the scheme goes on the line under it ("Clean & Jerk 7x1" as a headline wrapped on a phone).
+  it("takes the typed lift's name off the front of the title and keeps the rest as the scheme", () => {
+    expect(prName("Clean & Jerk 7x1", "Clean & Jerk")).toEqual({ name: "Clean & Jerk", scheme: "7x1" });
+    expect(prName("back squat 3RM", "Back Squat")).toEqual({ name: "Back Squat", scheme: "3RM" });
+  });
+
+  it("names the lift alone when the title is just the lift", () => {
+    expect(prName("BACK SQUAT", "Back Squat")).toEqual({ name: "Back Squat", scheme: null });
+  });
+
+  it("keeps a title that doesn't start with the lift as the scheme, so nothing logged is lost", () => {
+    expect(prName("LIFT DAY", "Deadlift")).toEqual({ name: "Deadlift", scheme: "LIFT DAY" });
+    expect(prName("Back Squatting", "Back Squat")).toEqual({ name: "Back Squat", scheme: "Back Squatting" });
+  });
+
+  it("uses the title when there is no typed lift (a benchmark)", () => {
+    expect(prName("FRAN", "")).toEqual({ name: "FRAN", scheme: null });
   });
 });
 
@@ -506,6 +530,15 @@ describe("Overview's most recent PR", () => {
   it("shows the score with its unit, as a load in pounds", () => {
     const rows = [liftRow(daysAgo(3), "Back Squat", 285, { pr: "PR", best_result_display: "285", title: "Back Squat 3RM" })];
     render(<OverviewTab insights={buildInsights(rows)} workouts={rows} asOf={TODAY} />);
-    expect(screen.getByText(/^285 lb · Nov 6/)).toBeInTheDocument();
+    expect(screen.getByText(/^285 lb · 3RM · Nov 6/)).toBeInTheDocument();
+  });
+
+  it("names the lift as the headline and puts the scheme on the line under it", () => {
+    const rows = [liftRow(daysAgo(3), "Clean & Jerk", 210, { pr: "PR", best_result_display: "210", title: "Clean & Jerk 7x1" })];
+    render(<OverviewTab insights={buildInsights(rows)} workouts={rows} asOf={TODAY} />);
+    const totals = screen.getByRole("region", { name: "Totals" });
+    expect(within(totals).getByText("Clean & Jerk")).toBeInTheDocument();
+    expect(within(totals).queryByText(/^Clean & Jerk 7x1$/)).not.toBeInTheDocument();
+    expect(within(totals).getByText(/^210 lb · 7x1 · Nov 6/)).toBeInTheDocument();
   });
 });
