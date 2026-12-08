@@ -118,6 +118,17 @@ const limits = [
     <ItemGrid items={enforced} />
   </Section>
 
+  {/*
+    Before the backup detail, not after it: what Swift can't protect is the part of this page that earns the rest its
+    trust, and at the end of a long page few readers reached it.
+  */}
+  <Section label="What Swift can't protect" id="limits">
+    <p class="max-w-2xl leading-relaxed text-muted-foreground">Keeping data on your device moves some of the job to you.</p>
+    <ul class="mt-6 max-w-2xl divide-y divide-border border-y border-border">
+      {limits.map((item) => <li class="py-4 leading-relaxed">{item}</li>)}
+    </ul>
+  </Section>
+
   <Section label="Backup files" id="backups">
     <p class="max-w-2xl leading-relaxed text-muted-foreground">
       A backup is a file saved to your own device. You can encrypt it with a passphrase: Swift derives a key with
@@ -125,13 +136,6 @@ const limits = [
       passphrase is never stored or sent, and there's no way to recover it. A wrong passphrase and a damaged file look the
       same, on purpose.
     </p>
-  </Section>
-
-  <Section label="What Swift can't protect" id="limits">
-    <p class="max-w-2xl leading-relaxed text-muted-foreground">Keeping data on your device moves some of the job to you.</p>
-    <ul class="mt-6 max-w-2xl divide-y divide-border border-y border-border">
-      {limits.map((item) => <li class="py-4 leading-relaxed">{item}</li>)}
-    </ul>
   </Section>
 
   <Section label="Found a problem?" id="report">

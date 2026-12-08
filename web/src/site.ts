@@ -27,7 +27,7 @@ export const TAGLINE = "Training insights, no strings attached.";
  */
 /**
  * The header's links. "Athletes" and "Coaches", not "For athletes": the wordmark beside them already says whose they are,
- * and the shorter words keep all five on one row down to a 375px phone (Header.astro scrolls the row below that). The
+ * and the shorter words keep all five on one row down to about a 355px phone (Header.astro scrolls the row, fading at its edge, below that). The
  * footer uses the same words. The page titles keep the longer names, except Your data, whose page is titled with the
  * link's own words (the header, the footer and the page once called it three different things). A dropdown grouping the two was considered and
  * dropped: it would hide the "is this for me?" answer behind a hover, for only two destinations.

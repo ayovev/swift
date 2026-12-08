@@ -44,12 +44,13 @@ npm run typecheck   # astro check
   last day of a month. The sample extends itself to "today", so the clock sets every date in the pictures, and on any
   other day Overview's current month is a short hatched bar that reads like the athlete stopped training. Shoot the
   report on the same day: coach role, gym name "Sample Gym", period Last year, the top of the sheet at 16:10. Then check
-  the home page's phone crop of Overview (the comment above it in `src/pages/index.astro` gives the region).
+  the home page's phone crop of Overview (the comment above it in `src/pages/index.astro` gives the region), and render
+  the link-preview image again (`node scripts/renderOgImage.ts`), which crops Overview's totals row.
 - **TypeScript 6, not 7.** `astro check` doesn't support TypeScript 7 yet. The app at the root stays on 7.
 
 ## Before tryswift.io serves this site
 
 - Privacy and Terms are drafts (see the comment at the top of each page); have them reviewed.
-- About holds placeholder copy, in blocks marked `data-draft`. Write them, or drop the block, until
-  `grep -r data-draft src/pages` finds nothing.
+- Any placeholder copy goes in a block marked `data-draft`; `grep -r data-draft src/pages` must find nothing. About's
+  story and who-makes-it sections were dropped rather than shipped as drafts (see the comment at the top of the page).
 - The app moves to `app.tryswift.io` first, as the ADR describes.
