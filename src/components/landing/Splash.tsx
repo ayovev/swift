@@ -22,7 +22,8 @@ const SIDES: {
     body: "See what your training history adds up to: how often you showed up, what got heavier, and what your PRs look like.",
     cta: "Continue as an athlete",
     className: "bg-black text-white focus-visible:outline-white",
-    ctaClassName: "group-hover:bg-white group-hover:text-black group-focus-visible:bg-white group-focus-visible:text-black group-active:bg-white group-active:text-black",
+    // On press the button fills with the half's own ink, the app's --foreground values.
+    ctaClassName: "group-hover:bg-[oklch(0.985_0_0)] group-hover:text-[oklch(0.145_0_0)] group-focus-visible:bg-[oklch(0.985_0_0)] group-focus-visible:text-[oklch(0.145_0_0)] group-active:bg-[oklch(0.985_0_0)] group-active:text-[oklch(0.145_0_0)]",
     // Knurling, as on a barbell grip: two diagonal line sets crossing into diamonds.
     texture:
       "repeating-linear-gradient(45deg, rgb(255 255 255 / 0.7) 0 1px, transparent 1px 10px), repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.7) 0 1px, transparent 1px 10px)",
@@ -33,7 +34,7 @@ const SIDES: {
     body: "Review an athlete's training from the export they send you. Their file stays in your browser.",
     cta: "Continue as a coach",
     className: "bg-white text-black focus-visible:outline-black",
-    ctaClassName: "group-hover:bg-[#2b2b2b] group-hover:text-white group-focus-visible:bg-[#2b2b2b] group-focus-visible:text-white group-active:bg-[#2b2b2b] group-active:text-white",
+    ctaClassName: "group-hover:bg-[oklch(0.145_0_0)] group-hover:text-[oklch(0.985_0_0)] group-focus-visible:bg-[oklch(0.145_0_0)] group-focus-visible:text-[oklch(0.985_0_0)] group-active:bg-[oklch(0.145_0_0)] group-active:text-[oklch(0.985_0_0)]",
     texture:
       "linear-gradient(rgb(0 0 0 / 0.7) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgb(0 0 0 / 0.7) 1px, transparent 1px) 0 0 / 22px 22px",
   },
