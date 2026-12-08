@@ -40,7 +40,7 @@ const SIDES: {
 ];
 
 // Reveal circle around the pointer, minus a soft ellipse over the text block (measured into --cx/--cy/--cw/--ch
-// on pointer events), so a texture never sits behind a word.
+// on mount, on resize, and on pointer and focus events), so a texture never sits behind a word.
 function revealMask(radius: number): React.CSSProperties {
   const value = `radial-gradient(circle ${radius}px at var(--tx, 50%) var(--ty, 50%), #000 0%, transparent 100%), radial-gradient(closest-side, rgb(0 0 0 / 0.85) 60%, transparent 100%)`;
   const size = `100% 100%, calc(var(--cw, 0px) * 1.7) calc(var(--ch, 0px) * 1.7)`;
@@ -77,12 +77,22 @@ function prefersReducedMotion(): boolean {
 /**
  * The first-visit split screen. Fixed black and white in both modes on purpose:
  * it is the one place the page is not themed, so the accent and the light/dark
- * choice do not change which side is which. Each half is one button, so the
- * whole panel is the target.
+ * choice do not change which side is which.
  *
- * The motion is all `flex-grow` and color: a side widens when pointed at or
- * focused, and the one picked fills the screen before the upload page replaces
- * it. With reduced motion the choice applies immediately and nothing moves.
+ * Each half is one button, so the whole panel is the target. That is why there
+ * is no "Continue as" label or pill: a bordered, filled label read as the click
+ * target when it was not. The headline names the persona, the paragraph says
+ * what it is for, and one arrow beside the headline is the only cue. It slides
+ * in for the half in use and is always visible on a coarse pointer, where
+ * there is no hover and a tap chooses at once.
+ *
+ * The motion is `flex-grow`, color and a texture: a side widens when pointed at
+ * or focused, a decorative texture (aria-hidden, never takes a click, hidden in
+ * forced colors) is revealed in a soft circle that follows the pointer, and the
+ * one picked fills the screen before the upload page replaces it. The texture is
+ * dimmed behind the text block, measured on mount, resize, pointer and focus, so
+ * it works however a half became active. With reduced motion the choice applies
+ * immediately and nothing moves.
  */
 export function Splash({ onChoose }: SplashProps) {
   const [hovered, setHovered] = useState<Audience | null>(null);

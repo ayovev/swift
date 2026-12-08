@@ -541,6 +541,13 @@ home. Read the header comments of the files named here before moving anything be
   them changed where they live, not what they do. The accent/mode UI there is the full one: the landing page
   header carries only the light/dark/system switch (`ThemeControls.tsx`) and no accent picker on purpose (nothing is uploaded yet, so there is nothing to style), and the role switch there is a text link in the page, not a header button.
 
+The first-visit role split (`Splash.tsx`) is fixed black and white in both modes and each half is one button, so the whole panel is the click target. That is why it has no
+"Continue as" label or pill (a bordered label read as the target when it was not): the headline names the persona, and one arrow beside it is the only cue, shown for the half in
+use and always on a coarse pointer, where a tap chooses at once. The hover/touch texture (knurling on the athlete side, a grid on the coach side) is decorative: `aria-hidden`, it
+takes no clicks, and it is hidden in forced colors. It is drawn as a small repeating tile because long repeating diagonals at a non-integer pixel spacing anti-alias unevenly. It is
+dimmed behind the text block, which is measured on mount, resize, pointer and focus, not on pointer events alone (a cursor already resting over a half sends none). Its copy is pinned
+in `tests/landingSplash.test.tsx`.
+
 Sample mode is announced exactly once, by the full-width strip above the header — never by a
 chip in the header or a second note on the page; `tests/App.test.tsx` checks there's one and
 only one. Its copy is deliberately one line at phone width ("Sample data · Use your own"), and

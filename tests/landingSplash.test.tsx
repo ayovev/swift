@@ -111,3 +111,92 @@ describe("Landing splash takeover", () => {
     }
   });
 });
+
+describe("Landing splash design", () => {
+  beforeEach(() => localStorage.removeItem("swift.audience"));
+
+  const halves = () => [
+    screen.getByRole("button", { name: /^i'm an athlete\./i }),
+    screen.getByRole("button", { name: /^i'm a coach\./i }),
+  ];
+
+  it("names each half for the person and says what it is for, with no separate label to click", () => {
+    renderLanding();
+    const [athlete, coach] = halves();
+    expect(athlete).toHaveTextContent("I'm an athlete.");
+    expect(athlete).toHaveTextContent(/training history adds up to/i);
+    expect(coach).toHaveTextContent("I'm a coach.");
+    expect(coach).toHaveTextContent(/report with your name and logo/i);
+    expect(coach).toHaveTextContent(/their file stays in your browser/i);
+    expect(screen.queryByText(/continue as/i)).toBeNull();
+  });
+
+  it("makes each half one control: the whole panel is the button, with nothing interactive inside it", () => {
+    renderLanding();
+    for (const half of halves()) {
+      expect(half.tagName).toBe("BUTTON");
+      expect(half.querySelector("button, a, input, [role=button]")).toBeNull();
+    }
+  });
+
+  it("keeps the texture and the arrow cue out of the accessibility tree and out of the way of a click", () => {
+    renderLanding();
+    for (const half of halves()) {
+      const texture = half.querySelector<HTMLElement>(".pointer-events-none");
+      expect(texture).not.toBeNull();
+      expect(texture).toHaveAttribute("aria-hidden", "true");
+      // Hidden in forced colors, where a texture would only add noise behind the text.
+      expect(texture!.className).toContain("forced-colors:hidden");
+      const arrow = half.querySelector("svg");
+      expect(arrow).toHaveAttribute("aria-hidden", "true");
+    }
+  });
+
+  it("shows the arrow at rest on a coarse pointer and for the half in use on a fine one", () => {
+    renderLanding();
+    for (const half of halves()) {
+      const cls = half.querySelector("svg")!.getAttribute("class") ?? "";
+      expect(cls).toContain("opacity-0");
+      for (const state of ["pointer-coarse", "group-hover", "group-focus-visible", "group-active"]) {
+        expect(cls, state).toContain(`${state}:opacity-100`);
+      }
+    }
+  });
+
+  it("measures each text block on mount and resize, so the texture dims behind the copy with no pointer event", () => {
+    let notify: ResizeObserverCallback = () => {};
+    const observed: Element[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(cb: ResizeObserverCallback) {
+          notify = cb;
+        }
+        observe(el: Element) {
+          observed.push(el);
+        }
+        disconnect() {}
+      },
+    );
+    try {
+      renderLanding();
+      expect(observed).toHaveLength(2);
+      act(() => notify(observed.map((target) => ({ target }) as ResizeObserverEntry), {} as ResizeObserver));
+      for (const half of halves()) {
+        // jsdom has no layout, so the block measures 0 by 0 plus 14px of padding each side.
+        expect(half.style.getPropertyValue("--cw")).toBe("28px");
+        expect(half.style.getPropertyValue("--ch")).toBe("28px");
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("measures the text block on keyboard focus too", () => {
+    renderLanding();
+    const [athlete] = halves();
+    expect(athlete!.style.getPropertyValue("--cw")).toBe("");
+    fireEvent.focus(athlete!);
+    expect(athlete!.style.getPropertyValue("--cw")).toBe("28px");
+  });
+});
