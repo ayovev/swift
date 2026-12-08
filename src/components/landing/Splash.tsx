@@ -54,6 +54,25 @@ function digitTile(segments: (keyof typeof SEG)[], ink: string, opacity: number)
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='44' height='76' viewBox='-4 -6 44 76'>${polys}</svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
+// Reveal circle around the pointer, minus the text block (measured into --cx/--cy/--cw/--ch
+// on pointer events), so a texture never sits behind a word.
+function revealMask(radius: number): React.CSSProperties {
+  const value = `radial-gradient(circle ${radius}px at var(--tx, 50%) var(--ty, 50%), #000 0%, transparent 100%), linear-gradient(rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.85))`;
+  const size = `100% 100%, var(--cw, 0px) var(--ch, 0px)`;
+  const position = `0 0, var(--cx, 0px) var(--cy, 0px)`;
+  return {
+    maskImage: value,
+    WebkitMaskImage: value,
+    maskSize: size,
+    WebkitMaskSize: size,
+    maskPosition: position,
+    WebkitMaskPosition: position,
+    maskRepeat: "no-repeat",
+    WebkitMaskRepeat: "no-repeat",
+    maskComposite: "subtract",
+    WebkitMaskComposite: "source-out",
+  };
+}
 const ALL = ["a", "b", "c", "d", "e", "f", "g"] as const;
 const FIVE = ["a", "f", "g", "c", "d"] as const;
 const useSegments = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("segments");
@@ -98,6 +117,14 @@ export function Splash({ onChoose }: SplashProps) {
     const r = e.currentTarget.getBoundingClientRect();
     e.currentTarget.style.setProperty("--tx", `${e.clientX - r.left}px`);
     e.currentTarget.style.setProperty("--ty", `${e.clientY - r.top}px`);
+    const c = e.currentTarget.querySelector<HTMLElement>("[data-content]")?.getBoundingClientRect();
+    if (c) {
+      const pad = 14;
+      e.currentTarget.style.setProperty("--cx", `${c.left - r.left - pad}px`);
+      e.currentTarget.style.setProperty("--cy", `${c.top - r.top - pad}px`);
+      e.currentTarget.style.setProperty("--cw", `${c.width + pad * 2}px`);
+      e.currentTarget.style.setProperty("--ch", `${c.height + pad * 2}px`);
+    }
   }
 
   function choose(audience: Audience) {
@@ -135,8 +162,7 @@ export function Splash({ onChoose }: SplashProps) {
                 ...(useSegments
                   ? { backgroundImage: digitTile([...ALL], side.audience === "athlete" ? "#fff" : "#000", 0.16) }
                   : { background: side.texture }),
-                maskImage: "radial-gradient(circle 260px at var(--tx, 50%) var(--ty, 50%), #000 0%, transparent 100%)",
-                WebkitMaskImage: "radial-gradient(circle 260px at var(--tx, 50%) var(--ty, 50%), #000 0%, transparent 100%)",
+                ...revealMask(260),
               }}
               className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 group-active:opacity-100 motion-safe:transition-opacity motion-safe:duration-500 forced-colors:hidden"
             />
@@ -145,13 +171,13 @@ export function Splash({ onChoose }: SplashProps) {
                 aria-hidden="true"
                 style={{
                   backgroundImage: digitTile([...FIVE], side.audience === "athlete" ? "#fff" : "#000", 0.9),
-                  maskImage: "radial-gradient(circle 110px at var(--tx, 50%) var(--ty, 50%), #000 0%, transparent 100%)",
-                  WebkitMaskImage: "radial-gradient(circle 110px at var(--tx, 50%) var(--ty, 50%), #000 0%, transparent 100%)",
+                ...revealMask(110),
                 }}
                 className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 group-active:opacity-100 motion-safe:transition-opacity motion-safe:duration-500 forced-colors:hidden"
               />
             )}
             <span
+              data-content
               className={`relative flex shrink-0 flex-col items-start gap-4 md:w-[26rem] motion-safe:transition-opacity motion-safe:duration-300 ${dismissed ? "opacity-0" : ""}`}
             >
               <span className="text-5xl font-semibold tracking-tight sm:text-6xl">{side.title}</span>
