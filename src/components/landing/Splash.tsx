@@ -23,7 +23,9 @@ const SIDES: {
     cta: "Continue as an athlete",
     className: "bg-black text-white focus-visible:outline-white",
     ctaClassName: "group-hover:bg-white group-hover:text-black group-focus-visible:bg-white group-focus-visible:text-black",
-    texture: "radial-gradient(circle, rgb(255 255 255 / 0.55) 1.5px, transparent 1.5px) 0 0 / 22px 22px",
+    // Knurling, as on a barbell grip: two diagonal line sets crossing into diamonds.
+    texture:
+      "repeating-linear-gradient(45deg, rgb(255 255 255 / 0.7) 0 1px, transparent 1px 10px), repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.7) 0 1px, transparent 1px 10px)",
   },
   {
     audience: "coach",
@@ -33,16 +35,16 @@ const SIDES: {
     className: "bg-white text-black focus-visible:outline-black",
     ctaClassName: "group-hover:bg-black group-hover:text-white group-focus-visible:bg-black group-focus-visible:text-white",
     texture:
-      "linear-gradient(rgb(0 0 0 / 0.4) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, rgb(0 0 0 / 0.4) 1px, transparent 1px) 0 0 / 28px 28px",
+      "linear-gradient(rgb(0 0 0 / 0.5) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, rgb(0 0 0 / 0.5) 1px, transparent 1px) 0 0 / 28px 28px",
   },
 ];
 
-// Reveal circle around the pointer, minus the text block (measured into --cx/--cy/--cw/--ch
+// Reveal circle around the pointer, minus a soft ellipse over the text block (measured into --cx/--cy/--cw/--ch
 // on pointer events), so a texture never sits behind a word.
 function revealMask(radius: number): React.CSSProperties {
-  const value = `radial-gradient(circle ${radius}px at var(--tx, 50%) var(--ty, 50%), #000 0%, transparent 100%), linear-gradient(rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.85))`;
-  const size = `100% 100%, var(--cw, 0px) var(--ch, 0px)`;
-  const position = `0 0, var(--cx, 0px) var(--cy, 0px)`;
+  const value = `radial-gradient(circle ${radius}px at var(--tx, 50%) var(--ty, 50%), #000 0%, transparent 100%), radial-gradient(closest-side, rgb(0 0 0 / 0.85) 60%, transparent 100%)`;
+  const size = `100% 100%, calc(var(--cw, 0px) * 1.7) calc(var(--ch, 0px) * 1.7)`;
+  const position = `0 0, calc(var(--cx, 0px) - var(--cw, 0px) * 0.35) calc(var(--cy, 0px) - var(--ch, 0px) * 0.35)`;
   return {
     maskImage: value,
     WebkitMaskImage: value,
