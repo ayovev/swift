@@ -4,20 +4,21 @@ import { FOOTER_GROUPS, NOT_AFFILIATED, TAGLINE } from "../site";
 
 /**
  * The site map, in four labeled groups beside the wordmark, then the not-affiliated line on its own row. A link that
- * leaves this site (the app, GitHub) carries a small arrow, so a visitor knows before clicking.
+ * leaves this site (the app, GitHub) carries a small arrow, so a visitor knows before clicking. The wordmark sits beside
+ * the groups only from `lg` up: beside them at tablet width, the groups were squeezed until links broke over two lines.
  */
 ---
 
 <footer class="border-t border-border">
   <div class="mx-auto w-full max-w-5xl px-5 pb-10 pt-16">
-    <div class="grid gap-12 md:grid-cols-[1fr_2fr]">
+    <div class="grid gap-12 lg:grid-cols-[1fr_2fr]">
       <div>
         <a href="/" class="inline-block rounded-md" aria-label="Swift, home">
           <Wordmark />
         </a>
         <p class="mt-4 max-w-xs text-sm text-muted-foreground">{TAGLINE}</p>
       </div>
-      <nav aria-label="Footer" class="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-4">
+      <nav aria-label="Footer" class="grid grid-cols-2 gap-x-8 gap-y-10 md:grid-cols-4">
         {
           FOOTER_GROUPS.map((group, i) => (
             <div>

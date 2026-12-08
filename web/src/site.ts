@@ -28,8 +28,8 @@ export const TAGLINE = "Training insights, no strings attached.";
 /**
  * The header's links. "Athletes" and "Coaches", not "For athletes": the wordmark beside them already says whose they are,
  * and the shorter words keep all five on one row down to a 375px phone (Header.astro scrolls the row below that). The
- * footer and the page titles keep the longer names. A dropdown grouping the two was considered and dropped: it would hide
- * the "is this for me?" answer behind a hover, for only two destinations.
+ * footer uses the same words; the page titles keep the longer names. A dropdown grouping the two was considered and
+ * dropped: it would hide the "is this for me?" answer behind a hover, for only two destinations.
  */
 export const NAV = [
   { href: "/athletes", label: "Athletes" },
@@ -40,22 +40,24 @@ export const NAV = [
 ] as const;
 
 /**
- * The footer's links, in four groups: what Swift is, how to start, how data is handled, and who's behind it. Every page
- * in src/pages appears here, so the footer is also the site map. External links (the app, GitHub) say so in `external`.
+ * The footer's links, in four groups: what Swift is, how to start, how data is handled, and who's behind it (headed
+ * Company; headed Swift, it repeated the wordmark beside it). Every page in src/pages appears here, so the footer is also
+ * the site map. Labels are short enough to stay on one line in a two-column phone grid (hence "Export guide", the home
+ * page's own words for it). External links (the app, GitHub) say so in `external`.
  */
 export const FOOTER_GROUPS = [
   {
     title: "Product",
     links: [
-      { href: "/athletes", label: "For athletes" },
-      { href: "/coaches", label: "For coaches" },
+      { href: "/athletes", label: "Athletes" },
+      { href: "/coaches", label: "Coaches" },
       { href: "/pricing", label: "Pricing" },
     ],
   },
   {
     title: "Get started",
     links: [
-      { href: "/export", label: "Getting your export" },
+      { href: "/export", label: "Export guide" },
       { href: DEMO_URL, label: "Sample data", external: true },
       { href: APP_URL, label: "Open Swift", external: true },
     ],
@@ -69,7 +71,7 @@ export const FOOTER_GROUPS = [
     ],
   },
   {
-    title: "Swift",
+    title: "Company",
     links: [
       { href: "/about", label: "About" },
       { href: "/faq", label: "FAQ" },
