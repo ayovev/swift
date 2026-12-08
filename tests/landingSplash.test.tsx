@@ -28,8 +28,8 @@ describe("Landing splash", () => {
 
   it("shows both sides on a first visit", () => {
     renderLanding();
-    expect(screen.getByRole("button", { name: /continue as an athlete/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /continue as a coach/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^i'm an athlete\./i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^i'm a coach\./i })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /upload your sugarwod csv export/i })).toBeNull();
   });
 
@@ -41,7 +41,7 @@ describe("Landing splash", () => {
 
   it("keeps the dropzone's file input out of the accessibility tree and outside the button that opens it", () => {
     renderLanding();
-    fireEvent.click(screen.getByRole("button", { name: /continue as an athlete/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^i'm an athlete\./i }));
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
     expect(input).toHaveAttribute("aria-hidden", "true");
     expect(input.closest('[role="button"]')).toBeNull();
@@ -49,7 +49,7 @@ describe("Landing splash", () => {
 
   it("remembers an athlete choice and shows the upload page", () => {
     renderLanding();
-    fireEvent.click(screen.getByRole("button", { name: /continue as an athlete/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^i'm an athlete\./i }));
     expect(readAudience()).toBe("athlete");
     expect(screen.getByRole("button", { name: /upload your sugarwod csv export/i })).toBeInTheDocument();
     expect(screen.getByText(/upload your sugarwod export/i)).toBeInTheDocument();
@@ -57,7 +57,7 @@ describe("Landing splash", () => {
 
   it("uses coach copy after choosing coach, and can switch back", () => {
     renderLanding();
-    fireEvent.click(screen.getByRole("button", { name: /continue as a coach/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^i'm a coach\./i }));
     expect(readAudience()).toBe("coach");
     expect(screen.getByText(/an athlete sends you/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "I'm an athlete" }));
@@ -79,12 +79,12 @@ describe("Landing splash", () => {
   it("skips the splash once a choice is stored", () => {
     localStorage.setItem("swift.audience", "coach");
     renderLanding();
-    expect(screen.queryByRole("button", { name: /continue as a coach/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^i'm a coach\./i })).toBeNull();
   });
 
   it("keeps the page it is on while an upload is loading or has failed", () => {
     const { unmount } = renderLanding({ loading: true });
-    expect(screen.queryByRole("button", { name: /continue as/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^i'm an? (athlete|coach)\./i })).toBeNull();
     unmount();
     renderLanding({ error: "bad file" });
     expect(screen.getByText("bad file")).toBeInTheDocument();
@@ -99,8 +99,8 @@ describe("Landing splash takeover", () => {
     vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
     try {
       renderLanding();
-      fireEvent.click(screen.getByRole("button", { name: /continue as a coach/i }));
-      fireEvent.click(screen.getByRole("button", { name: /continue as an athlete/i }));
+      fireEvent.click(screen.getByRole("button", { name: /^i'm a coach\./i }));
+      fireEvent.click(screen.getByRole("button", { name: /^i'm an athlete\./i }));
       expect(readAudience()).toBeNull();
       act(() => void vi.advanceTimersByTime(500));
       expect(readAudience()).toBe("coach");
