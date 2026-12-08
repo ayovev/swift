@@ -32,7 +32,7 @@ const SIDES: {
   {
     audience: "coach",
     title: "I'm a coach.",
-    body: "Review an athlete's training from the export they send you. Their file stays in your browser.",
+    body: "Turn the export an athlete sends you into a report with your name and logo. Their file stays in your browser.",
     className: "bg-white text-black focus-visible:outline-black",
     texture:
       "linear-gradient(rgb(0 0 0 / 0.7) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgb(0 0 0 / 0.7) 1px, transparent 1px) 0 0 / 22px 22px",
