@@ -10,16 +10,14 @@ const SIDES: {
   audience: Audience;
   title: string;
   body: string;
-  cta: string;
   className: string;
   /** The hover/touch texture: a different one per side, in the side's own ink. */
   texture: string;
 }[] = [
   {
     audience: "athlete",
-    title: "I train.",
+    title: "I'm an athlete.",
     body: "See what your training history adds up to: how often you showed up, what got heavier, and what your PRs look like.",
-    cta: "Continue as an athlete",
     className: "bg-black text-white focus-visible:outline-white",
     // Knurling, as on a barbell grip: both diagonals drawn in one small square tile that repeats
     // exactly, so every repeat lands on the pixel grid the same way. (Long repeating diagonals
@@ -33,9 +31,8 @@ const SIDES: {
   },
   {
     audience: "coach",
-    title: "I coach.",
+    title: "I'm a coach.",
     body: "Review an athlete's training from the export they send you. Their file stays in your browser.",
-    cta: "Continue as a coach",
     className: "bg-white text-black focus-visible:outline-black",
     texture:
       "linear-gradient(rgb(0 0 0 / 0.7) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgb(0 0 0 / 0.7) 1px, transparent 1px) 0 0 / 22px 22px",
@@ -158,18 +155,19 @@ export function Splash({ onChoose }: SplashProps) {
             />
             <span
               data-content
-              className={`relative flex shrink-0 flex-col items-start gap-4 md:w-[26rem] motion-safe:transition-opacity motion-safe:duration-300 ${dismissed ? "opacity-0" : ""}`}
+              className={`relative flex shrink-0 flex-col items-start gap-4 md:w-[28rem] motion-safe:transition-opacity motion-safe:duration-300 ${dismissed ? "opacity-0" : ""}`}
             >
-              <span className="text-5xl font-semibold tracking-tight sm:text-6xl">{side.title}</span>
-              <span className="max-w-sm text-pretty text-base leading-relaxed opacity-80 md:min-h-[6.5rem]">
-                {side.body}
-              </span>
-              <span className="mt-2 inline-flex items-center gap-2 text-base font-medium underline decoration-1 underline-offset-4 motion-safe:transition-[text-decoration-thickness] group-hover:decoration-2 group-focus-visible:decoration-2 group-active:decoration-2">
-                {side.cta}
+              <span className="flex items-center gap-3 text-4xl font-semibold tracking-tight sm:text-5xl">
+                {side.title}
+                {/* The one cue that the half is a control: it slides in for the half in use, and stays
+                    visible at rest on touch, where there is no hover to reveal it. */}
                 <ArrowRight
-                  className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-focus-visible:translate-x-1 motion-safe:group-active:translate-x-1"
+                  className="size-6 shrink-0 -translate-x-3 opacity-0 pointer-coarse:translate-x-0 pointer-coarse:opacity-100 sm:size-9 motion-safe:transition-[opacity,transform] motion-safe:duration-300 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 group-active:translate-x-0 group-active:opacity-100"
                   aria-hidden="true"
                 />
+              </span>
+              <span className="max-w-sm text-pretty text-base leading-relaxed opacity-80 md:min-h-[6.5rem]">
+                {side.body}
               </span>
             </span>
           </button>
