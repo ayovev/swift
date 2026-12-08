@@ -35,7 +35,7 @@ const SIDES: {
     className: "bg-white text-black focus-visible:outline-black",
     ctaClassName: "group-hover:bg-black group-hover:text-white group-focus-visible:bg-black group-focus-visible:text-white",
     texture:
-      "linear-gradient(rgb(0 0 0 / 0.5) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, rgb(0 0 0 / 0.5) 1px, transparent 1px) 0 0 / 28px 28px",
+      "linear-gradient(rgb(0 0 0 / 0.7) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, rgb(0 0 0 / 0.7) 1px, transparent 1px) 0 0 / 28px 28px",
   },
 ];
 
