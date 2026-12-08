@@ -11,10 +11,12 @@ Run from this folder. npm only.
 
 ```
 npm install
-npm run dev         # astro dev server
-npm run build       # static build into dist/
-npm test            # builds, then checks the built pages and the CSP
-npm run typecheck   # astro check
+npm run dev             # astro dev server
+npm run build           # static build into dist/
+npm test                # builds, then checks the built pages and the CSP
+npm run typecheck       # astro check
+npm run render:og       # re-render the link-preview image (src/assets/og-image.png)
+npm run trace:wordmark  # re-trace the wordmark in each page's HTML source (src/wordmarkTrace.ts)
 ```
 
 ## How it fits with the app
@@ -37,7 +39,7 @@ npm run typecheck   # astro check
 - **Where the app is.** `PUBLIC_APP_URL` (defaults to `https://app.tryswift.io`). Until the app moves there, set it to
   `https://tryswift.io` on the Vercel project.
 - **The wordmark in the page source is generated.** `src/wordmarkTrace.ts` is traced from the app's wordmark by
-  `scripts/traceWordmark.ts` (run `node scripts/traceWordmark.ts` here; it uses the Playwright already on the machine).
+  `scripts/traceWordmark.ts` (run `npm run trace:wordmark` here; it uses the Playwright already on the machine).
   Run it again after the wordmark changes, rather than editing the trace by hand.
 - **Re-shooting the screenshots.** Take them from a production build of the app (`npm run build`, then
   `npx vite preview` at the repo root) in sample mode (`?demo`) at 1280 by 1040, with the browser clock pinned to the
@@ -45,7 +47,7 @@ npm run typecheck   # astro check
   other day Overview's current month is a short hatched bar that reads like the athlete stopped training. Shoot the
   report on the same day: coach role, gym name "Sample Gym", period Last year, the top of the sheet at 16:10. Then check
   the home page's phone crop of Overview (the comment above it in `src/pages/index.astro` gives the region), and render
-  the link-preview image again (`node scripts/renderOgImage.ts`), which crops Overview's totals row.
+  the link-preview image again (`npm run render:og`), which crops Overview's totals row.
 - **TypeScript 6, not 7.** `astro check` doesn't support TypeScript 7 yet. The app at the root stays on 7.
 
 ## Before tryswift.io serves this site

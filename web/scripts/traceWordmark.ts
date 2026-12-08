@@ -2,7 +2,7 @@
  * Traces the app's wordmark (src/assets/wordmark-dark.svg at the repo root) into text for the comment at the top of every
  * page's HTML source, and writes it to src/wordmarkTrace.ts. Run it again whenever the wordmark is redrawn:
  *
- *   node scripts/traceWordmark.ts        (from web/; Node 22 runs TypeScript directly)
+ *   npm run trace:wordmark   (from web/; it runs node scripts/traceWordmark.ts, and Node 22 runs TypeScript directly)
  *
  * It renders the SVG in Chromium through Playwright, which this repo's dev machines and CI images already carry, so it is
  * not a dependency of the site; it is resolved with createRequire, the way `require("playwright")` finds it anywhere.

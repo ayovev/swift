@@ -2,7 +2,7 @@
  * Renders the link-preview image (src/assets/og-image.png, 1200 by 630) that every page names in og:image. Run it again
  * whenever the Overview screenshot or the wordmark changes:
  *
- *   node scripts/renderOgImage.ts        (from web/; Node 22 runs TypeScript directly)
+ *   npm run render:og        (from web/; it runs node scripts/renderOgImage.ts, and Node 22 runs TypeScript directly)
  *
  * The preview used to be the Overview screenshot itself (1280 by 1040). Link previews crop to about 1.91:1, which cut it
  * through the middle of the chart and left the app's blue sample-data strip as the most visible thing. This image is the
