@@ -9,9 +9,10 @@ import Whiteboard from "../components/Whiteboard.astro";
 import { CONTACT_EMAIL, DEMO_URL, GITHUB_ISSUES_URL } from "../site";
 
 /*
- * The brief and the principles describe the product as it is (each principle is a rule CLAUDE.md enforces). The story and
- * the people are the owner's to write: every block marked data-draft holds placeholder copy, and the build should not
- * ship to tryswift.io while any remains (`grep -r data-draft src/pages`; see web/README.md).
+ * The brief and the principles describe the product as it is (each principle is a rule CLAUDE.md enforces). A story (how
+ * Swift started) and a who-makes-it section are the owner's to write; their placeholder blocks were removed so the page
+ * can ship without them. If they are written, put them back between the brief and the principles, and beside "Built in
+ * the open" as two columns. Placeholder copy goes in a block marked data-draft, which must not reach tryswift.io.
  *
  * Built the way the home page is: the brief, statements with one line each, and short sections side by side.
  *
@@ -44,37 +45,20 @@ const principles = [
     <Whiteboard rows={brief} />
   </Section>
 
-  <Section label="The story" id="story">
-    <div class="max-w-2xl space-y-4 text-xl leading-snug tracking-tight text-muted-foreground" data-draft>
-      <p>
-        [Draft: how Swift started. The question the SugarWOD log couldn't answer, the first version, and what changed when it
-        ran on a real export.]
-      </p>
-      <p>[Draft: why it runs in the browser with no account, told as a decision rather than a feature.]</p>
-    </div>
-  </Section>
-
   <Section label="What Swift holds itself to" id="principles">
     <Statements items={principles} />
   </Section>
 
-  <div class="mt-24 grid gap-16 sm:mt-32 md:grid-cols-2 md:gap-12">
-    <Section label="Who makes it" id="people" class="mt-0!">
-      <p class="text-xl leading-snug tracking-tight text-muted-foreground" data-draft>
-        [Draft: who builds Swift, where they train, and their background in the sport and in software.]
-      </p>
-    </Section>
-    <Section label="Built in the open" id="open" class="mt-0!">
-      <p class="text-xl leading-snug tracking-tight">
-        Swift is open source, so anyone can read how it classifies a workout and reaches a verdict.
-      </p>
-      <p class="mt-8 text-sm">
-        <TextLink href={GITHUB_ISSUES_URL}>Questions and bugs on GitHub</TextLink>
-        <span class="text-muted-foreground"> or </span>
-        <TextLink href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</TextLink>
-      </p>
-    </Section>
-  </div>
+  <Section label="Built in the open" id="open">
+    <p class="max-w-2xl text-xl leading-snug tracking-tight">
+      Swift is open source, so anyone can read how it classifies a workout and reaches a verdict.
+    </p>
+    <p class="mt-8 text-sm">
+      <TextLink href={GITHUB_ISSUES_URL}>Questions and bugs on GitHub</TextLink>
+      <span class="text-muted-foreground"> or </span>
+      <TextLink href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</TextLink>
+    </p>
+  </Section>
 
   <Closing
     text="The quickest way to understand Swift is to open it."

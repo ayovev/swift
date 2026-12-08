@@ -9,6 +9,17 @@
 @source "../";
 
 /*
+ * System monospace, as the app uses, but with the common Linux sans monos ahead of Liberation Mono: Tailwind's default
+ * stack reaches Liberation Mono on Linux, which set About's brief like a typewriter beside the sans. Mac and Windows are
+ * unchanged (SF Mono, Menlo, Consolas come first). No web font: the CSP serves fonts from our own origin only and the
+ * site ships none.
+ */
+@theme {
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, "Cascadia Mono", "DejaVu Sans Mono",
+    "Noto Sans Mono", "Ubuntu Mono", "Liberation Mono", monospace;
+}
+
+/*
  * The site is monotone: filled buttons are ink on paper and links are ink, underlined, so the keyboard focus outline is
  * ink too, not the app's accent. Same layer and specificity as the app's rule in index.css, and later, so it wins there.
  * It stays out of forced-colors mode, where the app's own rule (Highlight) must apply. The app itself keeps its accent focus ring.

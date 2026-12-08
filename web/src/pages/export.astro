@@ -3,8 +3,9 @@ import Base from "../layouts/Base.astro";
 import Closing from "../components/Closing.astro";
 import PageHeading from "../components/PageHeading.astro";
 import Section from "../components/Section.astro";
+import Steps from "../components/Steps.astro";
 import { APP_URL, DEMO_URL } from "../site";
-import { INBODY_STEPS, stepParts, sugarwodSteps } from "../../../src/lib/exportSteps";
+import { INBODY_STEPS, sugarwodSteps } from "../../../src/lib/exportSteps";
 import lightVideo from "../assets/sugarwod-export-light.mp4?url";
 import lightPoster from "../assets/sugarwod-export-light-poster.jpg";
 import darkVideo from "../assets/sugarwod-export-dark.mp4?url";
@@ -16,9 +17,15 @@ import darkPoster from "../assets/sugarwod-export-dark-poster.jpg";
 // at every width: beside the steps on a wide screen, under them on a phone, where a landscape cut's text was a few pixels
 // tall. It comes in the page's two modes, and CSS shows the one that matches (the `dark` class the theme script sets);
 // the other is display:none and, with preload="none", is never fetched. Both are served from our own origin, which the
-// CSP's default-src 'self' already allows. It never autoplays: the visitor starts it, and the controls pause it. The
-// play button and "Watch · 15 sec" are drawn into the poster, because a script of our own would break the CSP's
-// one-inline-script rule, and the native controls are the accessible way to play it anyway.
+// CSP's default-src 'self' already allows. It never autoplays: the visitor starts it with the browser's own controls,
+// which are the accessible way to play it. The poster is the video's first step, with nothing drawn on it: a play
+// button drawn into the poster sat beside the browser's own (Safari draws one in the middle too), two controls for one
+// action, and a script to hide the browser's would break the CSP's one-inline-script rule.
+//
+// The video's own labels ("Step 1 of 5", the progress dots, "Then") were blue, the one color on a monotone site. They
+// were recolored in the frames to the site's tokens (--muted-foreground for the labels, --foreground for the current
+// dot), touching only the band above the phone and the end card's label, so SugarWOD's own blue UI in the recording is
+// unchanged. A new recording should be made with ink labels from the start rather than recolored again.
 const sugarwod = sugarwodSteps("open in Swift");
 const videoClass = "mx-auto h-auto w-full max-w-sm rounded-2xl ring-1 ring-border";
 ---
@@ -32,24 +39,15 @@ const videoClass = "mx-auto h-auto w-full max-w-sm rounded-2xl ring-1 ring-borde
     lead="Swift reads the CSV files SugarWOD and InBody already give you. There's nothing to connect and no password to share."
   />
 
-  <section class="mt-20 grid gap-12 sm:mt-28 md:grid-cols-5 md:items-center md:gap-12" aria-labelledby="sugarwod">
+  {/*
+    Both sections are laid out the same way: label, one line, then the steps, in the left three fifths. The video sits beside
+    the SugarWOD steps, aligned to the top so the label stays with its section rather than floating mid-height.
+  */}
+  <section class="mt-20 grid gap-12 sm:mt-28 md:grid-cols-5 md:items-start md:gap-12" aria-labelledby="sugarwod">
     <div class="md:col-span-3">
       <h2 id="sugarwod" class="text-sm font-medium text-muted-foreground">SugarWOD: your workout log</h2>
       <p class="mt-6 text-xl leading-snug tracking-tight">This is the one file Swift needs. In the SugarWOD app:</p>
-      <ol class="mt-8 divide-y divide-border border-y border-border">
-        {
-          sugarwod.map((step, i) => (
-            <li class="flex gap-4 py-4">
-              <span class="tabular w-6 shrink-0 font-mono text-sm leading-7 text-muted-foreground" aria-hidden="true">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <span class="leading-7">
-                {stepParts(step).map((part) => (part.bold ? <strong class="font-semibold">{part.text}</strong> : part.text))}
-              </span>
-            </li>
-          ))
-        }
-      </ol>
+      <div class="mt-8"><Steps steps={sugarwod} variant="instructions" /></div>
     </div>
 
     <figure class="md:col-span-2">
@@ -80,28 +78,17 @@ const videoClass = "mx-auto h-auto w-full max-w-sm rounded-2xl ring-1 ring-borde
         aria-describedby="video-caption"
       ></video>
       <figcaption id="video-caption" class="mx-auto mt-3 max-w-sm text-center text-sm text-muted-foreground">
-        The same steps in the app, in 15 seconds with no sound.
+        Play it for the same steps in the app: 15 seconds, no sound.
       </figcaption>
     </figure>
   </section>
 
-  <section class="mt-24 grid gap-8 sm:mt-32 md:grid-cols-5 md:gap-12" aria-labelledby="inbody">
-    <div class="md:col-span-2">
+  <section class="mt-24 grid gap-12 sm:mt-32 md:grid-cols-5 md:gap-12" aria-labelledby="inbody">
+    <div class="md:col-span-3">
       <h2 id="inbody" class="text-sm font-medium text-muted-foreground">InBody: your scans (optional)</h2>
       <p class="mt-6 text-xl leading-snug tracking-tight">Adds body weight, lean mass and fat mass beside your training.</p>
+      <div class="mt-8"><Steps steps={INBODY_STEPS} variant="instructions" /></div>
     </div>
-    <ol class="divide-y divide-border border-y border-border md:col-span-3">
-      {
-        INBODY_STEPS.map((step, i) => (
-          <li class="flex gap-4 py-4">
-            <span class="tabular w-6 shrink-0 font-mono text-sm leading-7 text-muted-foreground" aria-hidden="true">
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <span class="leading-7">{step}</span>
-          </li>
-        ))
-      }
-    </ol>
   </section>
 
   <Section label="Once you have the file" id="after">

@@ -8,7 +8,8 @@ import { CONTACT_EMAIL, DEMO_URL } from "../site";
  * Each answer describes the app as it is today; check an answer against the app (and CLAUDE.md) before changing
  * what it says, and keep it to a few sentences that link to the page with the detail. Questions are <details>, so the page
  * needs no script (the CSP allows only the one theme script) and every answer is in the HTML for search engines and
- * find-in-page. Each has an id, so an answer can be linked to directly.
+ * find-in-page. Each has an id, so an answer can be linked to directly. The first answer starts open, so the page shows
+ * what an answer looks like (and answers the first thing most visitors ask) before anything is clicked.
  */
 
 interface Item {
@@ -154,8 +155,8 @@ const groups: { title: string; items: Item[] }[] = [
             {group.title}
           </h2>
           <div class="divide-y divide-border border-b border-border">
-            {group.items.map((item) => (
-              <details id={item.id} class="group py-5">
+            {group.items.map((item, j) => (
+              <details id={item.id} class="group py-5" open={i === 0 && j === 0}>
                 <summary class="flex cursor-pointer list-none items-start justify-between gap-6 text-lg tracking-tight [&::-webkit-details-marker]:hidden">
                   <span>{item.question}</span>
                   <span aria-hidden="true" class="font-mono text-muted-foreground transition-transform group-open:rotate-45">

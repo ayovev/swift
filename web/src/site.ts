@@ -27,8 +27,9 @@ export const TAGLINE = "Training insights, no strings attached.";
  */
 /**
  * The header's links. "Athletes" and "Coaches", not "For athletes": the wordmark beside them already says whose they are,
- * and the shorter words keep all five on one row down to a 375px phone (Header.astro scrolls the row below that). The
- * footer uses the same words; the page titles keep the longer names. A dropdown grouping the two was considered and
+ * and the shorter words keep all five on one row down to about a 355px phone (Header.astro scrolls the row, fading at its edge, below that). The
+ * footer uses the same words. The page titles keep the longer names, except Your data, whose page is titled with the
+ * link's own words (the header, the footer and the page once called it three different things). A dropdown grouping the two was considered and
  * dropped: it would hide the "is this for me?" answer behind a hover, for only two destinations.
  */
 export const NAV = [
@@ -40,7 +41,7 @@ export const NAV = [
 ] as const;
 
 /**
- * The footer's links, in four groups: what Swift is, how to start, how data is handled, and who's behind it (headed
+ * The footer's links, in four groups: what Swift is, how to start, data and the legal pages, and who's behind it (headed
  * Company; headed Swift, it repeated the wordmark beside it). Every page in src/pages appears here, so the footer is also
  * the site map. Labels are short enough to stay on one line in a two-column phone grid (hence "Export guide", the home
  * page's own words for it). External links (the app, GitHub) say so in `external`.
@@ -63,9 +64,9 @@ export const FOOTER_GROUPS = [
     ],
   },
   {
-    title: "Your data",
+    title: "Data and legal",
     links: [
-      { href: "/trust", label: "How it's handled" },
+      { href: "/trust", label: "Your data" },
       { href: "/privacy", label: "Privacy" },
       { href: "/terms", label: "Terms" },
     ],
