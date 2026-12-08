@@ -22,7 +22,7 @@ const SIDES: {
     body: "See what your training history adds up to: how often you showed up, what got heavier, and what your PRs look like.",
     cta: "Continue as an athlete",
     className: "bg-black text-white focus-visible:outline-white",
-    ctaClassName: "group-hover:bg-white group-hover:text-black group-focus-visible:bg-white group-focus-visible:text-black",
+    ctaClassName: "group-hover:bg-white group-hover:text-black group-focus-visible:bg-white group-focus-visible:text-black group-active:bg-white group-active:text-black",
     // Knurling, as on a barbell grip: two diagonal line sets crossing into diamonds.
     texture:
       "repeating-linear-gradient(45deg, rgb(255 255 255 / 0.7) 0 1px, transparent 1px 10px), repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.7) 0 1px, transparent 1px 10px)",
@@ -33,7 +33,7 @@ const SIDES: {
     body: "Review an athlete's training from the export they send you. Their file stays in your browser.",
     cta: "Continue as a coach",
     className: "bg-white text-black focus-visible:outline-black",
-    ctaClassName: "group-hover:bg-black group-hover:text-white group-focus-visible:bg-black group-focus-visible:text-white",
+    ctaClassName: "group-hover:bg-black group-hover:text-white group-focus-visible:bg-black group-focus-visible:text-white group-active:bg-black group-active:text-white",
     texture:
       "linear-gradient(rgb(0 0 0 / 0.7) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgb(0 0 0 / 0.7) 1px, transparent 1px) 0 0 / 22px 22px",
   },
