@@ -12,7 +12,6 @@ const SIDES: {
   body: string;
   cta: string;
   className: string;
-  ctaClassName: string;
   /** The hover/touch texture: a different one per side, in the side's own ink. */
   texture: string;
 }[] = [
@@ -22,8 +21,6 @@ const SIDES: {
     body: "See what your training history adds up to: how often you showed up, what got heavier, and what your PRs look like.",
     cta: "Continue as an athlete",
     className: "bg-black text-white focus-visible:outline-white",
-    // On press the button fills with the half's own ink, the app's --foreground values.
-    ctaClassName: "group-hover:bg-[oklch(0.985_0_0)] group-hover:text-[oklch(0.145_0_0)] group-focus-visible:bg-[oklch(0.985_0_0)] group-focus-visible:text-[oklch(0.145_0_0)] group-active:bg-[oklch(0.985_0_0)] group-active:text-[oklch(0.145_0_0)]",
     // Knurling, as on a barbell grip: both diagonals drawn in one small square tile that repeats
     // exactly, so every repeat lands on the pixel grid the same way. (Long repeating diagonals
     // at a spacing that is not a whole number of pixels anti-alias unevenly.)
@@ -40,7 +37,6 @@ const SIDES: {
     body: "Review an athlete's training from the export they send you. Their file stays in your browser.",
     cta: "Continue as a coach",
     className: "bg-white text-black focus-visible:outline-black",
-    ctaClassName: "group-hover:bg-[oklch(0.145_0_0)] group-hover:text-[oklch(0.985_0_0)] group-focus-visible:bg-[oklch(0.145_0_0)] group-focus-visible:text-[oklch(0.985_0_0)] group-active:bg-[oklch(0.145_0_0)] group-active:text-[oklch(0.985_0_0)]",
     texture:
       "linear-gradient(rgb(0 0 0 / 0.7) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgb(0 0 0 / 0.7) 1px, transparent 1px) 0 0 / 22px 22px",
   },
@@ -168,12 +164,10 @@ export function Splash({ onChoose }: SplashProps) {
               <span className="max-w-sm text-pretty text-base leading-relaxed opacity-80 md:min-h-[6.5rem]">
                 {side.body}
               </span>
-              <span
-                className={`mt-2 inline-flex items-center gap-2 rounded-full border border-current px-4 py-2 text-sm font-medium motion-safe:transition-colors motion-safe:duration-200 ${side.ctaClassName}`}
-              >
+              <span className="mt-2 inline-flex items-center gap-2 text-base font-medium underline decoration-1 underline-offset-4 motion-safe:transition-[text-decoration-thickness] group-hover:decoration-2 group-focus-visible:decoration-2 group-active:decoration-2">
                 {side.cta}
                 <ArrowRight
-                  className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-focus-visible:translate-x-1"
+                  className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-focus-visible:translate-x-1 motion-safe:group-active:translate-x-1"
                   aria-hidden="true"
                 />
               </span>
