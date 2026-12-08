@@ -90,6 +90,22 @@ export function Splash({ onChoose }: SplashProps) {
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
+  // Measure each half's text block up front and whenever it changes size, so the texture is
+  // dimmed behind the copy however a half became active (a cursor already resting over it,
+  // a keyboard focus, a touch), not only after a pointer move.
+  const root = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined" || !root.current) return;
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const button = entry.target.closest("button");
+        if (button) measureText(button);
+      }
+    });
+    root.current.querySelectorAll("[data-content]").forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
   // The texture is revealed through a soft circle that follows the pointer (a
   // finger, on touch). Set on the element as custom properties so it costs no
   // React render per move; with reduced motion the circle stays put.
@@ -121,6 +137,7 @@ export function Splash({ onChoose }: SplashProps) {
 
   return (
     <main
+      ref={root}
       aria-label="Choose how you'll use Swift"
       className="flex min-h-svh flex-col overflow-hidden md:flex-row"
     >
