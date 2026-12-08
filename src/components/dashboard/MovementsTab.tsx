@@ -27,9 +27,11 @@ const keyOf = (s: MovementSelection) => `${s.kind}:${s.id}`;
  * picker offers is exactly what the classifier can recognize, and a family
  * counts every one of its variants.
  *
- * The workout list shows the phrase that matched on each row. The matcher is
+ * Each row's "Matched on" column names the movement it was counted as, and
+ * opening a row marks the matched phrase in the description. The matcher is
  * a heuristic, and an athlete whose gym words things unusually needs to see
- * why a workout is here.
+ * why a workout is here. There is no subtext beside the title: it repeated
+ * the column ("matched on "back squat"" beside "Back squat").
  */
 export function MovementsTab({
   data,
@@ -204,7 +206,6 @@ export function MovementsTab({
               date: workout.date,
               title: workout.title,
               reason: matched.map((m) => (m.implement === undefined ? m.label : `${m.label} (${m.implement})`)).join(", "),
-              ...matchDetail(matched),
               // A lift-field match isn't in the text, so only the text's own phrases are marked.
               highlight: matched.filter((m) => m.source !== "barbell_lift").map((m) => m.phrase),
             }))}
@@ -216,17 +217,4 @@ export function MovementsTab({
       </Card>
     </div>
   );
-}
-
-/**
- * What the badge beside a row does not already say: the phrase that matched when it differs from the movement's label
- * ("squats" for Squat), and "from the lift field" for a typed lift, whose phrase is not in the text to mark. A phrase that is
- * the label itself is left out, because the row said it twice ("matched on "back squat"" beside "Back squat").
- */
-export function matchDetail(matched: readonly { label: string; phrase: string; source?: string }[]): { detail?: string } {
-  const parts = matched.flatMap((m) =>
-    m.source === "barbell_lift" ? ["from the lift field"] : m.phrase.toLowerCase() === m.label.toLowerCase() ? [] : [`matched on "${m.phrase}"`]
-  );
-  const unique = [...new Set(parts)];
-  return unique.length ? { detail: unique.join(", ") } : {};
 }

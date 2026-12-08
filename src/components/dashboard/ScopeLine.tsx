@@ -48,7 +48,7 @@ interface ScopeLineProps {
 
 /**
  * The two view-scope controls — date range and grouping — written as one
- * sentence under the page title: "Showing all time, grouped by month."
+ * sentence under the page title: "Showing all time, grouped by month" (no closing period).
  *
  * They used to sit in the global header beside theme, sync and file
  * controls, which made them look like app settings. They're not: they
@@ -76,37 +76,34 @@ export function ScopeLine(props: ScopeLineProps) {
           onSelect={props.onRangeSelect}
         />
         , grouped{" "}
-        {/* The closing period stays with the grouping chip: on a phone it wrapped onto a line of its own. */}
-        <span className="whitespace-nowrap">
-          <DropdownMenu>
-            <DropdownMenuTrigger className={INLINE_TRIGGER} aria-label={`Grouped ${GRANULARITY_PHRASE[props.granularity]}`}>
-              {GRANULARITY_PHRASE[props.granularity]}
-              <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuRadioGroup
-                value={props.granularity}
-                onValueChange={(v) => selectGranularity(v as Granularity)}
-              >
-                {GRANULARITY_OPTIONS.map((o) => {
-                  const disabled = o.id === "daily" && props.dailyDisabled;
-                  const span = props.range ?? props.dateBounds;
-                  const noisy = o.id === "weekly" && span.end.diff(span.start, "day") > WEEKLY_NOISY_AFTER_DAYS;
-                  return (
-                    <DropdownMenuRadioItem key={o.id} value={o.id} disabled={disabled}>
-                      {o.label}
-                      {disabled ? (
-                        <span className="ml-3 text-xs text-muted-foreground">{DAILY_DISABLED_REASON}</span>
-                      ) : null}
-                      {noisy ? <span className="ml-3 text-xs text-muted-foreground">Noisy over this range</span> : null}
-                    </DropdownMenuRadioItem>
-                  );
-                })}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          .
-        </span>
+        {/* No closing period: the chip ends the sentence, and on a phone the period wrapped onto a line of its own. */}
+        <DropdownMenu>
+          <DropdownMenuTrigger className={INLINE_TRIGGER} aria-label={`Grouped ${GRANULARITY_PHRASE[props.granularity]}`}>
+            {GRANULARITY_PHRASE[props.granularity]}
+            <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuRadioGroup
+              value={props.granularity}
+              onValueChange={(v) => selectGranularity(v as Granularity)}
+            >
+              {GRANULARITY_OPTIONS.map((o) => {
+                const disabled = o.id === "daily" && props.dailyDisabled;
+                const span = props.range ?? props.dateBounds;
+                const noisy = o.id === "weekly" && span.end.diff(span.start, "day") > WEEKLY_NOISY_AFTER_DAYS;
+                return (
+                  <DropdownMenuRadioItem key={o.id} value={o.id} disabled={disabled}>
+                    {o.label}
+                    {disabled ? (
+                      <span className="ml-3 text-xs text-muted-foreground">{DAILY_DISABLED_REASON}</span>
+                    ) : null}
+                    {noisy ? <span className="ml-3 text-xs text-muted-foreground">Noisy over this range</span> : null}
+                  </DropdownMenuRadioItem>
+                );
+              })}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </p>
       {props.covers ? (
         <div className="flex items-center gap-1.5 font-mono text-xs tracking-[0.06em] text-muted-foreground tabular-nums">
