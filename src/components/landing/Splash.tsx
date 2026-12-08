@@ -24,9 +24,15 @@ const SIDES: {
     className: "bg-black text-white focus-visible:outline-white",
     // On press the button fills with the half's own ink, the app's --foreground values.
     ctaClassName: "group-hover:bg-[oklch(0.985_0_0)] group-hover:text-[oklch(0.145_0_0)] group-focus-visible:bg-[oklch(0.985_0_0)] group-focus-visible:text-[oklch(0.145_0_0)] group-active:bg-[oklch(0.985_0_0)] group-active:text-[oklch(0.145_0_0)]",
-    // Knurling, as on a barbell grip: two diagonal line sets crossing into diamonds.
-    texture:
-      "repeating-linear-gradient(45deg, rgb(255 255 255 / 0.7) 0 1px, transparent 1px 10px), repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.7) 0 1px, transparent 1px 10px)",
+    // Knurling, as on a barbell grip: both diagonals drawn in one small square tile that repeats
+    // exactly, so every repeat lands on the pixel grid the same way. (Long repeating diagonals
+    // at a spacing that is not a whole number of pixels anti-alias unevenly.)
+    texture: `${["45deg", "-45deg"]
+      .map(
+        (dir) =>
+          `linear-gradient(${dir}, transparent calc(50% - 0.75px), rgb(255 255 255 / 0.7) calc(50% - 0.75px) calc(50% + 0.75px), transparent calc(50% + 0.75px)) 0 0 / 14px 14px`,
+      )
+      .join(", ")}`,
   },
   {
     audience: "coach",
