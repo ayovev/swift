@@ -3,6 +3,13 @@ import Wordmark from "./Wordmark.astro";
 import { APP_URL, NAV } from "../site";
 
 const current = Astro.url.pathname.replace(/\/$/, "") || "/";
+
+/*
+ * Below `sm` the links take their own row under the wordmark and button. That row never wraps: on a phone narrower than
+ * the five links it scrolls sideways instead, running to the screen's edge so a cut-off link shows there is more. Every
+ * link is focusable, so a keyboard scrolls it too; the row has a little vertical padding (offset by a negative margin) so
+ * the focus outline is not clipped by the scrolling box.
+ */
 ---
 
 <header class="border-b border-border">
@@ -10,8 +17,8 @@ const current = Astro.url.pathname.replace(/\/$/, "") || "/";
     <a href="/" class="rounded-md" aria-label="Swift, home">
       <Wordmark />
     </a>
-    <nav aria-label="Main" class="order-last w-full sm:order-none sm:w-auto">
-      <ul class="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+    <nav aria-label="Main" class="order-last -mx-5 w-[calc(100%+2.5rem)] sm:order-none sm:mx-0 sm:w-auto">
+      <ul class="-my-1.5 flex gap-x-5 overflow-x-auto whitespace-nowrap px-5 py-1.5 text-sm sm:my-0 sm:py-0 [scrollbar-width:none] sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
         {
           NAV.map((item) => (
             <li>
@@ -29,7 +36,7 @@ const current = Astro.url.pathname.replace(/\/$/, "") || "/";
     </nav>
     <a
       href={APP_URL}
-      class="inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
+      class="inline-flex h-9 items-center rounded-md bg-foreground px-4 text-sm font-medium text-background hover:bg-foreground/85"
     >
       Open Swift
     </a>

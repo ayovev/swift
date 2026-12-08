@@ -15,23 +15,70 @@ export const DEMO_URL = `${APP_URL}/?demo`;
 /** Where pilot gyms and visitors write to: the Contact page and the privacy policy. */
 export const CONTACT_EMAIL = "team@tryswift.io";
 
-export const GITHUB_ISSUES_URL = "https://github.com/ayovev/swift/issues";
+export const GITHUB_URL = "https://github.com/ayovev/swift";
+
+export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
 
 export const TAGLINE = "Training insights, no strings attached.";
 
-/** The header's links. Every page in src/pages that a visitor should find is reachable from here or the footer. */
+/**
+ * The header's links. Every page in src/pages that a visitor should find is reachable from here or the footer.
+ * The header holds what a first-time visitor is deciding with; About and the legal pages are in the footer.
+ */
+/**
+ * The header's links. "Athletes" and "Coaches", not "For athletes": the wordmark beside them already says whose they are,
+ * and the shorter words keep all five on one row down to a 375px phone (Header.astro scrolls the row below that). The
+ * footer uses the same words; the page titles keep the longer names. A dropdown grouping the two was considered and
+ * dropped: it would hide the "is this for me?" answer behind a hover, for only two destinations.
+ */
 export const NAV = [
-  { href: "/coaches", label: "For coaches" },
-  { href: "/export", label: "Getting your export" },
-  { href: "/privacy", label: "Privacy" },
+  { href: "/athletes", label: "Athletes" },
+  { href: "/coaches", label: "Coaches" },
+  { href: "/pricing", label: "Pricing" },
+  { href: "/trust", label: "Your data" },
+  { href: "/faq", label: "FAQ" },
 ] as const;
 
-export const FOOTER_NAV = [
-  { href: "/coaches", label: "For coaches" },
-  { href: "/export", label: "Getting your export" },
-  { href: "/privacy", label: "Privacy" },
-  { href: "/terms", label: "Terms" },
-  { href: "/contact", label: "Contact" },
+/**
+ * The footer's links, in four groups: what Swift is, how to start, how data is handled, and who's behind it (headed
+ * Company; headed Swift, it repeated the wordmark beside it). Every page in src/pages appears here, so the footer is also
+ * the site map. Labels are short enough to stay on one line in a two-column phone grid (hence "Export guide", the home
+ * page's own words for it). External links (the app, GitHub) say so in `external`.
+ */
+export const FOOTER_GROUPS = [
+  {
+    title: "Product",
+    links: [
+      { href: "/athletes", label: "Athletes" },
+      { href: "/coaches", label: "Coaches" },
+      { href: "/pricing", label: "Pricing" },
+    ],
+  },
+  {
+    title: "Get started",
+    links: [
+      { href: "/export", label: "Export guide" },
+      { href: DEMO_URL, label: "Sample data", external: true },
+      { href: APP_URL, label: "Open Swift", external: true },
+    ],
+  },
+  {
+    title: "Your data",
+    links: [
+      { href: "/trust", label: "How it's handled" },
+      { href: "/privacy", label: "Privacy" },
+      { href: "/terms", label: "Terms" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { href: "/about", label: "About" },
+      { href: "/faq", label: "FAQ" },
+      { href: "/contact", label: "Contact" },
+      { href: GITHUB_URL, label: "GitHub", external: true },
+    ],
+  },
 ] as const;
 
 /** Printed in every page's footer. The names are other companies' trademarks; Swift reads their files and nothing more. */

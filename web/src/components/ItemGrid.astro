@@ -1,0 +1,40 @@
+---
+interface Item {
+  title: string;
+  body: string;
+  /** A small line between title and body, such as the app view that answers a question. */
+  meta?: string;
+}
+
+interface Props {
+  items: readonly Item[];
+  /** Columns from `sm` up. */
+  cols?: 2 | 3;
+  /** Numbers the items (01, 02, ...) and makes the list an <ol>. */
+  numbered?: boolean;
+}
+
+/**
+ * Items under hairline rules, in place of the bordered cards the site used before. Every list of features, steps or
+ * principles is this one component, so the rule, the spacing and the type are the same everywhere.
+ */
+const { items, cols = 2, numbered = false } = Astro.props;
+const List = numbered ? "ol" : "ul";
+---
+
+<List class:list={["grid gap-x-10 gap-y-10", cols === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"]}>
+  {
+    items.map((item, i) => (
+      <li class="border-t border-border pt-6">
+        {numbered && (
+          <span class="tabular block font-mono text-sm text-muted-foreground" aria-hidden="true">
+            {String(i + 1).padStart(2, "0")}
+          </span>
+        )}
+        <h3 class:list={["text-lg font-semibold tracking-tight", numbered && "mt-3"]}>{item.title}</h3>
+        {item.meta && <p class="mt-1 text-sm text-muted-foreground">{item.meta}</p>}
+        <p class="mt-2 leading-relaxed text-muted-foreground">{item.body}</p>
+      </li>
+    ))
+  }
+</List>

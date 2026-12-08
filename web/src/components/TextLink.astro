@@ -1,0 +1,16 @@
+---
+interface Props {
+  href: string;
+  /** Adds a trailing arrow, for a link that leads to another page rather than sitting in a sentence. */
+  arrow?: boolean;
+}
+
+/**
+ * The site's one link style: ink, underlined. The site is monotone, so the underline (not a color) is what marks a link,
+ * which also meets WCAG 1.4.1 inside a sentence. Hover thickens the underline. Prose.astro and faq.astro's link() write
+ * the same classes for links in HTML they don't build with this component; change the three together.
+ */
+const { href, arrow = false } = Astro.props;
+---
+
+<a href={href} class="text-foreground underline underline-offset-4 hover:decoration-2"><slot />{arrow && " →"}</a>

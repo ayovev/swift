@@ -1,0 +1,23 @@
+---
+interface Props {
+  /** The small muted label above the section, which is its h2. */
+  label: string;
+  /** An id for the heading, so the section can be linked to and named by it. */
+  id: string;
+  /** Extra classes for spacing; sections are separated by space, never by boxes. */
+  class?: string;
+}
+
+/**
+ * One section of a page: a small muted label (the h2) and its content. The site's minimal style separates sections with
+ * space alone, so this is the one place that space is set.
+ */
+const { label, id, class: className } = Astro.props;
+---
+
+<section class:list={["mt-24 sm:mt-32", className]} aria-labelledby={id}>
+  <h2 id={id} class="text-sm font-medium text-muted-foreground">{label}</h2>
+  <div class="mt-6">
+    <slot />
+  </div>
+</section>

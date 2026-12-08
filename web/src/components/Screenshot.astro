@@ -3,29 +3,72 @@ import type { ImageMetadata } from "astro";
 
 interface Props {
   light: ImageMetadata;
-  dark: ImageMetadata;
+  /** Omitted for a page that has one look in every mode, such as a report, which is always the light page. */
+  dark?: ImageMetadata;
   /** What the screenshot shows, in words, for anyone who can't see it. */
   alt: string;
   /** The first screenshot on a page loads at once; the rest wait until they are near the screen. */
   eager?: boolean;
+  /**
+   * How much of the app page to show. "top": the top of the page at 16:10, for a full-width image. "zoom": the upper-left
+   * of the page enlarged, below the app's own header, so a half-width image stays readable (the screenshots are the whole
+   * 1280px app; at half width its text is a few pixels tall).
+   */
+  crop?: "top" | "zoom";
+  /** A short caption under the image. The first sentence of it is set in the text color, as a title. */
+  caption?: { title: string; body: string };
 }
 
 /**
- * A screenshot of the app in the visitor's own mode. The images are the README's (docs/images at the repo root),
- * taken from sample mode, so the site and the README never show two versions of the app.
+ * A screenshot of the app in the visitor's own mode. The images are the README's (docs/images at the repo root), taken
+ * from sample mode, so the site and the README never show two versions of the app. The one exception is the Progress
+ * report on For coaches (src/assets/report-progress.png): the README has no report image. It was taken from sample mode
+ * with the coach role and the gym name "Sample Gym" (a placeholder, never a real gym's), the period set to Last year,
+ * from a production build with the browser clock pinned to the day the README images were taken (the sample extends
+ * itself to "today", so the clock sets every date in it). Framed by a hairline ring and nothing else, in keeping with
+ * the site's minimal style.
  */
-const { light, dark, alt, eager = false } = Astro.props;
+const { light, dark, alt, eager = false, crop = "top", caption } = Astro.props;
+const loading = eager ? "eager" : "lazy";
 ---
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset={dark.src} />
-  <img
-    src={light.src}
-    width={light.width}
-    height={light.height}
-    alt={alt}
-    loading={eager ? "eager" : "lazy"}
-    decoding="async"
-    class="h-auto w-full rounded-xl border border-border shadow-sm"
-  />
-</picture>
+<figure>
+  {
+    crop === "zoom" ? (
+      <div class="aspect-[4/3] overflow-hidden rounded-xl bg-background ring-1 ring-border">
+        <picture>
+          {dark && <source media="(prefers-color-scheme: dark)" srcset={dark.src} />}
+          <img
+            src={light.src}
+            width={light.width}
+            height={light.height}
+            alt={alt}
+            loading={loading}
+            decoding="async"
+            class="-ml-[1%] -mt-[12.5%] h-auto w-[155%] max-w-none"
+          />
+        </picture>
+      </div>
+    ) : (
+      <picture>
+        {dark && <source media="(prefers-color-scheme: dark)" srcset={dark.src} />}
+        <img
+          src={light.src}
+          width={light.width}
+          height={light.height}
+          alt={alt}
+          loading={loading}
+          decoding="async"
+          class="aspect-[16/10] h-auto w-full rounded-xl object-cover object-top ring-1 ring-border"
+        />
+      </picture>
+    )
+  }
+  {
+    caption && (
+      <figcaption class="mt-4 text-sm leading-relaxed text-muted-foreground">
+        <span class="font-medium text-foreground">{caption.title}</span> {caption.body}
+      </figcaption>
+    )
+  }
+</figure>

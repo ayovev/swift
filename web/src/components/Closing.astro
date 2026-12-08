@@ -1,0 +1,31 @@
+---
+import ButtonLink from "./ButtonLink.astro";
+
+interface Props {
+  /** One sentence to end the page on. */
+  text: string;
+  /** The page's one primary action. */
+  primary: { href: string; label: string };
+  /** An optional quieter second action, shown as a link. */
+  secondary?: { href: string; label: string };
+}
+
+/**
+ * How every page ends: one sentence, one button, at most one link. No box around it, the same as the home page's hero.
+ */
+const { text, primary, secondary } = Astro.props;
+---
+
+<section class="mt-24 sm:mt-40" aria-label="Next step">
+  <p class="max-w-2xl text-balance text-2xl font-semibold tracking-tight sm:text-3xl">{text}</p>
+  <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+    <ButtonLink href={primary.href}>{primary.label}</ButtonLink>
+    {
+      secondary && (
+        <a href={secondary.href} class="text-sm font-medium underline-offset-4 hover:underline">
+          {secondary.label} →
+        </a>
+      )
+    }
+  </div>
+</section>

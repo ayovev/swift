@@ -1,7 +1,8 @@
 ---
 import Base from "../layouts/Base.astro";
-import ButtonLink from "../components/ButtonLink.astro";
+import Closing from "../components/Closing.astro";
 import PageHeading from "../components/PageHeading.astro";
+import Section from "../components/Section.astro";
 import { APP_URL, DEMO_URL } from "../site";
 import { INBODY_STEPS, stepParts, sugarwodSteps } from "../../../src/lib/exportSteps";
 import lightVideo from "../assets/sugarwod-export-light.mp4?url";
@@ -19,7 +20,7 @@ import darkPoster from "../assets/sugarwod-export-dark-poster.jpg";
 // play button and "Watch · 15 sec" are drawn into the poster, because a script of our own would break the CSP's
 // one-inline-script rule, and the native controls are the accessible way to play it anyway.
 const sugarwod = sugarwodSteps("open in Swift");
-const videoClass = "mx-auto h-auto w-full max-w-sm rounded-2xl border border-border shadow-sm";
+const videoClass = "mx-auto h-auto w-full max-w-sm rounded-2xl ring-1 ring-border";
 ---
 
 <Base
@@ -31,22 +32,18 @@ const videoClass = "mx-auto h-auto w-full max-w-sm rounded-2xl border border-bor
     lead="Swift reads the CSV files SugarWOD and InBody already give you. There's nothing to connect and no password to share."
   />
 
-  <section class="mt-12 grid gap-10 md:grid-cols-5 md:items-center md:gap-12" aria-labelledby="sugarwod">
+  <section class="mt-20 grid gap-12 sm:mt-28 md:grid-cols-5 md:items-center md:gap-12" aria-labelledby="sugarwod">
     <div class="md:col-span-3">
-      <h2 id="sugarwod" class="text-2xl font-semibold tracking-tight">SugarWOD: your workout log</h2>
-      <p class="mt-2 leading-relaxed text-muted-foreground">This is the one file Swift needs.</p>
-      <p class="mt-8 text-xs font-semibold uppercase tracking-wide text-muted-foreground">In the SugarWOD app</p>
-      <ol class="mt-4 flex flex-col gap-5">
+      <h2 id="sugarwod" class="text-sm font-medium text-muted-foreground">SugarWOD: your workout log</h2>
+      <p class="mt-6 text-xl leading-snug tracking-tight">This is the one file Swift needs. In the SugarWOD app:</p>
+      <ol class="mt-8 divide-y divide-border border-y border-border">
         {
           sugarwod.map((step, i) => (
-            <li class="flex gap-4">
-              <span
-                class="tabular flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
-                aria-hidden="true"
-              >
-                {i + 1}
+            <li class="flex gap-4 py-4">
+              <span class="tabular w-6 shrink-0 font-mono text-sm leading-7 text-muted-foreground" aria-hidden="true">
+                {String(i + 1).padStart(2, "0")}
               </span>
-              <span class="pt-0.5 leading-relaxed">
+              <span class="leading-7">
                 {stepParts(step).map((part) => (part.bold ? <strong class="font-semibold">{part.text}</strong> : part.text))}
               </span>
             </li>
@@ -88,45 +85,36 @@ const videoClass = "mx-auto h-auto w-full max-w-sm rounded-2xl border border-bor
     </figure>
   </section>
 
-  <section
-    class="mt-20 grid gap-6 rounded-xl border border-border p-6 sm:p-8 md:grid-cols-5 md:gap-10"
-    aria-labelledby="inbody"
-  >
+  <section class="mt-24 grid gap-8 sm:mt-32 md:grid-cols-5 md:gap-12" aria-labelledby="inbody">
     <div class="md:col-span-2">
-      <h2 id="inbody" class="text-xl font-semibold tracking-tight">
-        InBody: your scans <span class="font-normal text-muted-foreground">(optional)</span>
-      </h2>
-      <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
-        Adds body weight, lean mass and fat mass beside your training.
-      </p>
+      <h2 id="inbody" class="text-sm font-medium text-muted-foreground">InBody: your scans (optional)</h2>
+      <p class="mt-6 text-xl leading-snug tracking-tight">Adds body weight, lean mass and fat mass beside your training.</p>
     </div>
-    <ol class="grid gap-4 sm:grid-cols-2 md:col-span-3">
+    <ol class="divide-y divide-border border-y border-border md:col-span-3">
       {
         INBODY_STEPS.map((step, i) => (
-          <li class="flex gap-3">
-            <span
-              class="tabular flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-subtle text-xs font-semibold"
-              aria-hidden="true"
-            >
-              {i + 1}
+          <li class="flex gap-4 py-4">
+            <span class="tabular w-6 shrink-0 font-mono text-sm leading-7 text-muted-foreground" aria-hidden="true">
+              {String(i + 1).padStart(2, "0")}
             </span>
-            <span class="text-sm leading-relaxed">{step}</span>
+            <span class="leading-7">{step}</span>
           </li>
         ))
       }
     </ol>
   </section>
 
-  <section class="mt-20 rounded-xl border border-border px-6 py-10 text-center" aria-labelledby="after">
-    <h2 id="after" class="text-2xl font-semibold tracking-tight">Once you have the file</h2>
-    <p class="mx-auto mt-3 max-w-xl leading-relaxed text-muted-foreground">
+  <Section label="Once you have the file" id="after">
+    <p class="max-w-2xl leading-relaxed text-muted-foreground">
       Open Swift and drop the CSV on the upload area. If something about the file is off (missing columns, no readable
       dates, not a CSV), Swift says which in a sentence. When SugarWOD has newer workouts, export again and use Replace file
       in Settings; everything else you've added stays.
     </p>
-    <div class="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-      <ButtonLink href={APP_URL}>Open Swift</ButtonLink>
-      <ButtonLink href={DEMO_URL} variant="secondary">See it with sample data first</ButtonLink>
-    </div>
-  </section>
+  </Section>
+
+  <Closing
+    text="That's the whole setup."
+    primary={{ href: APP_URL, label: "Open Swift" }}
+    secondary={{ href: DEMO_URL, label: "See it with sample data first" }}
+  />
 </Base>
