@@ -30,20 +30,28 @@ const steps = ["Export your log from SugarWOD", "Open the file in Swift", "See w
     </div>
   </section>
 
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset={overviewDark.src} />
-    <img
-      src={overviewLight.src}
-      width={overviewLight.width}
-      height={overviewLight.height}
-      alt="Swift's Overview page: totals for days trained, the most recent PR, body weight and the Progress headline, then days trained for each of the last 12 months."
-      loading="eager"
-      decoding="async"
-      class="mt-20 aspect-[16/10] h-auto w-full rounded-xl object-cover object-top ring-1 ring-border sm:mt-28"
-    />
-  </picture>
+  {/*
+    On a phone the whole 1280px app page shrinks past reading, so below `sm` the frame shows only its upper left: the page
+    title, the first totals and the start of the Showing up chart, at about twice the size. The percentages come from the
+    image's own pixels (a 648px-wide region from x 16, y 120, of the 1280px screenshot); margins in percent are fractions of
+    the frame's width, so the crop holds at any phone width. From `sm` up the frame shows the top of the page at 16:10.
+  */}
+  <div class="mt-20 aspect-[648/680] overflow-hidden rounded-xl bg-background ring-1 ring-border sm:mt-28 sm:aspect-[16/10]">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset={overviewDark.src} />
+      <img
+        src={overviewLight.src}
+        width={overviewLight.width}
+        height={overviewLight.height}
+        alt="Swift's Overview page: totals for days trained, the most recent PR, body weight and the Progress headline, then days trained for each of the last 12 months."
+        loading="eager"
+        decoding="async"
+        class="-ml-[2.47%] -mt-[18.52%] block h-auto w-[197.53%] max-w-none sm:m-0 sm:w-full"
+      />
+    </picture>
+  </div>
 
-  <div class="mt-32 grid gap-16 sm:mt-40 md:grid-cols-2 md:gap-12">
+  <div class="mt-24 grid gap-16 sm:mt-40 md:grid-cols-2 md:gap-12">
     <section aria-labelledby="start">
       <h2 id="start" class="text-sm font-medium text-muted-foreground">How to start</h2>
       <div class="mt-6"><Steps steps={steps} /></div>
@@ -58,7 +66,7 @@ const steps = ["Export your log from SugarWOD", "Open the file in Swift", "See w
     </section>
   </div>
 
-  <p class="mt-32 text-sm text-muted-foreground sm:mt-40">
-    Free for athletes. Coaching a gym? <TextLink href="/coaches">Swift for coaches</TextLink>
+  <p class="mt-24 text-sm text-muted-foreground sm:mt-40">
+    Free for athletes. Coaching a gym? <span class="whitespace-nowrap"><TextLink href="/coaches">Swift for coaches</TextLink></span>
   </p>
 </Base>

@@ -16,7 +16,7 @@ interface Props {
 const { text, primary, secondary } = Astro.props;
 ---
 
-<section class="mt-32 sm:mt-40" aria-label="Next step">
+<section class="mt-24 sm:mt-40" aria-label="Next step">
   <p class="max-w-2xl text-balance text-2xl font-semibold tracking-tight sm:text-3xl">{text}</p>
   <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
     <ButtonLink href={primary.href}>{primary.label}</ButtonLink>
