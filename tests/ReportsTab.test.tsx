@@ -141,7 +141,7 @@ describe("Changes you made", () => {
     const short: TimelineEntry = { id: "s", initiation: "changed", area: "training", name: "Two-week test", startDate: "2025-06-02", endDate: "2025-06-15" };
     renderReport({ timeline: [short] });
     const item = within(within(sheet()).getByTestId("report-changes")).getByTestId("report-change");
-    expect(item).toHaveTextContent(/No before and after yet: \d+ of the 3 lifts or benchmarks it needs have enough sessions on both sides\. The Timeline shows what is missing\./);
+    expect(item).toHaveTextContent(/No before and after yet: \d+ of the 3 lifts or benchmarks it needs (?:has|have) enough sessions on both sides\. The Timeline shows what is missing\./);
     expect(item).not.toHaveTextContent(/Closest|sessions before|more$/);
   });
 

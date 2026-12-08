@@ -30,7 +30,8 @@ export function entryLeftOut(v: EntryVerdict): string | null {
  * detail stays on the Timeline (`entryShortfall`, `entryFactsLines`).
  */
 export function entryShortfallBrief(v: EntryVerdict): string {
-  return `No before and after yet: ${v.counted} of the ${PV_HEADLINE_MIN_COUNTED} lifts or benchmarks it needs have enough sessions on both sides. The Timeline shows what is missing.`;
+  const verb = v.counted === 1 ? "has" : "have";
+  return `No before and after yet: ${v.counted} of the ${PV_HEADLINE_MIN_COUNTED} lifts or benchmarks it needs ${verb} enough sessions on both sides. The Timeline shows what is missing.`;
 }
 
 /** The sentence under "No before and after yet". */
