@@ -37,6 +37,27 @@ const SIDES: {
   },
 ];
 
+// Prototype: the mark's own seven-segment geometry (24 tip to tip, 8 thick) as
+// a tiling background. Unlit "8"s fill the circle; the same digit as the mark's
+// "5" lights up in a smaller circle right under the pointer.
+const SEG = {
+  a: "6,4 10,0 26,0 30,4 26,8 10,8",
+  b: "32,6 36,10 36,26 32,30 28,26 28,10",
+  c: "32,34 36,38 36,54 32,58 28,54 28,38",
+  d: "6,60 10,56 26,56 30,60 26,64 10,64",
+  e: "4,34 8,38 8,54 4,58 0,54 0,38",
+  f: "4,6 8,10 8,26 4,30 0,26 0,10",
+  g: "6,32 10,28 26,28 30,32 26,36 10,36",
+};
+function digitTile(segments: (keyof typeof SEG)[], ink: string, opacity: number): string {
+  const polys = segments.map((k) => `<polygon points='${SEG[k]}' fill='${ink}' fill-opacity='${opacity}'/>`).join("");
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='44' height='76' viewBox='-4 -6 44 76'>${polys}</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+const ALL = ["a", "b", "c", "d", "e", "f", "g"] as const;
+const FIVE = ["a", "f", "g", "c", "d"] as const;
+const useSegments = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("segments");
+
 /** How long the chosen side takes to fill the screen before the page behind it appears. */
 const TAKEOVER_MS = 450;
 
@@ -111,12 +132,25 @@ export function Splash({ onChoose }: SplashProps) {
             <span
               aria-hidden="true"
               style={{
-                background: side.texture,
+                ...(useSegments
+                  ? { backgroundImage: digitTile([...ALL], side.audience === "athlete" ? "#fff" : "#000", 0.16) }
+                  : { background: side.texture }),
                 maskImage: "radial-gradient(circle 260px at var(--tx, 50%) var(--ty, 50%), #000 0%, transparent 100%)",
                 WebkitMaskImage: "radial-gradient(circle 260px at var(--tx, 50%) var(--ty, 50%), #000 0%, transparent 100%)",
               }}
               className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 group-active:opacity-100 motion-safe:transition-opacity motion-safe:duration-500 forced-colors:hidden"
             />
+            {useSegments && (
+              <span
+                aria-hidden="true"
+                style={{
+                  backgroundImage: digitTile([...FIVE], side.audience === "athlete" ? "#fff" : "#000", 0.9),
+                  maskImage: "radial-gradient(circle 110px at var(--tx, 50%) var(--ty, 50%), #000 0%, transparent 100%)",
+                  WebkitMaskImage: "radial-gradient(circle 110px at var(--tx, 50%) var(--ty, 50%), #000 0%, transparent 100%)",
+                }}
+                className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 group-active:opacity-100 motion-safe:transition-opacity motion-safe:duration-500 forced-colors:hidden"
+              />
+            )}
             <span
               className={`relative flex shrink-0 flex-col items-start gap-4 md:w-[26rem] motion-safe:transition-opacity motion-safe:duration-300 ${dismissed ? "opacity-0" : ""}`}
             >
