@@ -13,6 +13,8 @@ const SIDES: {
   cta: string;
   className: string;
   ctaClassName: string;
+  /** The hover/touch texture: a different one per side, in the side's own ink. */
+  texture: string;
 }[] = [
   {
     audience: "athlete",
@@ -21,6 +23,7 @@ const SIDES: {
     cta: "Continue as an athlete",
     className: "bg-black text-white focus-visible:outline-white",
     ctaClassName: "group-hover:bg-white group-hover:text-black group-focus-visible:bg-white group-focus-visible:text-black",
+    texture: "radial-gradient(circle, rgb(255 255 255 / 0.55) 1.5px, transparent 1.5px) 0 0 / 22px 22px",
   },
   {
     audience: "coach",
@@ -29,6 +32,8 @@ const SIDES: {
     cta: "Continue as a coach",
     className: "bg-white text-black focus-visible:outline-black",
     ctaClassName: "group-hover:bg-black group-hover:text-white group-focus-visible:bg-black group-focus-visible:text-white",
+    texture:
+      "linear-gradient(rgb(0 0 0 / 0.4) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, rgb(0 0 0 / 0.4) 1px, transparent 1px) 0 0 / 28px 28px",
   },
 ];
 
@@ -64,6 +69,16 @@ export function Splash({ onChoose }: SplashProps) {
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
+  // The texture is revealed through a soft circle that follows the pointer (a
+  // finger, on touch). Set on the element as custom properties so it costs no
+  // React render per move; with reduced motion the circle stays put.
+  function track(e: React.PointerEvent<HTMLButtonElement>) {
+    if (prefersReducedMotion()) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--tx", `${e.clientX - r.left}px`);
+    e.currentTarget.style.setProperty("--ty", `${e.clientY - r.top}px`);
+  }
+
   function choose(audience: Audience) {
     if (chosen) return;
     if (prefersReducedMotion()) return onChoose(audience);
@@ -86,13 +101,24 @@ export function Splash({ onChoose }: SplashProps) {
             onClick={() => choose(side.audience)}
             onMouseEnter={() => setHovered(side.audience)}
             onMouseLeave={() => setHovered(null)}
+            onPointerMove={track}
+            onPointerDown={track}
             onFocus={() => setHovered(side.audience)}
             onBlur={() => setHovered(null)}
             style={{ flexGrow: grow(side.audience, hovered, chosen) }}
-            className={`group flex min-h-0 min-w-0 basis-0 flex-col items-start justify-center gap-4 overflow-hidden px-8 py-10 text-left outline-offset-[-6px] focus-visible:outline-2 motion-safe:transition-[flex-grow] motion-safe:duration-500 motion-safe:ease-out sm:px-14 md:px-16 lg:px-24 ${side.className}`}
+            className={`group relative flex min-h-0 min-w-0 basis-0 flex-col items-start justify-center gap-4 overflow-hidden px-8 py-10 text-left outline-offset-[-6px] focus-visible:outline-2 motion-safe:transition-[flex-grow] motion-safe:duration-500 motion-safe:ease-out sm:px-14 md:px-16 lg:px-24 ${side.className}`}
           >
             <span
-              className={`flex shrink-0 flex-col items-start gap-4 md:w-[26rem] motion-safe:transition-opacity motion-safe:duration-300 ${dismissed ? "opacity-0" : ""}`}
+              aria-hidden="true"
+              style={{
+                background: side.texture,
+                maskImage: "radial-gradient(circle 260px at var(--tx, 50%) var(--ty, 50%), #000 0%, transparent 100%)",
+                WebkitMaskImage: "radial-gradient(circle 260px at var(--tx, 50%) var(--ty, 50%), #000 0%, transparent 100%)",
+              }}
+              className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 group-active:opacity-100 motion-safe:transition-opacity motion-safe:duration-500 forced-colors:hidden"
+            />
+            <span
+              className={`relative flex shrink-0 flex-col items-start gap-4 md:w-[26rem] motion-safe:transition-opacity motion-safe:duration-300 ${dismissed ? "opacity-0" : ""}`}
             >
               <span className="text-5xl font-semibold tracking-tight sm:text-6xl">{side.title}</span>
               <span className="max-w-sm text-pretty text-base leading-relaxed opacity-80 md:min-h-[6.5rem]">
