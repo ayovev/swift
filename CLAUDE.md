@@ -521,7 +521,10 @@ home. Read the header comments of the files named here before moving anything be
   them, and body weight uses the pooled series and its noise band, as the Insights views do.
 - **Scope** (most visits) — `ScopeLine.tsx`. Date range and grouping, written as one sentence
   under the page title ("Showing all time, grouped by month"), next to the charts they change
-  rather than in the global header. It sits in its own row under a thin rule (with "Stored in
+  rather than in the global header. The two controls are bordered chips inside the sentence, and the days the
+  selected range actually covers ("Sep 8, 2026 – Dec 5, 2026", `covers`) sit on a line under it, so a preset such as
+  "last 3 months" still shows its real dates. There is no breadcrumb or date line above the page title: the section is in
+  the nav and the title names the page. The row sits under a thin rule (with "Stored in
   this browser only" on the right, for uploaded data), so the heading block (title and, on
   domain pages, CrossFit's definition) ends visibly before the view controls begin. Insights
   views show a plain sentence instead ("Verdicts use your full history, as of today. The Training date range doesn't apply here."), because `App.tsx` computes them

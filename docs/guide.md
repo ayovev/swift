@@ -54,7 +54,7 @@ movement or a whole family, such as every kind of clean, and narrow it to
 dumbbell, kettlebell or barbell when your workouts say which. **Body** is body
 composition. **Insights** is Progress, Timeline and Relative strength. The date range and grouping
 sit under each page's title as a sentence you can click: "Showing all time,
-grouped by month." To see the workouts behind a chart point, click or tap it, or
+grouped by month." The dates the range covers are listed beneath it. To see the workouts behind a chart point, click or tap it, or
 focus the chart and use the arrow keys and Enter. On a domain, modality or
 Movements chart the list below narrows to that month, week or quarter; on
 Overview's months or a lift's dots you get a link to those workouts. You can also
