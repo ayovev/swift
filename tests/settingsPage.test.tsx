@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SettingsPage } from "@/components/dashboard/SettingsPage";
+import { SettingsButton, SettingsPage } from "@/components/dashboard/SettingsPage";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import type { ComponentProps } from "react";
 import type { DataSource } from "@/App";
@@ -315,5 +315,14 @@ describe("SettingsPage", () => {
       expect(sw).toBeChecked();
       expect(localStorage.getItem("swift.analytics")).toBe("on");
     });
+  });
+});
+
+describe("SettingsButton", () => {
+  // Icon-only on a phone, the sliders glyph read as "filters" beside the scope controls, so the word shows at every width.
+  it("shows its word at every width, not only from sm", () => {
+    render(<SettingsButton active={false} onOpen={vi.fn()} />);
+    const word = within(screen.getByRole("button", { name: "Settings" })).getByText("Settings");
+    expect(word.className).not.toMatch(/\bhidden\b/);
   });
 });

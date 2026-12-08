@@ -21,7 +21,7 @@ describe("the Insights front door", () => {
   it("reads the headline and what it left out", () => {
     renderSample();
     expect(screen.getByText("Improving")).toBeInTheDocument();
-    expect(screen.getByText("Improving in 8 of 14 lifts and benchmarks (5 no clear change, 1 down).")).toBeInTheDocument();
+    expect(screen.getByText("Up in 8 of 14 lifts and benchmarks (5 no clear change, 1 down).")).toBeInTheDocument();
     expect(screen.getByText(/Includes 2 that moved up to RX\. Left out: 31 with under 6 sessions\. 2 compare sessions over 24 months apart\. As of Sep 11, 2026\./)).toBeInTheDocument();
   });
 
@@ -130,7 +130,7 @@ describe("the Insights front door", () => {
     renderSample("2026-09-09");
     fireEvent.click(screen.getByRole("button", { name: "Last 3 months" }));
     expect(screen.getByText("Showing 15 of 45 subjects.")).toBeInTheDocument();
-    expect(screen.getByText("Improving in 8 of 14 lifts and benchmarks (5 no clear change, 1 down).")).toBeInTheDocument();
+    expect(screen.getByText("Up in 8 of 14 lifts and benchmarks (5 no clear change, 1 down).")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Last month" }));
     expect(screen.getByText("Showing 5 of 45 subjects.")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Show lifts and benchmarks last logged in" })).toBeInTheDocument();

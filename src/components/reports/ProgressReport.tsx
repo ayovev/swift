@@ -4,7 +4,7 @@ import { displayName, moveUpText, noHeadlineText, verdictText } from "@/lib/anal
 import { entryFactsLines, entryLeftOut, entryShortfall, entrySummary } from "@/lib/analytics/insights/entryDisplay";
 import { entryName, entrySpanText } from "@/lib/analytics/timeline";
 import { AREA_LABEL, INITIATION_LABEL } from "@/types/timeline";
-import { headlineSentence, type ProgressRow } from "@/lib/analytics/insights/headline";
+import { headlineCounts, type ProgressRow } from "@/lib/analytics/insights/headline";
 import type { ProgressReportData } from "@/lib/analytics/insights/progressReport";
 import { sinceStateLabel, type SinceState } from "@/lib/analytics/insights/sinceDate";
 
@@ -80,7 +80,7 @@ export function ProgressReport({ data, since, endsToday, sections }: { data: Pro
           <span className={headline.label ? headlineLabelClass(headline.label) : ""}>{headline.label ?? "No headline yet"}</span>
         </h3>
         <p className="mt-1 text-sm">
-          {headline.label ? headlineSentence(headline.label, headline.up, headline.down, headline.noClearChange) : noHeadlineText(headline)}
+          {headline.label ? headlineCounts(headline.label, headline.up, headline.down, headline.noClearChange) : noHeadlineText(headline)}
         </p>
         {since ? <p className="mt-1 text-sm text-muted-foreground">Compared {span(since)}.</p> : null}
         {/* The caveat that used to sit in the header: a verdict is read over the whole history, whatever period the report covers. */}

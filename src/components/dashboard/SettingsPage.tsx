@@ -278,7 +278,8 @@ export function SettingsButton({ active, onOpen }: { active: boolean; onOpen: ()
       onClick={onOpen}
     >
       <SlidersHorizontal className="size-3.5" aria-hidden="true" />
-      <span className="hidden sm:inline">Settings</span>
+      {/* The word shows at every width: alone on a phone, the sliders glyph read as "filters" next to the view's scope controls. */}
+      <span>Settings</span>
     </Button>
   );
 }

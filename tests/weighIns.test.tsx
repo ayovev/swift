@@ -169,12 +169,24 @@ describe("the Weigh-ins panel", () => {
     expect(screen.getByLabelText("Weight (lb)")).toHaveValue(null);
   });
 
-  it("prefills the weight with the most recent reading, and with nothing when there is none", () => {
-    const { unmount } = render(<WeighInsPanel scans={scans} weighIns={[w("2026-09-05", 187)]} onSave={vi.fn()} onDelete={vi.fn()} today={TODAY} />);
-    expect(screen.getByLabelText("Weight (lb)")).toHaveValue(187);
+  it("shows the most recent reading as a placeholder, never as a value, so a click can't save a copy of it", () => {
+    const onSave = vi.fn();
+    const { unmount } = render(<WeighInsPanel scans={scans} weighIns={[w("2026-09-05", 187)]} onSave={onSave} onDelete={vi.fn()} today={TODAY} />);
+    expect(screen.getByLabelText("Weight (lb)")).toHaveValue(null);
+    expect(screen.getByLabelText("Weight (lb)")).toHaveAttribute("placeholder", "Last 187");
+    fireEvent.click(screen.getByRole("button", { name: "Save weigh-in" }));
+    expect(onSave).not.toHaveBeenCalled();
     unmount();
     render(<WeighInsPanel scans={[]} weighIns={[]} onSave={vi.fn()} onDelete={vi.fn()} today={TODAY} />);
-    expect(screen.getByLabelText("Weight (lb)")).toHaveValue(null);
+    expect(screen.getByLabelText("Weight (lb)")).not.toHaveAttribute("placeholder");
+  });
+
+  it("names the scans in its title only when it lists some", () => {
+    const { unmount } = render(<WeighInsPanel scans={scans} weighIns={[]} onSave={vi.fn()} onDelete={vi.fn()} today={TODAY} />);
+    expect(screen.getByText("Weigh-ins and InBody scans")).toBeInTheDocument();
+    unmount();
+    render(<WeighInsPanel scans={[]} weighIns={[]} onSave={vi.fn()} onDelete={vi.fn()} today={TODAY} />);
+    expect(screen.getByText("Weigh-ins")).toBeInTheDocument();
   });
 
   it("WGH-02 lists each failing rule and saves nothing", () => {
