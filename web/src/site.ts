@@ -25,9 +25,15 @@ export const TAGLINE = "Training insights, no strings attached.";
  * The header's links. Every page in src/pages that a visitor should find is reachable from here or the footer.
  * The header holds what a first-time visitor is deciding with; About and the legal pages are in the footer.
  */
+/**
+ * The header's links. "Athletes" and "Coaches", not "For athletes": the wordmark beside them already says whose they are,
+ * and the shorter words keep all five on one row down to a 375px phone (Header.astro scrolls the row below that). The
+ * footer and the page titles keep the longer names. A dropdown grouping the two was considered and dropped: it would hide
+ * the "is this for me?" answer behind a hover, for only two destinations.
+ */
 export const NAV = [
-  { href: "/athletes", label: "For athletes" },
-  { href: "/coaches", label: "For coaches" },
+  { href: "/athletes", label: "Athletes" },
+  { href: "/coaches", label: "Coaches" },
   { href: "/pricing", label: "Pricing" },
   { href: "/trust", label: "Your data" },
   { href: "/faq", label: "FAQ" },
