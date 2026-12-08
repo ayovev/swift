@@ -23,8 +23,10 @@ interface Props {
  * A screenshot of the app in the visitor's own mode. The images are the README's (docs/images at the repo root), taken
  * from sample mode, so the site and the README never show two versions of the app. The one exception is the Progress
  * report on For coaches (src/assets/report-progress.png): the README has no report image. It was taken from sample mode
- * with the coach role and the gym name "Sample Gym" (a placeholder, never a real gym's), the period set to Last year. Framed by a hairline ring and nothing
- * else, in keeping with the site's minimal style.
+ * with the coach role and the gym name "Sample Gym" (a placeholder, never a real gym's), the period set to Last year,
+ * from a production build with the browser clock pinned to the day the README images were taken (the sample extends
+ * itself to "today", so the clock sets every date in it). Framed by a hairline ring and nothing else, in keeping with
+ * the site's minimal style.
  */
 const { light, dark, alt, eager = false, crop = "top", caption } = Astro.props;
 const loading = eager ? "eager" : "lazy";

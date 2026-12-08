@@ -33,8 +33,9 @@ const steps = ["Export your log from SugarWOD", "Open the file in Swift", "See w
   {/*
     On a phone the whole 1280px app page shrinks past reading, so below `sm` the frame shows only its upper left: the page
     title, the first totals and the start of the Showing up chart, at about twice the size. The percentages come from the
-    image's own pixels (a 648px-wide region from x 16, y 120, of the 1280px screenshot); margins in percent are fractions of
-    the frame's width, so the crop holds at any phone width. From `sm` up the frame shows the top of the page at 16:10.
+    image's own pixels (a 648 by 680 region from x 16, y 124, of the 1280 by 1040 screenshot), so recheck them whenever
+    that image is re-shot. Margins in percent are fractions of the frame's width, so the crop holds at any phone width.
+    From `sm` up the frame shows the top of the page at 16:10.
   */}
   <div class="mt-20 aspect-[648/680] overflow-hidden rounded-xl bg-background ring-1 ring-border sm:mt-28 sm:aspect-[16/10]">
     <picture>
@@ -46,7 +47,7 @@ const steps = ["Export your log from SugarWOD", "Open the file in Swift", "See w
         alt="Swift's Overview page: totals for days trained, the most recent PR, body weight and the Progress headline, then days trained for each of the last 12 months."
         loading="eager"
         decoding="async"
-        class="-ml-[2.47%] -mt-[18.52%] block h-auto w-[197.53%] max-w-none sm:m-0 sm:w-full"
+        class="-ml-[2.47%] -mt-[19.14%] block h-auto w-[197.53%] max-w-none sm:m-0 sm:w-full"
       />
     </picture>
   </div>
