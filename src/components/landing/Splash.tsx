@@ -100,19 +100,23 @@ export function Splash({ onChoose }: SplashProps) {
   // The texture is revealed through a soft circle that follows the pointer (a
   // finger, on touch). Set on the element as custom properties so it costs no
   // React render per move; with reduced motion the circle stays put.
+  function measureText(button: HTMLButtonElement) {
+    const r = button.getBoundingClientRect();
+    const c = button.querySelector<HTMLElement>("[data-content]")?.getBoundingClientRect();
+    if (!c) return;
+    const pad = 14;
+    button.style.setProperty("--cx", `${c.left - r.left - pad}px`);
+    button.style.setProperty("--cy", `${c.top - r.top - pad}px`);
+    button.style.setProperty("--cw", `${c.width + pad * 2}px`);
+    button.style.setProperty("--ch", `${c.height + pad * 2}px`);
+  }
+
   function track(e: React.PointerEvent<HTMLButtonElement>) {
     if (prefersReducedMotion()) return;
     const r = e.currentTarget.getBoundingClientRect();
     e.currentTarget.style.setProperty("--tx", `${e.clientX - r.left}px`);
     e.currentTarget.style.setProperty("--ty", `${e.clientY - r.top}px`);
-    const c = e.currentTarget.querySelector<HTMLElement>("[data-content]")?.getBoundingClientRect();
-    if (c) {
-      const pad = 14;
-      e.currentTarget.style.setProperty("--cx", `${c.left - r.left - pad}px`);
-      e.currentTarget.style.setProperty("--cy", `${c.top - r.top - pad}px`);
-      e.currentTarget.style.setProperty("--cw", `${c.width + pad * 2}px`);
-      e.currentTarget.style.setProperty("--ch", `${c.height + pad * 2}px`);
-    }
+    measureText(e.currentTarget);
   }
 
   function choose(audience: Audience) {
@@ -139,7 +143,11 @@ export function Splash({ onChoose }: SplashProps) {
             onMouseLeave={() => setHovered(null)}
             onPointerMove={track}
             onPointerDown={track}
-            onFocus={() => setHovered(side.audience)}
+            onFocus={(e) => {
+              setHovered(side.audience);
+              // No pointer to measure from: a keyboard focus still dims the texture behind the text.
+              measureText(e.currentTarget);
+            }}
             onBlur={() => setHovered(null)}
             style={{ flexGrow: grow(side.audience, hovered, chosen) }}
             className={`group relative flex min-h-0 min-w-0 basis-0 flex-col items-start justify-center gap-4 overflow-hidden px-8 py-10 text-left outline-offset-[-6px] focus-visible:outline-2 motion-safe:transition-[flex-grow] motion-safe:duration-500 motion-safe:ease-out sm:px-14 md:px-16 lg:px-24 ${side.className}`}
