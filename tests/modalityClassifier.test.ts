@@ -3,9 +3,11 @@ import { classifyModality, classifyMovements, findMovements, findRowMovements } 
 import { classifiableText } from "@/lib/classify/matcher";
 import { MOVEMENT_LEXICON } from "@/lib/classify/movementLexicon";
 import { familiesOf, hasFamily, hasMovement, MOVEMENT_FAMILIES } from "@/lib/classify/movementFamilies";
-import { parseRows } from "@/lib/analytics/buildDashboardData";
+import { parseRows, rowMovements } from "@/lib/analytics/buildDashboardData";
+import { rxVersionText } from "@/lib/analytics/rxVersion";
 import { labelInSentence } from "@/lib/analytics/buildMovementData";
 import { loadSampleRows } from "./fixtures/sampleRows";
+import { workoutRow } from "./fixtures/rows";
 import { MODALITY_LIST, type ModalitySplit } from "@/types/modality";
 
 /** Classify from raw workout fields, the way the pipeline does. */
@@ -321,7 +323,7 @@ describe("movement ids and families", () => {
   it("computes each row's movements once, in parseRows", async () => {
     const parsed = parseRows(await loadSampleRows());
     expect(parsed.length).toBeGreaterThan(1000);
-    for (const row of parsed) expect(row.movements).toEqual(findRowMovements(row.raw));
+    for (const row of parsed) expect(row.movements).toEqual(rowMovements(row.raw));
   });
 });
 
@@ -366,10 +368,15 @@ describe("barbell_lift takes priority over the text", () => {
   it("does not move any row's modality split on the sample export", async () => {
     // Every lift SugarWOD types is weightlifting and the hits it displaces are
     // weightlifting too, so priority changes identities, never the M/W/G split.
+    // The text-only side reads what the row does (an RX row's RX version, a bare
+    // squat beside air squats dropped), so only the typed field's priority differs.
     const parsed = parseRows(await loadSampleRows());
     let typed = 0;
     for (const r of parsed) {
-      expect(classifyMovements(r.movements).split, r.raw.title).toEqual(classifyModality(r.text).split);
+      const description = r.raw.rx_or_scaled === "RX" ? rxVersionText(r.raw.description) : r.raw.description;
+      const textOnly = findMovements(classifiableText({ ...r.raw, description }));
+      const deduped = textOnly.some((m) => m.id === "air-squats") ? textOnly.filter((m) => m.id !== "squat") : textOnly;
+      expect(classifyMovements(r.movements).split, r.raw.title).toEqual(classifyMovements(deduped).split);
       if (r.movements.some((m) => m.source === "barbell_lift")) typed++;
     }
     // Roughly a quarter of the export names a lift in the typed field.
@@ -581,5 +588,36 @@ describe("movement labels are in sentence case", () => {
     expect(labelInSentence("Hanging L-sit")).toBe("hanging L-sit");
     expect(labelInSentence("Turkish get-up")).toBe("Turkish get-up");
     expect(labelInSentence("Zercher squat")).toBe("Zercher squat");
+  });
+});
+
+describe("what a workout's split counts", () => {
+  const split = (title: string, description: string, rx_or_scaled: string) =>
+    classifyMovements(rowMovements(workoutRow({ date: "05/25/2026", title, description, rx_or_scaled }))).split;
+  const murph =
+    "- RX -For time:1-mile run100 pull-ups200 push-ups300 air squats1-mile run- Partition the pull-ups, push-ups, and squats as needed." +
+    "- BEGINNER -For time:800-m run50 ring rows100 push-ups150 air squats800-m run";
+
+  it("reads an RX workout's RX version only, and a scaled one's every version", () => {
+    // Murph is a run, pull-ups, push-ups and air squats: 25 M / 75 G. The Beginner ring rows are not part of it.
+    expect(split("MURPH", murph, "RX")).toEqual({ M: 25, W: 0, G: 75 });
+    // A Scaled flag does not say which easier version was done, so every version is still read.
+    expect(rowMovements(workoutRow({ date: "05/25/2026", title: "MURPH", description: murph, rx_or_scaled: "SCALED" })).map((m) => m.id)).toContain("ring-rows");
+  });
+
+  it("drops a bare squat that refers back to air squats", () => {
+    expect(findRowMovements({ title: "MURPH", description: "300 air squats. Partition the squats as needed." }).map((m) => m.id)).toEqual(["air-squats"]);
+    // Without air squats, a bare squat stays what the lexicon says it is.
+    expect(findRowMovements({ title: "Strength", description: "5x5 squats" }).map((m) => m.id)).toEqual(["squat"]);
+  });
+
+  it("gives named benchmarks one split each on the sample export, where their RX versions agree", async () => {
+    // Measured: before these rules Helen had 2 splits, Diane 3 and Nicole 2, from easier-version movements.
+    const parsed = parseRows(await loadSampleRows());
+    const splits = (title: string, flag: string) =>
+      new Set(parsed.filter((r) => r.titleNorm === title && r.raw.rx_or_scaled === flag).map((r) => JSON.stringify(classifyMovements(r.movements).split)));
+    for (const title of ["HELEN", "DIANE", "NICOLE"]) expect(splits(title, "RX").size, title).toBe(1);
+    const murph2026 = parsed.find((r) => r.titleNorm === "MURPH" && r.raw.date === "05/25/2026")!;
+    expect(classifyMovements(murph2026.movements).split).toEqual({ M: 25, W: 0, G: 75 });
   });
 });

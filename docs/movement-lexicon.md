@@ -19,6 +19,14 @@ still searched for other movements, but a family's *generic* bare word (`Movemen
 session is not also a vague squat. Rows with no recognized typed lift behave exactly as before. Measured on the
 sample: 279 of 1,209 rows have the field, 25 rows' identities changed and no modality split moved (all typed lifts
 are W). A lift named only as the base of a percentage ("75% of snatch") is not read as that movement: see the next paragraph.
+**An RX workout's movements are its RX version's.** A description often spells out every version (`- RX -`, `- INTERMEDIATE -`,
+`- BEGINNER -`), and reading all of them put the Beginner ring rows into Murph's split and Fran's. `rowMovements()`
+(`buildDashboardData.ts`) reads an RX-flagged row's RX version only (`rxVersion.ts`); a SCALED or unflagged row still reads every
+version, because its flag does not say which one was done. Domain tags still read the whole text (the parity fixture pins them).
+**A bare "squat" beside air squats is those air squats.** Murph's "300 air squats ... Partition the ... squats" counted a second,
+weightlifting squat; `findRowMovements()` drops the bare word when air squats are named. Measured on the sample, the two together:
+96 rows' splits changed (86 from the RX version, 10 from the squat), the all-time average moved by under a point (M 13.9 to 14.1,
+G 24.9 to 24.7), no workout became unclassified, and the RX logs of Helen, Diane and Nicole now share one split each.
 **Variants are their own ids, and their family keeps them.** CrossFit's movement list separates strict, kipping and
 butterfly pull-ups, the GHD movements, legless and L-sit rope climbs, walking and front-rack lunges and so on, so each
 is a lexicon id (`strict-pull-ups`) and a member of its family (`pull-up`); picking the family still finds every variant,

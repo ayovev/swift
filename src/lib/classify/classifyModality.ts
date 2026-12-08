@@ -99,7 +99,7 @@ export function findRowMovements(fields: {
   const typed = findMovements((fields.barbell_lift ?? "").toLowerCase()).map(
     (hit): MovementHit => ({ ...hit, source: "barbell_lift", implement: "barbell" })
   );
-  if (typed.length === 0) return fromText;
+  if (typed.length === 0) return dropSquatBesideAirSquats(fromText);
 
   const typedIds = new Set(typed.map((h) => h.id));
   const dropGeneric = new Set<string>();
@@ -109,7 +109,18 @@ export function findRowMovements(fields: {
       dropGeneric.add(family.generic);
     }
   }
-  return [...typed, ...fromText.filter((h) => !typedIds.has(h.id) && !dropGeneric.has(h.id))];
+  return dropSquatBesideAirSquats([...typed, ...fromText.filter((h) => !typedIds.has(h.id) && !dropGeneric.has(h.id))]);
+}
+
+/**
+ * A bare "squat" in a workout that also names air squats is those air squats again, not a second, loaded movement: Murph's
+ * "300 air squats" is followed by "Partition the pull-ups, push-ups, and squats as needed". Counting both gave the workout a
+ * weightlifting share it does not have. Measured on the sample export: 7 workouts named both (three Murphs, Loredo and three
+ * others), and in every one the bare word referred back to the air squats. Only air squats drop it: a barbell squat beside a bare
+ * "squats" was not audited, and the typed-lift rule above already covers a squat named in `barbell_lift`.
+ */
+function dropSquatBesideAirSquats(hits: MovementHit[]): MovementHit[] {
+  return hits.some((h) => h.id === "air-squats") ? hits.filter((h) => h.id !== "squat") : hits;
 }
 
 /**

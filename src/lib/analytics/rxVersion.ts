@@ -6,8 +6,9 @@
  *
  * The markers are SugarWOD's own uppercase level names between hyphens (`- RX -`, `- INTERMEDIATE -`, `- BEGINNER -`, `- SCALED -`,
  * `- FOUNDATIONS -`, `- JUST MOVE -`), matched case-sensitively so a movement written in lowercase never reads as a marker. Text before the
- * first marker is shared by every version and stays. With no markers the whole description is the one version. Used by the Skills report
- * only (docs/reports.md, R-21): it does not touch `ParsedRow`, `classifiableText()` or the parity fixture.
+ * first marker is shared by every version and stays. With no markers the whole description is the one version. `rowMovements` in
+ * `buildDashboardData.ts` uses it for an RX row's movements (so the modality split, the Movements view and the Skills report all read the RX
+ * version); it does not touch `classifiableText()`, the domain tags or the parity fixture.
  */
 const MARKER = /-\s*(RX|INTERMEDIATE|BEGINNER|SCALED|FOUNDATIONS|JUST MOVE)\s*-/g;
 
