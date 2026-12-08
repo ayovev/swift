@@ -49,7 +49,7 @@ const SIDES: {
 // Reveal circle around the pointer, minus a soft ellipse over the text block (measured into --cx/--cy/--cw/--ch
 // on pointer events), so a texture never sits behind a word.
 function revealMask(radius: number): React.CSSProperties {
-  const value = `radial-gradient(circle ${radius}px at var(--tx, 50%) var(--ty, 50%), #000 0%, transparent 100%), radial-gradient(closest-side, rgb(0 0 0 / 0.85) 60%, transparent 100%)`;
+  const value = `radial-gradient(circle ${radius}px at var(--tx, 50%) var(--ty, 50%), #000 0%, transparent 100%), radial-gradient(closest-side, rgb(0 0 0 / 0.6) 60%, transparent 100%)`;
   const size = `100% 100%, calc(var(--cw, 0px) * 1.7) calc(var(--ch, 0px) * 1.7)`;
   const position = `0 0, calc(var(--cx, 0px) - var(--cw, 0px) * 0.35) calc(var(--cy, 0px) - var(--ch, 0px) * 0.35)`;
   return {
