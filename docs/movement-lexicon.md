@@ -27,6 +27,14 @@ version, because its flag does not say which one was done. Domain tags still rea
 weightlifting squat; `findRowMovements()` drops the bare word when air squats are named. Measured on the sample, the two together:
 96 rows' splits changed (86 from the RX version, 10 from the squat), the all-time average moved by under a point (M 13.9 to 14.1,
 G 24.9 to 24.7), no workout became unclassified, and the RX logs of Helen, Diane and Nicole now share one split each.
+**The workout decides what a bare "squat" is** (`readBareSquat` in `classifyModality.ts`). Beside any named squat (air, back, front,
+overhead, ...) it is a second mention and is dropped ("50 overhead squats ... split the rope climbs and squats"). In a workout with no
+typed lift, no load or implement in the text (a weight vest does not count) and no snatch, clean or thruster, it is air squats: Cindy's
+"15 squats", Murph's "300 Squats". Otherwise it stays weightlifting (dumbbell squats, a split squat "w/ load", "Medball Squat and pass",
+"(full squat)" snatches). `oh squat` is an alias of the overhead squat ("OH Squats", glued "SnatchOH Squat"). Measured on the sample:
+21 rows' movements changed, every one checked by eye: 8 bare squats became air squats, 10 second mentions were dropped and 3 OH squats
+became overhead squats; 14 splits moved, the average moved by 0.3 points, no domain tag moved, and every Cindy, Loredo and RX Murph log
+now shares one split.
 **Variants are their own ids, and their family keeps them.** CrossFit's movement list separates strict, kipping and
 butterfly pull-ups, the GHD movements, legless and L-sit rope climbs, walking and front-rack lunges and so on, so each
 is a lexicon id (`strict-pull-ups`) and a member of its family (`pull-up`); picking the family still finds every variant,

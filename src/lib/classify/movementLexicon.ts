@@ -189,8 +189,12 @@ export const MOVEMENT_LEXICON: readonly MovementEntry[] = [
   { id: "front-squat", phrase: "front squat", modality: "W", label: "Front squat", skill: SKILLS.frontSquat },
   { id: "overhead-squat", phrase: "overhead squat", modality: "W", label: "Overhead squat", skill: SKILLS.overheadSquat },
   { id: "overhead-squat", phrase: "ohs", modality: "W", label: "Overhead squat", mode: "token", skill: SKILLS.overheadSquat },
+  // "OH Squats" and "SnatchOH Squat" (glued) in the sample read as a bare squat. Substring, not token, for the glued shape.
+  { id: "overhead-squat", phrase: "oh squat", modality: "W", label: "Overhead squat", skill: SKILLS.overheadSquat },
   // Bare "squat" is weightlifting by default; "air squat" below claims the
-  // bodyweight case first because it is the longer phrase.
+  // bodyweight case first because it is the longer phrase. The workout can
+  // still decide otherwise (a second mention of a named squat, or a bodyweight
+  // workout's squats): see readBareSquat in classifyModality.ts.
   { id: "squat", phrase: "squat", modality: "W", label: "Squat", skill: null },
   { id: "thruster", phrase: "thruster", modality: "W", label: "Thruster", skill: SKILLS.thruster },
   { id: "press", phrase: "press", modality: "W", label: "Press", exclude: ["impress", "pressure"], skill: null },

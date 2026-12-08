@@ -288,7 +288,8 @@ sample is in `docs/movement-lexicon.md`; read it before changing `movementLexico
 - **`barbell_lift` outranks the text**: `findRowMovements()` reads it first through the same lexicon, and a family's generic bare word ("squat", "clean") is dropped when the typed lift is a more
   specific member. A lift named only as the base of a percentage is not read as that movement.
 - **An RX workout's movements are its RX version's** (`rowMovements` in `buildDashboardData.ts`, over `rxVersion.ts`): a movement named only in an easier version was not done, and counting it gave one
-  benchmark several splits. A SCALED or unflagged row still reads every version. **A bare "squat" beside air squats is those air squats** (`findRowMovements`). Neither touches the domain tags.
+  benchmark several splits. A SCALED or unflagged row still reads every version. **The workout decides what a bare "squat" is** (`readBareSquat` in `classifyModality.ts`): beside a named squat it is
+  a second mention and is dropped; in a workout with no typed lift, load, implement, snatch, clean or thruster it is air squats; otherwise weightlifting. Neither touches the domain tags.
 - **A brand or a pace is not a movement** (`assault bike`, `echo bike` are aliases of `bike`; `sprint` of `run`). Bare equipment words (`db`, `kb`, `dumbbell`, `kettlebell`) are deliberately **not**
   lexicon entries, and dumbbell and kettlebell versions of lifts are not separate ids.
 - **Implement is a label on a movement, not a movement** (`MovementHit.implement`, read from the words directly before the first mention). It never adds a movement or moves a split.

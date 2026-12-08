@@ -1,7 +1,7 @@
 import { findImplementWords, implementBefore } from "./implement";
 import { classifiableText, findAllMatches, findPercentBases, type MatchRange } from "./matcher";
-import { MOVEMENT_FAMILIES } from "./movementFamilies";
-import { LEXICON_BY_SPECIFICITY, type MovementEntry } from "./movementLexicon";
+import { familiesOf, MOVEMENT_FAMILIES } from "./movementFamilies";
+import { LEXICON_BY_SPECIFICITY, MOVEMENT_LEXICON, type MovementEntry } from "./movementLexicon";
 import { MODALITY_LIST } from "@/types/modality";
 import type {
   Modality,
@@ -99,7 +99,7 @@ export function findRowMovements(fields: {
   const typed = findMovements((fields.barbell_lift ?? "").toLowerCase()).map(
     (hit): MovementHit => ({ ...hit, source: "barbell_lift", implement: "barbell" })
   );
-  if (typed.length === 0) return dropSquatBesideAirSquats(fromText);
+  if (typed.length === 0) return readBareSquat(fromText, fields);
 
   const typedIds = new Set(typed.map((h) => h.id));
   const dropGeneric = new Set<string>();
@@ -109,18 +109,43 @@ export function findRowMovements(fields: {
       dropGeneric.add(family.generic);
     }
   }
-  return dropSquatBesideAirSquats([...typed, ...fromText.filter((h) => !typedIds.has(h.id) && !dropGeneric.has(h.id))]);
+  return readBareSquat([...typed, ...fromText.filter((h) => !typedIds.has(h.id) && !dropGeneric.has(h.id))], fields);
 }
 
+/** The squats a bare "squat" can be a second mention of: air squats and every named squat. */
+const NAMED_SQUATS = new Set(["air-squats", ...(MOVEMENT_FAMILIES.find((f) => f.id === "squat")?.members ?? [])].filter((id) => id !== "squat"));
+/** A load written into the workout: "95 lb", "(35/50)", "%", "RM", "heavy", "load", or sets such as "5x3". */
+const LOAD_WORDS = /\d\s*(lb|lbs|#|kg)\b|\(\s*\d+\s*\/\s*\d+|%|\brm\b|\bload|\bheavy|\d\s*x\s*\d/;
+/** An implement that makes a squat a loaded one. */
+const IMPLEMENT_WORDS = /\b(db|dbs|dumbbells?|kb|kbs|kettlebells?|barbell|bb|med\s?ball|medicine ball|wall[- ]?ball|sandbag|plate)/;
+const AIR_SQUAT = MOVEMENT_LEXICON.find((e) => e.id === "air-squats")!;
+
 /**
- * A bare "squat" in a workout that also names air squats is those air squats again, not a second, loaded movement: Murph's
- * "300 air squats" is followed by "Partition the pull-ups, push-ups, and squats as needed". Counting both gave the workout a
- * weightlifting share it does not have. Measured on the sample export: 7 workouts named both (three Murphs, Loredo and three
- * others), and in every one the bare word referred back to the air squats. Only air squats drop it: a barbell squat beside a bare
- * "squats" was not audited, and the typed-lift rule above already covers a squat named in `barbell_lift`.
+ * What a bare "squat" is. The lexicon reads it as weightlifting by default; the workout decides otherwise in two cases, both
+ * measured on the sample export and checked row by row:
+ *
+ * - **A second mention of a named squat is dropped.** Murph's "300 air squats ... Partition the ... squats", or "50 overhead squats
+ *   ... split the rope climbs and squats": the bare word refers back, and counting it added a squat the workout does not have.
+ * - **A bodyweight workout's squat is an air squat.** Cindy's "15 squats" and Murph's "300 Squats" name no load. With no typed lift,
+ *   no load or implement in the text, and no snatch, clean or thruster (where "squat" names how the lift is caught), it is read as
+ *   air squats (gymnastics). A weight vest is not a load on the squat, so a clause naming one is ignored. The bare word stays
+ *   weightlifting otherwise: dumbbell squats, a Bulgarian split squat "w/ load", "Medball Squat and pass", "(full squat)" snatches.
+ *
+ * `fields` is the text the row was read from (an RX row's RX version, through `rowMovements`).
  */
-function dropSquatBesideAirSquats(hits: MovementHit[]): MovementHit[] {
-  return hits.some((h) => h.id === "air-squats") ? hits.filter((h) => h.id !== "squat") : hits;
+function readBareSquat(hits: MovementHit[], fields: { title?: string | null; description?: string | null; barbell_lift?: string | null }): MovementHit[] {
+  const bare = hits.find((h) => h.id === "squat" && h.source === "text");
+  if (!bare) return hits;
+  if (hits.some((h) => NAMED_SQUATS.has(h.id))) return hits.filter((h) => h !== bare);
+  if ((fields.barbell_lift ?? "").trim() !== "") return hits;
+  const text = classifiableText({ title: fields.title ?? "", description: fields.description ?? "", barbell_lift: "" })
+    .split(/[.•\n]|- /)
+    .filter((clause) => !/\bvest\b/.test(clause))
+    .join(" ");
+  if (LOAD_WORDS.test(text) || IMPLEMENT_WORDS.test(text)) return hits;
+  if (hits.some((h) => h.id === "thruster" || familiesOf(h.id).some((f) => f === "snatch" || f === "clean"))) return hits;
+  const { id, label, modality } = AIR_SQUAT;
+  return hits.map((h) => (h === bare ? { ...h, id, label, modality } : h));
 }
 
 /**
