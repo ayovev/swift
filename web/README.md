@@ -23,7 +23,13 @@ npm run typecheck   # astro check
   directory. The app's install, build and tests at the repo root don't see it.
 - **The app's look, not a copy of it.** `src/styles/global.css` imports the app's `src/index.css` (tokens, dark mode,
   base layer). The site is monotone: filled buttons, links and the keyboard focus outline are ink (`--foreground`),
-  never the accent, so it loads no accent stylesheet. The wordmark, favicons and screenshots are read from the app's folders and the README's `docs/images`. Change them there.
+  never the accent, so it loads no accent stylesheet. The wordmark, favicons and screenshots are read from the app's
+  folders and the README's `docs/images`. Change them there. The one image of its own is the printed Progress report on
+  For coaches (`src/assets/report-progress.png`), because the README has none.
+- **Every page is built like Home.** A heading, at most one screenshot, then statements set large with one line under
+  each (`src/components/Statements.astro`), numbered steps the same way (`src/components/Steps.astro`), short sections
+  side by side, and at most one link where there is more to read. The detail lives on the FAQ and the Trust page, not on
+  the audience pages. Privacy and Terms are the exception: they are read in full.
 - **Static, with its own CSP.** Every page is pre-rendered HTML. `vercel.json` here allows scripts, styles, images and
   connections from this origin only, plus one inline script (the dark-mode switch in `src/themeScript.ts`) by hash.
   `tests/headers.test.ts` fails if that script changes without the hash. A form host or an embed is added here, never to
@@ -33,6 +39,12 @@ npm run typecheck   # astro check
 - **The wordmark in the page source is generated.** `src/wordmarkTrace.ts` is traced from the app's wordmark by
   `scripts/traceWordmark.ts` (run `node scripts/traceWordmark.ts` here; it uses the Playwright already on the machine).
   Run it again after the wordmark changes, rather than editing the trace by hand.
+- **Re-shooting the screenshots.** Take them from a production build of the app (`npm run build`, then
+  `npx vite preview` at the repo root) in sample mode (`?demo`) at 1280 by 1040, with the browser clock pinned to the
+  last day of a month. The sample extends itself to "today", so the clock sets every date in the pictures, and on any
+  other day Overview's current month is a short hatched bar that reads like the athlete stopped training. Shoot the
+  report on the same day: coach role, gym name "Sample Gym", period Last year, the top of the sheet at 16:10. Then check
+  the home page's phone crop of Overview (the comment above it in `src/pages/index.astro` gives the region).
 - **TypeScript 6, not 7.** `astro check` doesn't support TypeScript 7 yet. The app at the root stays on 7.
 
 ## Before tryswift.io serves this site

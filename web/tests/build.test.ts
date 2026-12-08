@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { CONTACT_EMAIL, NOT_AFFILIATED } from "../src/site";
 import { SOURCE_NOTE } from "../src/sourceNote";
 import { THEME_SCRIPT } from "../src/themeScript";
+import { WORDMARK_TRACE } from "../src/wordmarkTrace";
 
 /**
  * Checks the built site (dist/), which `npm test` builds first. These are the promises the CSP and the decision record
@@ -105,6 +106,46 @@ describe("built pages", () => {
     expect(svg.match(/data-lit/g)).toHaveLength(14);
     expect(decode(page.html)).toContain("Page not found");
     expect(page.html).toMatch(/<a\b[^>]*href="\/"[^>]*>Go to the home page/);
+  });
+
+  it("draws every segment of the source wordmark's 5 the same shape", () => {
+    // The trace is half blocks: each character is one pixel wide and two tall. Unpack it into pixels.
+    const pixel = (x: number, y: number): boolean => {
+      const ch = [...(WORDMARK_TRACE[Math.floor(y / 2)] ?? "")][x] ?? " ";
+      return ch === "█" || (y % 2 === 0 ? ch === "▀" : ch === "▄");
+    };
+    // Each segment's 12 by 4 box, flat ones read across and upright ones read down, so all five should match.
+    const box = (left: number, top: number, upright: boolean): string =>
+      Array.from({ length: 4 }, (_, j) =>
+        Array.from({ length: 12 }, (_, i) => (upright ? pixel(left + j, top + i) : pixel(left + i, top + j)) ? "#" : " ").join(""),
+      ).join("|");
+    const segments = [box(3, 0, false), box(0, 3, true), box(3, 14, false), box(14, 17, true), box(3, 28, false)];
+    expect(segments[0]).toMatch(/#/);
+    for (const segment of segments) expect(segment).toBe(segments[0]);
+  });
+
+  it("links every page from the footer, which is the site map", () => {
+    const home = pages.find((p) => routeOf(p.path) === "/")!;
+    const footer = /<footer[\s\S]*<\/footer>/.exec(home.html)![0];
+    const linked = new Set([...footer.matchAll(/href="(\/[^"#?]*)"/g)].map((m) => m[1]!.replace(/\/$/, "") || "/"));
+    for (const route of routes) if (route !== "/" && route !== "/404") expect(linked, route).toContain(route);
+  });
+
+  it("animates the 404 only for a reader who has not asked for reduced motion", () => {
+    const css = walk(DIST).filter((p) => p.endsWith(".css")).map((p) => readFileSync(p, "utf8")).join("\n");
+    expect(css).toMatch(/animation:[^;}]*segment-on/);
+    // Remove every prefers-reduced-motion: no-preference block (braces balanced); no use of the animation may remain.
+    let outside = "";
+    let i = 0;
+    for (const m of css.matchAll(/@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{/g)) {
+      outside += css.slice(i, m.index);
+      let depth = 1;
+      let j = m.index + m[0].length;
+      for (; depth > 0 && j < css.length; j++) depth += css[j] === "{" ? 1 : css[j] === "}" ? -1 : 0;
+      i = j;
+    }
+    outside += css.slice(i);
+    expect(outside).not.toMatch(/animation:[^;}]*segment-on/);
   });
 
   it("is monotone: no page loads an accent stylesheet, and none is built", () => {
