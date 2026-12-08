@@ -204,7 +204,7 @@ export function MovementsTab({
               date: workout.date,
               title: workout.title,
               reason: matched.map((m) => (m.implement === undefined ? m.label : `${m.label} (${m.implement})`)).join(", "),
-              detail: `matched on ${matched.map((m) => (m.source === "barbell_lift" ? `"${m.phrase}" (lift field)` : `"${m.phrase}"`)).join(", ")}`,
+              ...matchDetail(matched),
               // A lift-field match isn't in the text, so only the text's own phrases are marked.
               highlight: matched.filter((m) => m.source !== "barbell_lift").map((m) => m.phrase),
             }))}
@@ -216,4 +216,17 @@ export function MovementsTab({
       </Card>
     </div>
   );
+}
+
+/**
+ * What the badge beside a row does not already say: the phrase that matched when it differs from the movement's label
+ * ("squats" for Squat), and "from the lift field" for a typed lift, whose phrase is not in the text to mark. A phrase that is
+ * the label itself is left out, because the row said it twice ("matched on "back squat"" beside "Back squat").
+ */
+export function matchDetail(matched: readonly { label: string; phrase: string; source?: string }[]): { detail?: string } {
+  const parts = matched.flatMap((m) =>
+    m.source === "barbell_lift" ? ["from the lift field"] : m.phrase.toLowerCase() === m.label.toLowerCase() ? [] : [`matched on "${m.phrase}"`]
+  );
+  const unique = [...new Set(parts)];
+  return unique.length ? { detail: unique.join(", ") } : {};
 }

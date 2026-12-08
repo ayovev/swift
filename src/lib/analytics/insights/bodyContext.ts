@@ -11,7 +11,10 @@
  *   same way, share = |body weight % / lift %|: under 25% "A little", 25% to 75% "About half", over 75% under 100% "Most";
  *   100% or more: "Body weight rose at least as much as the lift (+3.0% vs +1.4%)." (or fell), because dividing by a small lift change
  *   gives a share that swings with the next session;
- *   the other way: "Body weight fell 4 lb while the lift rose: relative to body weight, +11.2%."
+ *   the other way: "Relative to body weight, the lift rose 11.2%." (the line above it already says what body weight did; it used to
+ *   say it again, "Body weight fell 4 lb while…").
+ * Every first line opens with the two weights ("Body weight 180 to 176 lb"), whether or not a scan adds lean and fat mass, so two rows
+ * read the same way.
  */
 import { PV_BODY_INTERPOLATION_GAP_DAYS, PV_BODY_NEAREST_READING_DAYS } from "../insightConfig";
 import { monthYear } from "./display";
@@ -86,7 +89,7 @@ export function bodyContextLines(input: BodyContextInput, readings: readonly Bod
   const fat = [valueAt(input.from, readings, "fatLb"), valueAt(input.to, readings, "fatLb")];
   const first =
     lean[0] !== null && lean[1] !== null && fat[0] !== null && fat[1] !== null
-      ? `Body weight ${signedLb(delta)}: lean ${signedLb((lean[1] as number) - (lean[0] as number))}, fat ${signedLb((fat[1] as number) - (fat[0] as number))}.`
+      ? `Body weight ${lb(a)} to ${lb(b)} lb (${signedLb(delta)}): lean ${signedLb((lean[1] as number) - (lean[0] as number))}, fat ${signedLb((fat[1] as number) - (fat[0] as number))}.`
       : `Body weight ${lb(a)} to ${lb(b)} lb (${signedLb(delta)}) over the same span.`;
 
   let relation: string | null = null;
@@ -102,7 +105,7 @@ export function bodyContextLines(input: BodyContextInput, readings: readonly Bod
       else relation = "A little of this change is body weight.";
     } else {
       const relative = roundHalfAway(((input.bests.recent / b) / (input.bests.previous / a) - 1) * 100, 1);
-      relation = `Body weight ${delta > 0 ? "rose" : "fell"} ${Math.round(Math.abs(delta))} lb while the lift ${liftPct > 0 ? "rose" : "fell"}: relative to body weight, ${signedPct(relative)}.`;
+      relation = `Relative to body weight, the lift ${relative >= 0 ? "rose" : "fell"} ${Math.abs(relative).toFixed(1)}%.`;
     }
   }
   return { first, relation };

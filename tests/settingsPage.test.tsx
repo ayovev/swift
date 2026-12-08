@@ -66,6 +66,18 @@ describe("SettingsPage", () => {
     expect(section).toHaveTextContent("Athlete");
   });
 
+  it("says what the role changes beyond the upload page's wording, before and in the switch", async () => {
+    localStorage.setItem("swift.audience", "athlete");
+    renderSheet("upload");
+    const section = await screen.findByRole("region", { name: "Role" });
+    expect(section).toHaveTextContent("As an athlete you also get a reminder when a file gets old.");
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Switch to coach?" });
+    expect(dialog).toHaveTextContent("Settings gains Branding for reports, and reminders about old files stop.");
+    fireEvent.click(screen.getByRole("button", { name: "Switch to coach" }));
+    expect(section).toHaveTextContent("As a coach you also get Branding for reports.");
+  });
+
   it("leaves the role alone when the change is canceled", async () => {
     localStorage.setItem("swift.audience", "athlete");
     renderSheet("upload");

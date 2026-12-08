@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { MovementsTab } from "@/components/dashboard/MovementsTab";
+import { MovementsTab, matchDetail } from "@/components/dashboard/MovementsTab";
 import { buildInsights } from "@/lib/analytics/buildInsights";
 import {
   buildMovementData,
@@ -20,6 +20,18 @@ const rows = [
   workoutRow({ date: "02/10/2024", title: "D", description: "5 clean & jerk" }),
 ];
 const data = buildMovementData(parseRows(rows));
+
+describe("a workout row's match detail", () => {
+  // The badge already names the movement; the detail adds only what it doesn't say.
+  it("leaves out a phrase that is the movement's own label", () => {
+    expect(matchDetail([{ label: "Squat", phrase: "squat" }, { label: "Back squat", phrase: "back squat" }])).toEqual({});
+  });
+
+  it("shows a phrase that differs from the label, and a typed lift's source once", () => {
+    expect(matchDetail([{ label: "Bike", phrase: "assault bike" }])).toEqual({ detail: 'matched on "assault bike"' });
+    expect(matchDetail([{ label: "Front squat", phrase: "front squat", source: "barbell_lift" }])).toEqual({ detail: "from the lift field" });
+  });
+});
 
 describe("movements view data", () => {
   it("counts a family by every variant and a movement by itself", () => {

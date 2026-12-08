@@ -2,7 +2,7 @@ import dayjs from "dayjs";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
-import { bodySourcesCaption } from "@/components/dashboard/overview/OverviewPanels";
+import { bodySourcesCaption, weightTicks } from "@/components/dashboard/overview/OverviewPanels";
 import { LiftsTab } from "@/components/dashboard/LiftsTab";
 import { classifySubjects } from "@/lib/analytics/insights/headline";
 import { buildProgressSubjects } from "@/lib/analytics/insights/sessions";
@@ -112,6 +112,26 @@ describe("latestPrStat", () => {
       moreThatDay: 1,
       recentCount: 3,
     });
+  });
+});
+
+describe("weightTicks", () => {
+  const ms = (d: string) => dayjs(d).valueOf();
+  const labels = (a: string, b: string) => weightTicks(ms(a), ms(b)).map((t) => dayjs(t).format("YYYY-MM-DD"));
+
+  it("labels a four-year line by year, not every few months", () => {
+    expect(labels("2022-12-16", "2026-12-08")).toEqual(["2023-01-01", "2024-01-01", "2025-01-01", "2026-01-01"]);
+  });
+
+  it("steps a shorter line by quarter or month, never more than six labels", () => {
+    expect(labels("2025-11-20", "2026-11-01")).toEqual(["2026-01-01", "2026-03-01", "2026-05-01", "2026-07-01", "2026-09-01", "2026-11-01"]);
+    expect(labels("2024-11-20", "2026-11-01")).toEqual(["2025-01-01", "2025-07-01", "2026-01-01", "2026-07-01"]);
+    expect(labels("2026-06-15", "2026-10-20")).toEqual(["2026-07-01", "2026-08-01", "2026-09-01", "2026-10-01"]);
+    for (const [a, b] of [["2016-03-02", "2026-12-08"], ["2024-02-10", "2026-12-08"]] as const) expect(labels(a, b).length).toBeLessThanOrEqual(6);
+  });
+
+  it("labels a line inside a month or so at its two ends", () => {
+    expect(labels("2026-11-03", "2026-11-28")).toEqual(["2026-11-03", "2026-11-28"]);
   });
 });
 
