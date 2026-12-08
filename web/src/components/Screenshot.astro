@@ -50,18 +50,33 @@ const loading = eager ? "eager" : "lazy";
         </picture>
       </div>
     ) : (
-      <picture>
-        {dark && <source media="(prefers-color-scheme: dark)" srcset={dark.src} />}
-        <img
-          src={light.src}
-          width={light.width}
-          height={light.height}
-          alt={alt}
-          loading={loading}
-          decoding="async"
-          class="aspect-[16/10] h-auto w-full rounded-xl object-cover object-top ring-1 ring-border"
-        />
-      </picture>
+      <div class="relative overflow-hidden rounded-xl ring-1 ring-border">
+        <picture>
+          {dark && <source media="(prefers-color-scheme: dark)" srcset={dark.src} />}
+          <img
+            src={light.src}
+            width={light.width}
+            height={light.height}
+            alt={alt}
+            loading={loading}
+            decoding="async"
+            class="block aspect-[16/10] h-auto w-full object-cover object-top"
+          />
+        </picture>
+        {/*
+          The 16:10 frame ends wherever the page's content happens to be, often through a line of text, which read as a
+          broken image. The fade makes the cut read as "the page goes on" and survives a re-shoot. It fades to the image's
+          own surface: the page's background when the image follows the mode, white for a light-only image (a report).
+        */}
+        <div
+          aria-hidden="true"
+          class:list={[
+            "pointer-events-none absolute inset-x-0 bottom-0 h-1/5 bg-linear-to-b from-transparent",
+            dark ? "to-background" : "to-white",
+          ]}
+        >
+        </div>
+      </div>
     )
   }
   {
