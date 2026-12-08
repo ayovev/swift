@@ -137,6 +137,14 @@ describe("Changes you made", () => {
     expect(screen.getByRole("checkbox", { name: /^Changes you made/ })).toBeDisabled();
   });
 
+  it("gives an entry with no before and after one line, leaving the shortfall's detail to the Timeline", () => {
+    const short: TimelineEntry = { id: "s", initiation: "changed", area: "training", name: "Two-week test", startDate: "2025-06-02", endDate: "2025-06-15" };
+    renderReport({ timeline: [short] });
+    const item = within(within(sheet()).getByTestId("report-changes")).getByTestId("report-change");
+    expect(item).toHaveTextContent(/No before and after yet: \d+ of the 3 lifts or benchmarks it needs have enough sessions on both sides\. The Timeline shows what is missing\./);
+    expect(item).not.toHaveTextContent(/Closest|sessions before|more$/);
+  });
+
   it("gives an entry the athlete changed a before and after, and an entry that happened only a context line", () => {
     renderReport({ timeline: [changed, happened] });
     const section = within(sheet()).getByTestId("report-changes");

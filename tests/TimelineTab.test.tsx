@@ -106,6 +106,21 @@ describe("the Timeline view (A1-TLN-18 to 31)", () => {
     expect(within(selected()).getByRole("img", { name: "Sessions of Power Snatch, as estimated one-rep maxes" })).toBeInTheDocument();
   });
 
+  it("puts the Selected panel next to what was clicked: under the entries for an entry, inside the lane for a subject", () => {
+    render(<Harness initial={[cut]} />);
+    const verdicts = screen.getByRole("region", { name: "Verdicts" });
+    const follows = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    // Nothing selected, and an entry selected: between the entries and the verdict lanes, not after every lane.
+    expect(follows(screen.getByTestId("entries-area"), selected())).toBe(true);
+    expect(follows(selected(), verdicts)).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: /^Spring cut/ }));
+    expect(follows(selected(), verdicts)).toBe(true);
+    // A subject: inside its own lane.
+    const lane = screen.getAllByRole("listitem").find((li) => li.getAttribute("data-lane")?.startsWith("power snatch")) as HTMLElement;
+    fireEvent.click(within(lane).getByRole("button"));
+    expect(lane.contains(selected())).toBe(true);
+  });
+
   it("TLN-25 gives a move up to RX a lane that does not open", () => {
     render(<Harness />);
     const lane = screen.getAllByRole("listitem").find((li) => li.getAttribute("data-lane")?.startsWith("fran")) as HTMLElement;

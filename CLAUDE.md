@@ -395,6 +395,7 @@ persists. Read the file's header comment before changing it. The rules that appl
   reads the same way a rising one does (an earlier bar chained the parts from zero and hid a part under another when one took change back). Its scale is fitted to each card, not shared across lifts, because ratios compare within a lift and a
   shared scale would shrink a small change to a sliver, the two parts as sentences ("Heavier load raised the ratio 0.31×", "Heavier body weight lowered the ratio 0.09×", `partText`), and the plain from-to load and body weight. The words say what each side did and never why. The chart's
   "Load and body weight" mode indexes both to 100 so the ratio can be read as one line over the other.
+- **One table, rows that open.** Each lift is a row; a row opens that lift's card in place (the Progress pattern), and a lift with one quarter of sets says so in its row and opens nothing. The cards used to follow the table as a grid of every lift at once.
 - **It changes no verdict, count, gate or label**, and body composition still never feeds Progress. Its thresholds are `RS_*` in `insightConfig.ts`, and the lift and ratio are the only numbers; no tiers, standards or grades.
 - Value-free analytics only: the existing `tab_viewed`, and `chart_view_toggled` for the Chart / Table switch.
 
@@ -416,7 +417,7 @@ a received list (`validateEntryList`, shape only so another device's clock canno
   verdict, laid out as HTML by percentages (so text keeps its size on a phone), lanes packed by measured pixel width so labels never collide. A
   verdict row is words only for now: name, the verdict pill (as on Progress) and change, then "Compared Jan to Jun 2024 with Jul 2024 to Oct 2026" (the months of
   the two windows). Two drawings were tried and dropped (a line between the two bests read as the size of the change; windows as bands with a dot looked irregular). One
-  Selected panel, the entry form in a dialog, delete behind a confirmation. A row on Progress opens its lane through "See on timeline" under its
+  Selected panel, placed next to what was clicked (under the entries for an entry, inside the lane for a subject), the entry form in a dialog, delete behind a confirmation. A row on Progress opens its lane through "See on timeline" under its
   opened chart (not for a subject without a lane, nor a move up to RX).
 - **Storage and names.** Key `"timeline-entries"` (`storage/timelineStorage.ts`), persisted only when `source === "upload"`, wiped by Start over,
   synced and backed up as the `timeline` dataset. An older build rejects a manifest naming `timeline`, so both devices need the
