@@ -1,0 +1,115 @@
+---
+import Base from "../layouts/Base.astro";
+import ButtonLink from "../components/ButtonLink.astro";
+import Closing from "../components/Closing.astro";
+import ItemGrid from "../components/ItemGrid.astro";
+import PageHeading from "../components/PageHeading.astro";
+import Section from "../components/Section.astro";
+import TextLink from "../components/TextLink.astro";
+import { APP_URL, DEMO_URL } from "../site";
+
+/*
+ * Two decisions, made by the owner, set this page:
+ *   - Swift is free for athletes, with no "for now". It costs nothing to run per athlete, and an athlete who uses Swift is
+ *     how a coach finds it.
+ *   - Coach features are free during the pilot. If they are ever charged for, pilot gyms hear first, with 60 days' notice.
+ * Terms ("Using Swift") and the FAQ ("What does it cost?") say the same; change the three together, and keep
+ * PILOT_NOTICE_DAYS as the one place the number lives.
+ *
+ * Every line in a plan's list is something the app does today.
+ */
+const PILOT_NOTICE_DAYS = 60;
+
+const plans = [
+  {
+    name: "Athletes",
+    price: "$0",
+    term: "Always",
+    lead: "Everything in Swift, on your own log.",
+    features: [
+      "Every view: Overview, Workouts, Lifts, Movements, the ten skills, cardio, weightlifting and gymnastics",
+      "Progress, Timeline and Relative strength",
+      "Body composition from InBody exports and weigh-ins",
+      "Printable reports",
+      "Sync between your devices, and backup files",
+    ],
+    // A button opens the app; a link goes to another page of this site. They looked the same, as two outlined buttons.
+    cta: { href: APP_URL, label: "Use your own export", kind: "button" },
+  },
+  {
+    name: "Coaches and gyms",
+    price: "$0",
+    term: "During the pilot",
+    lead: "Open any athlete's export and print a report with your gym's brand.",
+    features: [
+      "All four reports, for any period",
+      "Your gym's logo, name and color on every report",
+      "Nothing to set up for your members",
+      "Direct input on what we build next",
+    ],
+    cta: { href: "/coaches", label: "Swift for coaches", kind: "link" },
+  },
+];
+
+const why = [
+  {
+    title: "Why it's free for athletes",
+    body: "Swift is a set of files your browser downloads and runs. Your log is processed on your own device, so there's no server to pay for each athlete who uses it. And your data isn't the product: Swift never receives your workouts, so there's nothing to sell or show ads against.",
+  },
+  {
+    title: "The coach pilot",
+    body: `We're working with a few gyms to learn what coaches need from Swift, and coach features are free while we do. If we start charging for them, gyms in the pilot hear from us first, at least ${PILOT_NOTICE_DAYS} days before anything changes. Reports you've already saved are yours, and Swift stays free for athletes.`,
+  },
+];
+---
+
+<Base
+  title="Pricing"
+  description="Swift is free for athletes, and free for coaches and gyms during the pilot. No account, no trial and no card."
+>
+  <PageHeading title="Pricing" lead="Free for athletes. Free for coaches during the pilot. No account, no trial, no card." />
+
+  <section class="mt-20 grid gap-16 sm:mt-28 md:grid-cols-2 md:gap-12" aria-label="Plans">
+    {
+      plans.map((plan) => (
+        <div class="flex flex-col border-t border-foreground pt-6">
+          <h2 class="text-sm font-medium text-muted-foreground">{plan.name}</h2>
+          <p class="mt-4 flex items-baseline gap-3">
+            <span class="tabular text-6xl font-semibold tracking-tighter">{plan.price}</span>
+            <span class="text-muted-foreground">{plan.term}</span>
+          </p>
+          <p class="mt-4 text-xl leading-snug tracking-tight">{plan.lead}</p>
+          <ul class="mt-6 flex-1 space-y-2 text-muted-foreground">
+            {plan.features.map((feature) => (
+              <li class="flex gap-3">
+                <span aria-hidden="true">–</span>
+                <span>{feature}</span>
+              </li>
+            ))}
+          </ul>
+          <div class="mt-8 flex min-h-11 items-center">
+            {plan.cta.kind === "button" ? (
+              <ButtonLink href={plan.cta.href} variant="secondary">
+                {plan.cta.label}
+              </ButtonLink>
+            ) : (
+              <TextLink href={plan.cta.href} arrow>
+                {plan.cta.label}
+              </TextLink>
+            )}
+          </div>
+        </div>
+      ))
+    }
+  </section>
+
+  <Section label="Why" id="why">
+    <ItemGrid items={why} />
+  </Section>
+
+  <Closing
+    text="See it before you export anything."
+    primary={{ href: DEMO_URL, label: "See it with sample data" }}
+    secondary={{ href: "/faq", label: "Read the FAQ" }}
+  />
+</Base>

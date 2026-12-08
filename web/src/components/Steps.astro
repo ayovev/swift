@@ -1,0 +1,35 @@
+---
+import { stepParts } from "../../../src/lib/exportSteps";
+
+interface Props {
+  steps: readonly string[];
+  /**
+   * "statement" (the default): one large line each, as the home page sets them, for steps a visitor reads at a glance.
+   * "instructions": body-size lines between rules, for steps a visitor follows with the phone in hand (the export guide).
+   * Both number the same way, a plain digit in small monospace, so one list never looks like a different pattern.
+   */
+  variant?: "statement" | "instructions";
+}
+
+/** Numbered steps. A `**phrase**` in a step is set in bold (the app's own export steps mark the taps that way). */
+const { steps, variant = "statement" } = Astro.props;
+const instructions = variant === "instructions";
+---
+
+<ol class:list={instructions ? "divide-y divide-border border-y border-border" : "space-y-4 text-xl tracking-tight"}>
+  {
+    steps.map((step, i) => (
+      <li class:list={["flex gap-4", instructions && "py-4"]}>
+        <span
+          class:list={["tabular w-4 shrink-0 font-mono leading-7 text-muted-foreground", instructions ? "text-sm" : "text-base"]}
+          aria-hidden="true"
+        >
+          {i + 1}
+        </span>
+        <span class:list={[instructions && "leading-7"]}>
+          {stepParts(step).map((part) => (part.bold ? <strong class="font-semibold">{part.text}</strong> : part.text))}
+        </span>
+      </li>
+    ))
+  }
+</ol>

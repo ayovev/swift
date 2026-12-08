@@ -1,6 +1,7 @@
 # Swift's marketing site
 
-The static pages at tryswift.io: what Swift does, how to get an export, a page for coaches, privacy, terms and contact.
+The static pages at tryswift.io: what Swift does, pages for athletes and coaches, how to get an export,
+pricing, an FAQ, how data is handled, about, privacy, terms and contact.
 The app itself lives at the repo root. Why the two are split, and why they share a repo, is in
 [ADR 0001](../docs/decisions/0001-marketing-site-and-app-split.md).
 
@@ -10,10 +11,12 @@ Run from this folder. npm only.
 
 ```
 npm install
-npm run dev         # astro dev server
-npm run build       # static build into dist/
-npm test            # builds, then checks the built pages and the CSP
-npm run typecheck   # astro check
+npm run dev             # astro dev server
+npm run build           # static build into dist/
+npm test                # builds, then checks the built pages and the CSP
+npm run typecheck       # astro check
+npm run render:og       # re-render the link-preview image (src/assets/og-image.png)
+npm run trace:wordmark  # re-trace the wordmark in each page's HTML source (src/wordmarkTrace.ts)
 ```
 
 ## How it fits with the app
@@ -21,17 +24,35 @@ npm run typecheck   # astro check
 - **Its own project.** Its own `package.json` and lockfile, deployed as a second Vercel project with `web` as its root
   directory. The app's install, build and tests at the repo root don't see it.
 - **The app's look, not a copy of it.** `src/styles/global.css` imports the app's `src/index.css` (tokens, dark mode,
-  base layer), and `/accent.css` is the app's default accent computed at build time by the app's own palette code. The
-  wordmark, favicons and screenshots are read from the app's folders and the README's `docs/images`. Change them there.
+  base layer). The site is monotone: filled buttons, links and the keyboard focus outline are ink (`--foreground`),
+  never the accent, so it loads no accent stylesheet. The wordmark, favicons and screenshots are read from the app's
+  folders and the README's `docs/images`. Change them there. The one image of its own is the printed Progress report on
+  For coaches (`src/assets/report-progress.png`), because the README has none.
+- **Every page is built like Home.** A heading, at most one screenshot, then statements set large with one line under
+  each (`src/components/Statements.astro`), numbered steps the same way (`src/components/Steps.astro`), short sections
+  side by side, and at most one link where there is more to read. The detail lives on the FAQ and the Trust page, not on
+  the audience pages. Privacy and Terms are the exception: they are read in full.
 - **Static, with its own CSP.** Every page is pre-rendered HTML. `vercel.json` here allows scripts, styles, images and
   connections from this origin only, plus one inline script (the dark-mode switch in `src/themeScript.ts`) by hash.
   `tests/headers.test.ts` fails if that script changes without the hash. A form host or an embed is added here, never to
   the app's policy.
 - **Where the app is.** `PUBLIC_APP_URL` (defaults to `https://app.tryswift.io`). Until the app moves there, set it to
   `https://tryswift.io` on the Vercel project.
+- **The wordmark in the page source is generated.** `src/wordmarkTrace.ts` is traced from the app's wordmark by
+  `scripts/traceWordmark.ts` (run `npm run trace:wordmark` here; it uses the Playwright already on the machine).
+  Run it again after the wordmark changes, rather than editing the trace by hand.
+- **Re-shooting the screenshots.** Take them from a production build of the app (`npm run build`, then
+  `npx vite preview` at the repo root) in sample mode (`?demo`) at 1280 by 1040, with the browser clock pinned to the
+  last day of a month. The sample extends itself to "today", so the clock sets every date in the pictures, and on any
+  other day Overview's current month is a short hatched bar that reads like the athlete stopped training. Shoot the
+  report on the same day: coach role, gym name "Sample Gym", period Last year, the top of the sheet at 16:10. Then check
+  the home page's phone crop of Overview (the comment above it in `src/pages/index.astro` gives the region), and render
+  the link-preview image again (`npm run render:og`), which crops Overview's totals row.
 - **TypeScript 6, not 7.** `astro check` doesn't support TypeScript 7 yet. The app at the root stays on 7.
 
 ## Before tryswift.io serves this site
 
 - Privacy and Terms are drafts (see the comment at the top of each page); have them reviewed.
+- Any placeholder copy goes in a block marked `data-draft`; `grep -r data-draft src/pages` must find nothing. About's
+  story and who-makes-it sections were dropped rather than shipped as drafts (see the comment at the top of the page).
 - The app moves to `app.tryswift.io` first, as the ADR describes.

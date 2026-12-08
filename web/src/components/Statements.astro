@@ -1,0 +1,24 @@
+---
+interface Props {
+  /** Each a short statement set large, with one plain line under it. */
+  items: readonly { term: string; line: string }[];
+}
+
+/**
+ * The inner pages' version of the home page's large sentences: a statement (a question, a report, a principle) and one
+ * line under it, two to a row from `sm` up. It replaced the title, label and paragraph lists, which read like
+ * documentation. One line means one or two short sentences; anything longer belongs on the FAQ or the Trust page.
+ */
+const { items } = Astro.props;
+---
+
+<dl class="grid gap-x-12 gap-y-10 sm:grid-cols-2">
+  {
+    items.map((item) => (
+      <div>
+        <dt class="text-xl tracking-tight">{item.term}</dt>
+        <dd class="mt-2 text-pretty leading-relaxed text-muted-foreground">{item.line}</dd>
+      </div>
+    ))
+  }
+</dl>

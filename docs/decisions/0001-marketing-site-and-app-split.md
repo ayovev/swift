@@ -145,5 +145,6 @@ decided).
   imply endorsement, and a check with someone who knows trademark law before anything is sold.
 - **Static site generator.** Settled: Astro, pinned to an exact version. It reads the app's `src/index.css` directly
   (the one wrinkle is resolving `tailwindcss` from the marketing site's own install, aliased in its Astro config), and
-  computes the default accent with the app's `src/lib/theme/palette.ts` at build time. It uses TypeScript 6, because
+  at first computed the default accent with the app's palette code at build time. That was later dropped: the site went
+  monotone (ink buttons, links and focus outline), so it loads no accent at all. It uses TypeScript 6, because
   `astro check` does not support 7 yet; the app stays on 7.

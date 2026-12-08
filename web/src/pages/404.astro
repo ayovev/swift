@@ -2,11 +2,21 @@
 import Base from "../layouts/Base.astro";
 import ButtonLink from "../components/ButtonLink.astro";
 import PageHeading from "../components/PageHeading.astro";
+import SegmentDisplay from "../components/SegmentDisplay.astro";
+
+/*
+ * The missing page's number on a seven-segment display, drawn with the Swift mark's own segments. The drawing is the
+ * whole joke and needs no caption; the heading and the button still say plainly what happened and where to go.
+ */
 ---
 
 <Base title="Page not found" description="There's no page at this address. The home page links to everything on the Swift site.">
-  <PageHeading title="Page not found" lead="There's no page at this address." />
-  <div class="mt-8">
+  <div class="w-40 pt-20 sm:w-56 sm:pt-28">
+    <SegmentDisplay value="404" />
+  </div>
+  <PageHeading title="Page not found" lead="There's no page at this address." class="pt-12!" />
+  <div class="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
     <ButtonLink href="/">Go to the home page</ButtonLink>
+    <a href="/faq" class="text-sm font-medium underline-offset-4 hover:underline">Questions →</a>
   </div>
 </Base>

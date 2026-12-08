@@ -10,7 +10,9 @@
     "build": "astro build",
     "preview": "astro preview",
     "typecheck": "astro check",
-    "test": "astro build && vitest run"
+    "test": "astro build && vitest run",
+    "render:og": "node scripts/renderOgImage.ts",
+    "trace:wordmark": "node scripts/traceWordmark.ts"
   },
   "dependencies": {
     "astro": "7.4.13"

@@ -2,9 +2,10 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { accentStylesheet } from "../src/accent";
 import { CONTACT_EMAIL, NOT_AFFILIATED } from "../src/site";
+import { SOURCE_NOTE } from "../src/sourceNote";
 import { THEME_SCRIPT } from "../src/themeScript";
+import { WORDMARK_TRACE } from "../src/wordmarkTrace";
 
 /**
  * Checks the built site (dist/), which `npm test` builds first. These are the promises the CSP and the decision record
@@ -35,7 +36,20 @@ const decode = (s: string): string =>
 
 describe("built pages", () => {
   it("builds every page", () => {
-    expect([...routes].sort()).toEqual(["/", "/404", "/coaches", "/contact", "/export", "/privacy", "/terms"]);
+    expect([...routes].sort()).toEqual([
+      "/",
+      "/404",
+      "/about",
+      "/athletes",
+      "/coaches",
+      "/contact",
+      "/export",
+      "/faq",
+      "/pricing",
+      "/privacy",
+      "/terms",
+      "/trust",
+    ]);
   });
 
   it.each(pages)("$path has no inline script but the theme script, and no inline style", ({ html }) => {
@@ -74,10 +88,69 @@ describe("built pages", () => {
     }
   });
 
-  it("serves the app's default accent, computed by the app's own palette code", () => {
-    expect(readFileSync(join(DIST, "accent.css"), "utf8")).toBe(accentStylesheet());
-    expect(accentStylesheet()).toMatch(/html:root \{[\s\S]*--primary: oklch\(/);
-    expect(accentStylesheet()).toMatch(/html\.dark \{[\s\S]*--primary: oklch\(/);
+  it.each(pages)("$path opens its source with the drawn mark, straight after the doctype", ({ html }) => {
+    expect(html.startsWith(`<!DOCTYPE html><!--${SOURCE_NOTE}-->`)).toBe(true);
+  });
+
+  it("keeps the source note a valid comment that names where to check", () => {
+    // "--" inside a comment ends or breaks it; the note would then spill onto the page as text.
+    expect(SOURCE_NOTE).not.toContain("--");
+    expect(SOURCE_NOTE).toContain("https://github.com/ayovev/swift");
+  });
+
+  it("draws 404 on a seven-segment display, hidden from assistive technology, and still links home", () => {
+    const page = pages.find((p) => routeOf(p.path) === "/404")!;
+    const svg = page.html.match(/<svg[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>/)?.[0] ?? "";
+    // 4, 0, 4: seven segments each, lit 4 + 6 + 4.
+    expect(svg.match(/<polygon/g)).toHaveLength(21);
+    expect(svg.match(/data-lit/g)).toHaveLength(14);
+    expect(decode(page.html)).toContain("Page not found");
+    expect(page.html).toMatch(/<a\b[^>]*href="\/"[^>]*>Go to the home page/);
+  });
+
+  it("draws every segment of the source wordmark's 5 the same shape", () => {
+    // The trace is half blocks: each character is one pixel wide and two tall. Unpack it into pixels.
+    const pixel = (x: number, y: number): boolean => {
+      const ch = [...(WORDMARK_TRACE[Math.floor(y / 2)] ?? "")][x] ?? " ";
+      return ch === "█" || (y % 2 === 0 ? ch === "▀" : ch === "▄");
+    };
+    // Each segment's 12 by 4 box, flat ones read across and upright ones read down, so all five should match.
+    const box = (left: number, top: number, upright: boolean): string =>
+      Array.from({ length: 4 }, (_, j) =>
+        Array.from({ length: 12 }, (_, i) => (upright ? pixel(left + j, top + i) : pixel(left + i, top + j)) ? "#" : " ").join(""),
+      ).join("|");
+    const segments = [box(3, 0, false), box(0, 3, true), box(3, 14, false), box(14, 17, true), box(3, 28, false)];
+    expect(segments[0]).toMatch(/#/);
+    for (const segment of segments) expect(segment).toBe(segments[0]);
+  });
+
+  it("links every page from the footer, which is the site map", () => {
+    const home = pages.find((p) => routeOf(p.path) === "/")!;
+    const footer = /<footer[\s\S]*<\/footer>/.exec(home.html)![0];
+    const linked = new Set([...footer.matchAll(/href="(\/[^"#?]*)"/g)].map((m) => m[1]!.replace(/\/$/, "") || "/"));
+    for (const route of routes) if (route !== "/" && route !== "/404") expect(linked, route).toContain(route);
+  });
+
+  it("animates the 404 only for a reader who has not asked for reduced motion", () => {
+    const css = walk(DIST).filter((p) => p.endsWith(".css")).map((p) => readFileSync(p, "utf8")).join("\n");
+    expect(css).toMatch(/animation:[^;}]*segment-on/);
+    // Remove every prefers-reduced-motion: no-preference block (braces balanced); no use of the animation may remain.
+    let outside = "";
+    let i = 0;
+    for (const m of css.matchAll(/@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{/g)) {
+      outside += css.slice(i, m.index);
+      let depth = 1;
+      let j = m.index + m[0].length;
+      for (; depth > 0 && j < css.length; j++) depth += css[j] === "{" ? 1 : css[j] === "}" ? -1 : 0;
+      i = j;
+    }
+    outside += css.slice(i);
+    expect(outside).not.toMatch(/animation:[^;}]*segment-on/);
+  });
+
+  it("is monotone: no page loads an accent stylesheet, and none is built", () => {
+    for (const { html } of pages) expect(html).not.toContain("accent.css");
+    expect(existsSync(join(DIST, "accent.css"))).toBe(false);
   });
 
   it("keeps every asset a file: no data URLs in the built CSS", () => {

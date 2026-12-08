@@ -1,9 +1,58 @@
 /*
  * The app's own stylesheet: Tailwind, the achromatic tokens for light and dark mode, and the base layer.
- * Importing it, rather than copying the tokens, keeps both sites one product. The accent arrives from
- * /accent.css (src/pages/accent.css.ts), computed from the app's palette at build time.
+ * Importing it, rather than copying the tokens, keeps both sites one product. The site is monotone and loads no accent:
+ * filled buttons, links and the focus outline below are ink (--foreground), so the app's accent tokens go unused here.
  */
 @import "../../../src/index.css";
 
 /* Scan this site's own markup for classes; the app's sources are not part of this build. */
 @source "../";
+
+/*
+ * System monospace, as the app uses, but with the common Linux sans monos ahead of Liberation Mono: Tailwind's default
+ * stack reaches Liberation Mono on Linux, which set About's brief like a typewriter beside the sans. Mac and Windows are
+ * unchanged (SF Mono, Menlo, Consolas come first). No web font: the CSP serves fonts from our own origin only and the
+ * site ships none.
+ */
+@theme {
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, "Cascadia Mono", "DejaVu Sans Mono",
+    "Noto Sans Mono", "Ubuntu Mono", "Liberation Mono", monospace;
+}
+
+/*
+ * The site is monotone: filled buttons are ink on paper and links are ink, underlined, so the keyboard focus outline is
+ * ink too, not the app's accent. Same layer and specificity as the app's rule in index.css, and later, so it wins there.
+ * It stays out of forced-colors mode, where the app's own rule (Highlight) must apply. The app itself keeps its accent focus ring.
+ */
+@layer base {
+  @media not (forced-colors: active) {
+    :focus-visible {
+      outline-color: var(--color-foreground);
+    }
+  }
+}
+
+/*
+ * The 404's seven-segment display (SegmentDisplay.astro) switches on the way a gym clock does: each lit segment flickers
+ * a few times and holds, digit by digit, with neighbouring segments slightly out of step. Discrete steps, not a fade,
+ * because a display segment is on or off. Only when the reader has not asked for reduced motion; otherwise the number is
+ * simply there.
+ */
+@keyframes segment-on {
+  0% { fill: var(--color-border); }
+  18% { fill: var(--color-foreground); }
+  28% { fill: var(--color-border); }
+  52% { fill: var(--color-foreground); }
+  60% { fill: var(--color-border); }
+  72%, 100% { fill: var(--color-foreground); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .segment-display [data-lit] {
+    animation: segment-on 900ms step-end both;
+    animation-delay: calc(var(--digit-delay, 0ms) + var(--segment-delay, 0ms) + 250ms);
+  }
+  .segment-display g:nth-child(2) { --digit-delay: 180ms; }
+  .segment-display g:nth-child(3) { --digit-delay: 360ms; }
+  .segment-display polygon:nth-child(3n + 2) { --segment-delay: 60ms; }
+  .segment-display polygon:nth-child(3n) { --segment-delay: 120ms; }
+}

@@ -4,10 +4,14 @@ interface Props {
   variant?: "primary" | "secondary";
 }
 
-/** A link styled as the app's filled or outline button. The hover shade is --primary-hover, never a lighter fill. */
+/**
+ * A link styled as a filled or outline button. The site is monotone, so the filled button is ink on paper (--foreground
+ * on --background, which flip together in dark mode) rather than the accent, as text links are (TextLink.astro). Its hover
+ * fades the ink to 85%, which keeps the label well above 4.5:1 in both modes (both tokens are near black and near white).
+ */
 const { href, variant = "primary" } = Astro.props;
 const styles = {
-  primary: "bg-primary text-primary-foreground hover:bg-primary-hover",
+  primary: "bg-foreground text-background hover:bg-foreground/85",
   secondary: "border border-border bg-background text-foreground hover:bg-secondary",
 } as const;
 ---
