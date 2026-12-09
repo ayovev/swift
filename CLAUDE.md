@@ -152,6 +152,11 @@ allowed by hash; `tests/securityHeaders.test.ts` fails if the script changes wit
 third-party host or inline script needs the CSP updated in the same change. `posthog.ts` pins the PostHog host to the US endpoints the CSP allows, and pins PostHog's
 remote-config features (exception capture, dead clicks, heatmaps, surveys) off in code.
 
+**The build names its commit** (`src/lib/buildInfo.ts`): `vite.config.ts` bakes Vercel's `VERCEL_GIT_COMMIT_SHA` (and repository owner and name) in
+as `__SWIFT_BUILD__`, and Settings → Privacy links the short commit on GitHub, so the live app can be tied to the exact source behind the README's
+"check it yourself" claims. Outside Vercel there is no commit and Settings says so; it never guesses from a local working tree, which may hold
+uncommitted changes. The values are validated before they go into a URL, and the link is navigation, so the CSP needs nothing new.
+
 ## Architecture: the bundle split
 
 The production build used to be one 1.73 MB chunk that every visit paid for in full; it is now split along who needs what, and `tests/lazySplit.test.ts` fails if a static import

@@ -5,6 +5,15 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // The commit this build came from, shown in Settings → Privacy so the live site can be tied to its source
+  // (src/lib/buildInfo.ts). Vercel sets these at build time; anywhere else they are empty and Settings says so.
+  define: {
+    __SWIFT_BUILD__: JSON.stringify({
+      commit: process.env.VERCEL_GIT_COMMIT_SHA ?? "",
+      owner: process.env.VERCEL_GIT_REPO_OWNER ?? "",
+      slug: process.env.VERCEL_GIT_REPO_SLUG ?? "",
+    }),
+  },
   build: {
     rolldownOptions: {
       output: {

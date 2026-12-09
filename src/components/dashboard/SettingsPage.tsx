@@ -43,6 +43,7 @@ import { ACCENT_SWATCHES, accentRoles } from "@/lib/theme/palette";
 import { useTheme, type ModePreference } from "@/lib/theme/useTheme";
 import type { OutgoingDataset } from "@/lib/sync/syncSession";
 import { cn } from "@/lib/utils";
+import { currentBuildSource, SOURCE_URL } from "@/lib/buildInfo";
 import type { DataSource } from "@/App";
 import type { InBodyRow } from "@/types/inbody";
 import type { SugarWodRow } from "@/types/sugarwod";
@@ -246,6 +247,37 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: (nex
         )}
       />
     </button>
+  );
+}
+
+/**
+ * Which commit this copy was built from (src/lib/buildInfo.ts), so the privacy claims above can be checked against
+ * the exact code that is running, not only against the repository's latest version.
+ */
+function BuildSourceLine() {
+  const build = currentBuildSource();
+  const link = "text-accent-link underline underline-offset-2";
+  return (
+    <p className="text-[13px] text-muted-foreground">
+      Swift is open source.{" "}
+      {build ? (
+        <>
+          This copy was built from commit{" "}
+          <a href={build.url} target="_blank" rel="noreferrer" className={cn(link, "font-mono")}>
+            {build.short}
+          </a>
+          , so you can read the exact code you're running.
+        </>
+      ) : (
+        <>
+          This copy doesn't record which commit it was built from. The code is on{" "}
+          <a href={SOURCE_URL} target="_blank" rel="noreferrer" className={link}>
+            GitHub
+          </a>
+          .
+        </>
+      )}
+    </p>
   );
 }
 
@@ -665,6 +697,7 @@ export function SettingsPage(props: SettingsPageProps) {
             <p className="text-[13px] text-muted-foreground">Swift sends nothing from this browser.</p>
           )}
           <p className="text-[13px] text-muted-foreground">Applies to this browser only.</p>
+          <BuildSourceLine />
         </Section>
 
         <Section title="Appearance">

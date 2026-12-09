@@ -326,3 +326,12 @@ describe("SettingsButton", () => {
     expect(word.className).not.toMatch(/\bhidden\b/);
   });
 });
+
+describe("SettingsPage: build source", () => {
+  it("says this copy records no commit, and links to the code, outside a Vercel build", async () => {
+    renderSheet("upload");
+    const privacy = await screen.findByRole("region", { name: "Privacy" });
+    expect(privacy).toHaveTextContent("This copy doesn't record which commit it was built from.");
+    expect(within(privacy).getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/ayovev/swift");
+  });
+});
