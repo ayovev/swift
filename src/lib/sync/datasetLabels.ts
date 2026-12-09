@@ -11,4 +11,5 @@ export const DATASET_LABEL: Record<SyncDataset, string> = {
   bodyComp: "body composition history",
   timeline: "timeline",
   weighIns: "list of weigh-ins",
+  nutrition: "nutrition log",
 };

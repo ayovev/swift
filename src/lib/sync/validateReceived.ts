@@ -22,6 +22,8 @@ import { REQUIRED_COLUMNS as SUGARWOD_REQUIRED, type SugarWodRow } from "@/types
 
 import type { WeighIn } from "@/types/weighIn";
 import { validateWeighInList } from "@/lib/analytics/weighIns";
+import { validateNutritionList } from "@/lib/analytics/nutrition";
+import type { NutritionDay } from "@/types/nutrition";
 
 export type Validated<T> = { status: "ok"; value: T } | { status: "invalid"; reason: string };
 
@@ -97,4 +99,10 @@ export function validateBodyCompRows(raw: unknown): Validated<InBodyRow[]> {
 export function validateWeighIns(raw: unknown): Validated<WeighIn[]> {
   const result = validateWeighInList(raw);
   return result.status === "ok" ? { status: "ok", value: result.weighIns } : invalid(result.reason);
+}
+
+/** A received nutrition log: one bad day rejects the list, naming it (`validateNutritionList`). */
+export function validateNutrition(raw: unknown): Validated<NutritionDay[]> {
+  const result = validateNutritionList(raw);
+  return result.status === "ok" ? { status: "ok", value: result.days } : invalid(result.reason);
 }

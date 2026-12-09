@@ -1,11 +1,12 @@
 import { validateEntryList } from "@/lib/analytics/timeline";
 import type { InBodyRow } from "@/types/inbody";
+import type { NutritionDay } from "@/types/nutrition";
 import type { SugarWodRow } from "@/types/sugarwod";
 import type { TimelineEntry } from "@/types/timeline";
 import type { WeighIn } from "@/types/weighIn";
 import type { SyncDataset } from "./chunking";
 import { DATASET_LABEL } from "./datasetLabels";
-import { validateBodyCompRows, validateWeighIns, validateWorkoutRows, type Validated } from "./validateReceived";
+import { validateBodyCompRows, validateNutrition, validateWeighIns, validateWorkoutRows, type Validated } from "./validateReceived";
 
 /**
  * What a joiner does with the datasets that arrived: nothing is applied
@@ -15,7 +16,8 @@ import { validateBodyCompRows, validateWeighIns, validateWorkoutRows, type Valid
  * connection.
  *
  * Sync carries the athlete's data and nothing else: the workout log, the
- * InBody history, manual weigh-ins and the timeline. How the app looks or is
+ * InBody history, manual weigh-ins, the timeline and the nutrition log
+ * (daily totals only). How the app looks or is
  * configured (theme, grouping, date range) stays on each device.
  *
  * Every payload is validated first (`validateReceived.ts`, and
@@ -32,6 +34,7 @@ export interface ExistingCounts {
   bodyComp: number | null;
   timeline: number | null;
   weighIns: number | null;
+  nutrition: number | null;
 }
 
 export interface ReceivedHandlers {
@@ -39,6 +42,7 @@ export interface ReceivedHandlers {
   bodyComp: (rows: InBodyRow[]) => void;
   timeline: (entries: TimelineEntry[]) => void;
   weighIns: (weighIns: WeighIn[]) => void;
+  nutrition: (days: NutritionDay[]) => void;
 }
 
 export interface ConflictItem {
@@ -95,6 +99,7 @@ export function planReceived(
   offer<InBodyRow>("bodyComp", received.bodyComp, validateBodyCompRows, existing.bodyComp, handlers.bodyComp);
 
   offer<WeighIn>("weighIns", received.weighIns, validateWeighIns, existing.weighIns, handlers.weighIns);
+  offer<NutritionDay>("nutrition", received.nutrition, validateNutrition, existing.nutrition, handlers.nutrition);
 
   offer<TimelineEntry>(
     "timeline",

@@ -70,7 +70,7 @@ export type InteractionName =
   // Branding set or cleared. Never the logo, name, color or whether each was set.
   | "brand_saved"
   | "brand_removed"
-  // One dataset (InBody, weigh-ins or timeline) removed from Settings. Never which one or how many entries it held.
+  // One dataset (InBody, weigh-ins, timeline or nutrition) removed from Settings. Never which one or how many entries it held.
   | "dataset_removed";
 
 /**

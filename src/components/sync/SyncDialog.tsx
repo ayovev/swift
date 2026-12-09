@@ -11,6 +11,7 @@ import type { OutgoingDataset, SyncFailureReason } from "@/lib/sync/syncSession"
 import type { InBodyRow } from "@/types/inbody";
 import type { TimelineEntry } from "@/types/timeline";
 import type { WeighIn } from "@/types/weighIn";
+import type { NutritionDay } from "@/types/nutrition";
 import type { SugarWodRow } from "@/types/sugarwod";
 import { HostQrView } from "./HostQrView";
 import { JoinerScanView } from "./JoinerScanView";
@@ -27,10 +28,12 @@ export interface SyncDialogProps {
   existingBodyCompCount: number | null;
   existingTimelineCount: number | null;
   existingWeighInsCount: number | null;
+  existingNutritionCount: number | null;
   onSyncedWorkoutData: (rows: SugarWodRow[]) => void;
   onSyncedBodyCompData: (rows: InBodyRow[]) => void;
   onSyncedTimeline: (entries: TimelineEntry[]) => void;
   onSyncedWeighIns: (weighIns: WeighIn[]) => void;
+  onSyncedNutrition: (days: NutritionDay[]) => void;
 }
 
 function failureMessage(reason: SyncFailureReason): string {
@@ -59,7 +62,7 @@ function captureJoinerSuccess(received: Partial<Record<SyncDataset, unknown>>) {
     name: "sync_succeeded",
     props: {
       role: "joiner",
-      rows: bucketRowCount(count(received.workout) || count(received.bodyComp) || count(received.timeline) || count(received.weighIns)),
+      rows: bucketRowCount(count(received.workout) || count(received.bodyComp) || count(received.timeline) || count(received.weighIns) || count(received.nutrition)),
     },
   });
 }
@@ -70,7 +73,7 @@ function captureJoinerSuccess(received: Partial<Record<SyncDataset, unknown>>) {
  * and — once a joiner's transfer finishes — treats it as all or nothing:
  * any rejected dataset means none is applied, and anything that would
  * overwrite local data is confirmed once for the whole transfer before
- * onSyncedWorkoutData/onSyncedBodyCompData/onSyncedTimeline
+ * onSyncedWorkoutData/onSyncedBodyCompData/onSyncedTimeline/onSyncedWeighIns/onSyncedNutrition
  * are called (planTransfer.ts). See CLAUDE.md's "Architecture: app state and local
  * persistence" for why those handlers are unconditional writers: this
  * dialog is what gates them.
@@ -84,10 +87,12 @@ export function SyncDialog({
   existingBodyCompCount,
   existingTimelineCount,
   existingWeighInsCount,
+  existingNutritionCount,
   onSyncedWorkoutData,
   onSyncedBodyCompData,
   onSyncedTimeline,
   onSyncedWeighIns,
+  onSyncedNutrition,
 }: SyncDialogProps) {
   const [received, setReceived] = useState<Partial<Record<SyncDataset, unknown>>>({});
   // The one confirmation for the whole transfer, when anything would be overwritten.
@@ -172,12 +177,14 @@ export function SyncDialog({
         bodyComp: existingBodyCompCount,
         timeline: existingTimelineCount,
         weighIns: existingWeighInsCount,
+        nutrition: existingNutritionCount,
       },
       {
         workout: onSyncedWorkoutData,
         bodyComp: onSyncedBodyCompData,
         timeline: onSyncedTimeline,
         weighIns: onSyncedWeighIns,
+        nutrition: onSyncedNutrition,
       },
       unreadable
     );
@@ -206,10 +213,12 @@ export function SyncDialog({
     existingBodyCompCount,
     existingTimelineCount,
     existingWeighInsCount,
+    existingNutritionCount,
     onSyncedWorkoutData,
     onSyncedBodyCompData,
     onSyncedTimeline,
     onSyncedWeighIns,
+    onSyncedNutrition,
     onOpenChange,
   ]);
 

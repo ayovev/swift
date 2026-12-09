@@ -26,7 +26,7 @@ export interface TransferPlan {
   flush: () => void;
 }
 
-const APPLY_ORDER: SyncDataset[] = ["timeline", "weighIns", "bodyComp", "workout"];
+const APPLY_ORDER: SyncDataset[] = ["timeline", "weighIns", "nutrition", "bodyComp", "workout"];
 
 export function planTransfer(
   received: Partial<Record<SyncDataset, unknown>>,
@@ -44,6 +44,7 @@ export function planTransfer(
     bodyComp: collect("bodyComp", handlers.bodyComp),
     timeline: collect("timeline", handlers.timeline),
     weighIns: collect("weighIns", handlers.weighIns),
+    nutrition: collect("nutrition", handlers.nutrition),
   };
 
   const { conflicts, skipped } = planReceived(received, existing, collectors, unreadable);

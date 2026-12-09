@@ -7,6 +7,7 @@ import type { InBodyRow } from "@/types/inbody";
 import type { SugarWodRow } from "@/types/sugarwod";
 import type { TimelineEntry } from "@/types/timeline";
 import type { WeighIn } from "@/types/weighIn";
+import type { NutritionDay } from "@/types/nutrition";
 import { LazyView, ViewLoading } from "@/components/ui/LazyView";
 import { lazyComponent } from "@/components/ui/lazyComponent";
 
@@ -27,10 +28,12 @@ interface SyncEntryPointProps extends VariantProps<typeof buttonVariants> {
   existingBodyCompCount: number | null;
   existingTimelineCount: number | null;
   existingWeighInsCount: number | null;
+  existingNutritionCount: number | null;
   onSyncedWorkoutData: (rows: SugarWodRow[]) => void;
   onSyncedBodyCompData: (rows: InBodyRow[]) => void;
   onSyncedTimeline: (entries: TimelineEntry[]) => void;
   onSyncedWeighIns: (weighIns: WeighIn[]) => void;
+  onSyncedNutrition: (days: NutritionDay[]) => void;
   disabled?: boolean;
   className?: string;
   children: ReactNode;
@@ -48,10 +51,12 @@ export function SyncEntryPoint({
   existingBodyCompCount,
   existingTimelineCount,
   existingWeighInsCount,
+  existingNutritionCount,
   onSyncedWorkoutData,
   onSyncedBodyCompData,
   onSyncedTimeline,
   onSyncedWeighIns,
+  onSyncedNutrition,
   disabled,
   variant = "outline",
   size = "sm",
@@ -98,10 +103,12 @@ export function SyncEntryPoint({
             existingBodyCompCount={existingBodyCompCount}
             existingTimelineCount={existingTimelineCount}
             existingWeighInsCount={existingWeighInsCount}
+            existingNutritionCount={existingNutritionCount}
             onSyncedWorkoutData={onSyncedWorkoutData}
             onSyncedBodyCompData={onSyncedBodyCompData}
             onSyncedTimeline={onSyncedTimeline}
             onSyncedWeighIns={onSyncedWeighIns}
+            onSyncedNutrition={onSyncedNutrition}
           />
         </LazyView>
       ) : null}

@@ -33,7 +33,7 @@ back to one.
   and adding one was scoped out of this feature — see `webrtcTransport.ts`'s header comment.
   Those two paths are verified manually, across two real devices, before any change here ships.
 - **The wire protocol**, once connected: the host sends one small manifest naming which
-  datasets it's about to send — some subset of `["workout", "bodyComp", "weighIns", "timeline"]`, never
+  datasets it's about to send — some subset of `["workout", "bodyComp", "weighIns", "timeline", "nutrition"]`, never
   assumed, since a device might not have InBody data or entries — then for each
   dataset in order, `chunkPayload()`'s header followed by its chunks; once every dataset is sent,
   the host closes the channel. The joiner feeds every message after the manifest into a fresh
@@ -51,12 +51,12 @@ back to one.
   queues every write and `flush()` applies them with the workout log last, because applying the
   workout log moves `App` to its reveal screen, which unmounts the dashboard and this dialog with it.
   Backup restore uses the same plan.
-- **What syncs: the athlete's data, and only their data.** The workout log, the InBody history, manual weigh-ins
-  and timeline entries. Preferences and configuration deliberately do **not** sync: theme
+- **What syncs: the athlete's data, and only their data.** The workout log, the InBody history, manual weigh-ins,
+  timeline entries and the nutrition log (daily totals only, `docs/nutrition.md`). Preferences and configuration deliberately do **not** sync: theme
   (accent, light/dark mode), grouping and date range stay per device, since a phone and a laptop
   reasonably want different ones. PostHog's anonymous id in `localStorage` doesn't either — it is an
   analytics identifier. This is enforced at the wire, not by convention: `SyncDataset` has exactly
-  four members and `decodeHeader` rejects any other name (`tests/chunking.test.ts` pins that
+  five members and `decodeHeader` rejects any other name (`tests/chunking.test.ts` pins that
   `preferences` and `theme` are rejected). **A new persisted dataset that is the athlete's data must
   be added to sync in the same change** (a `SyncDataset`, an outgoing entry in `Dashboard.tsx`, a
   case in `planReceived`, an `onSynced*` handler in `App.tsx`), which also adds it to backup, since

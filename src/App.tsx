@@ -14,6 +14,16 @@ import { bucketDuration, bucketRowCount, capture, type SampleEntry } from "@/lib
 import { extendSampleRows } from "@/lib/sample/extendSample";
 import { generateSampleBodyComp } from "@/lib/sample/generateSampleBodyComp";
 import { generateSampleTimeline } from "@/lib/sample/generateSampleTimeline";
+import { generateSampleNutrition } from "@/lib/sample/generateSampleNutrition";
+import {
+  clearNutritionDays,
+  loadNutritionDays,
+  loadNutritionMeta,
+  saveNutritionDays,
+  saveNutritionMeta,
+  type NutritionMeta,
+} from "@/lib/storage/nutritionStorage";
+import type { NutritionDay, NutritionState } from "@/types/nutrition";
 import { clearBodyCompRows, loadBodyCompMeta, loadBodyCompRows, saveBodyCompMeta, saveBodyCompRows, type BodyCompMeta } from "@/lib/storage/bodyCompStorage";
 import { clearTimeline, loadTimeline, saveTimeline } from "@/lib/storage/timelineStorage";
 import { clearWeighIns, loadWeighIns, saveWeighIns } from "@/lib/storage/weighInsStorage";
@@ -107,6 +117,9 @@ export default function App() {
   const [bodyComp, setBodyComp] = useState<BodyCompState>({ status: "idle" });
   const [timeline, setTimeline] = useState<TimelineEntry[]>([]);
   const [weighIns, setWeighIns] = useState<WeighIn[]>([]);
+  const [nutrition, setNutrition] = useState<NutritionState>({ status: "idle" });
+  // When the nutrition file reached this browser. Null for sample data and before a file is added.
+  const [nutritionMeta, setNutritionMeta] = useState<NutritionMeta | null>(null);
   // When the stored workout log reached this browser, and its stale-log snooze. Null for sample data and for caches saved before this existed.
   // The uploaded log currently on screen, kept so a replacement can say what it added. Cleared by reset().
   const previousRowsRef = useRef<SugarWodRow[] | null>(null);
@@ -125,7 +138,7 @@ export default function App() {
     let canceled = false;
     if (demoLink) clearDemoParam();
     void (async () => {
-      const [rows, storedMeta, bodyRows, storedBodyMeta, viewPrefs, storedTimeline, storedWeighIns] = await Promise.all([
+      const [rows, storedMeta, bodyRows, storedBodyMeta, viewPrefs, storedTimeline, storedWeighIns, storedNutrition, storedNutritionMeta] = await Promise.all([
         loadWorkoutRows(),
         loadWorkoutMeta(),
         loadBodyCompRows(),
@@ -133,6 +146,8 @@ export default function App() {
         loadViewPreferences(),
         loadTimeline(),
         loadWeighIns(),
+        loadNutritionDays(),
+        loadNutritionMeta(),
       ]);
       if (canceled) return;
       if (rows && rows.length > 0) {
@@ -158,6 +173,10 @@ export default function App() {
       }
       if (storedTimeline) setTimeline(storedTimeline);
       if (storedWeighIns) setWeighIns(storedWeighIns);
+      if (storedNutrition && storedNutrition.length > 0) {
+        setNutrition({ status: "ready", days: storedNutrition });
+        if (storedNutritionMeta) setNutritionMeta(storedNutritionMeta);
+      }
       if (viewPrefs) {
         setGranularity(viewPrefs.granularity);
         setRangePreset(viewPrefs.rangePreset);
@@ -269,6 +288,8 @@ export default function App() {
       setBodyComp((prev) => (prev.status === "ready" ? prev : { status: "ready", rows: generatedBodyComp }));
       const generatedTimeline = generateSampleTimeline(rows);
       setTimeline((prev) => (prev.length > 0 ? prev : generatedTimeline));
+      const generatedNutrition = generateSampleNutrition(rows);
+      setNutrition((prev) => (prev.status === "ready" ? prev : { status: "ready", days: generatedNutrition }));
     }
     const previous = source === "upload" ? previousRowsRef.current : null;
     setState({
@@ -422,6 +443,45 @@ export default function App() {
     void saveBodyCompMeta(meta);
   }, []);
 
+  // The MyFitnessPal file: a third upload, independent of the other two, with its own state and parser (fetched on first use,
+  // since only this handler needs it). Only the daily totals survive the parse (types/nutrition.ts). Persisted only when the
+  // workout log is a real upload, for the reason handleBodyCompFile gives.
+  const handleNutritionFile = useCallback((file: File) => {
+    setNutrition({ status: "loading" });
+    void (async () => {
+      try {
+        const { parseNutritionCsv } = await import("@/lib/csv/parseNutritionCsv");
+        const days = await parseNutritionCsv(file);
+        setNutrition({ status: "ready", days });
+        const meta: NutritionMeta = { uploadedAt: new Date().toISOString() };
+        setNutritionMeta(meta);
+        if (state.status === "ready" && state.source === "upload") {
+          void saveNutritionDays(days);
+          void saveNutritionMeta(meta);
+        }
+      } catch (err) {
+        const message =
+          err instanceof CsvValidationError
+            ? err.message
+            : err instanceof Error
+              ? `Something went wrong reading that file: ${err.message}`
+              : "Something went wrong reading that file.";
+        // As with the InBody file, a failed file shows its error in place of the data. Storage is untouched, so a stored copy
+        // comes back on the next load until a good file replaces it.
+        setNutrition({ status: "error", message });
+      }
+    })();
+  }, [state]);
+
+  // Sync's and restore's nutrition handler: an unconditional writer like the others, always persisted, never looking at `state`.
+  const handleSyncedNutrition = useCallback((days: NutritionDay[]) => {
+    setNutrition({ status: "ready", days });
+    const meta: NutritionMeta = { uploadedAt: new Date().toISOString() };
+    setNutritionMeta(meta);
+    void saveNutritionDays(days);
+    void saveNutritionMeta(meta);
+  }, []);
+
   // Timeline entries: user-authored state, not derived from an upload — its own IndexedDB key (see
   // timelineStorage.ts), persisted in full on every change, except in sample mode (see
   // handleBodyCompFile's comment above: an entry added or deleted while sample data is loaded must
@@ -483,6 +543,10 @@ export default function App() {
     } else if (dataset === "weighIns") {
       setWeighIns([]);
       void clearWeighIns();
+    } else if (dataset === "nutrition") {
+      setNutrition({ status: "idle" });
+      setNutritionMeta(null);
+      void clearNutritionDays();
     } else {
       setTimeline([]);
       void clearTimeline();
@@ -531,6 +595,8 @@ export default function App() {
     setBodyCompMeta(null);
     setTimeline([]);
     setWeighIns([]);
+    setNutrition({ status: "idle" });
+    setNutritionMeta(null);
     setWorkoutMeta(null);
     previousRowsRef.current = null;
     // "Start over" is also the one clear-my-data control: without wiping
@@ -563,6 +629,10 @@ export default function App() {
           onSyncedBodyCompData={handleSyncedBodyCompData}
           onSyncedTimeline={handleSyncedTimeline}
           onSyncedWeighIns={handleSyncedWeighIns}
+          onSyncedNutrition={handleSyncedNutrition}
+          nutrition={nutrition}
+          nutritionMeta={nutritionMeta}
+          onNutritionFile={handleNutritionFile}
           onRemoveDataset={handleRemoveDataset}
           weighIns={weighIns}
           onSaveWeighIn={saveWeighIn}
@@ -590,6 +660,7 @@ export default function App() {
       onSyncedBodyCompData={handleSyncedBodyCompData}
       onSyncedTimeline={handleSyncedTimeline}
       onSyncedWeighIns={handleSyncedWeighIns}
+      onSyncedNutrition={handleSyncedNutrition}
     />
   );
 }

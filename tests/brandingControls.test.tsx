@@ -46,6 +46,10 @@ function renderSheet() {
         onSyncedBodyCompData={vi.fn()}
         onSyncedTimeline={vi.fn()}
         onSyncedWeighIns={vi.fn()}
+        nutrition={{ status: "idle" }}
+        onNutritionFile={vi.fn()}
+        onSyncedNutrition={vi.fn()}
+        nutritionUploadedAt={null}
         onReset={vi.fn()}
         onRemoveDataset={vi.fn()}
         uploadedAt={null}

@@ -108,6 +108,25 @@ export const STALE_BODY_COMP_DAYS = 90;
 /** How long "Remind me later" hides the InBody line. Longer than the workout log's, so a 90-day line does not return weekly. Tunable. */
 export const STALE_BODY_COMP_SNOOZE_DAYS = 30;
 
+// ── Nutrition days (nutrition.ts) ───────────────────────────────────────
+
+/**
+ * A logged day under this share of the athlete's own median logged day is "partly logged" and left out of every
+ * average: a day with one meal entered says nothing about what was eaten that day. Relative to the athlete, not a fixed
+ * number of calories, so it judges a small and a large athlete alike. Measured on one real MyFitnessPal export (median
+ * 2,651 kcal): 0.5 leaves out 11 of 538 days, almost all of them days with one meal logged; 0.4 leaves out 10 and 0.6
+ * leaves out 17, the extra ones looking like light but whole days. Tunable, checked on one athlete only.
+ */
+export const NUTRITION_PARTIAL_DAY_SHARE = 0.5;
+
+/**
+ * A logged day over this multiple of the athlete's median is "implausible" and left out: on the export measured, the
+ * first five days of the log ran 7,400 to 17,000 kcal (the athlete learning portion sizes, probably) and would have
+ * dominated every average. Any multiple from 1.75 to 2 leaves out exactly those five, and the next day down is 4,115
+ * kcal (1.55 times the median), so 2 keeps a clear margin over a genuinely big day. Tunable, checked on one athlete only.
+ */
+export const NUTRITION_IMPLAUSIBLE_DAY_MULTIPLE = 2;
+
 // ── Rep schemes and body-weight readings (insights/) ────────────────────
 
 /**

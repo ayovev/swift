@@ -7,12 +7,14 @@ import { capture } from "@/lib/posthog";
 import type { SugarWodRow } from "@/types/sugarwod";
 import type { TimelineEntry } from "@/types/timeline";
 import type { WeighIn } from "@/types/weighIn";
+import type { NutritionState } from "@/types/nutrition";
 
 interface DownloadBackupButtonProps {
   workoutRows: SugarWodRow[];
   bodyComp: BodyCompState;
   timeline: TimelineEntry[];
   weighIns: WeighIn[];
+  nutrition: NutritionState;
   /** When set, the file is encrypted under it. Held only for the length of the click. */
   passphrase?: string | undefined;
   /** Called once the file has been handed to the browser, so the form can clear the passphrase. */
@@ -32,6 +34,7 @@ export function DownloadBackupButton({
   bodyComp,
   timeline,
   weighIns,
+  nutrition,
   passphrase,
   onDownloaded,
   disabled,
@@ -47,6 +50,7 @@ export function DownloadBackupButton({
         bodyComp: bodyComp.status === "ready" ? bodyComp.rows : [],
         timeline,
         weighIns,
+        nutrition: nutrition.status === "ready" ? nutrition.days : [],
       };
       const text =
         passphrase === undefined

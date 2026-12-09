@@ -49,6 +49,7 @@ import type { InBodyRow } from "@/types/inbody";
 import type { SugarWodRow } from "@/types/sugarwod";
 import type { TimelineEntry } from "@/types/timeline";
 import type { WeighIn } from "@/types/weighIn";
+import type { NutritionDay, NutritionState } from "@/types/nutrition";
 
 const MODES: { value: ModePreference; label: string; Icon: typeof Sun }[] = [
   { value: "light", label: "Light", Icon: Sun },
@@ -57,7 +58,7 @@ const MODES: { value: ModePreference; label: string; Icon: typeof Sun }[] = [
 ];
 
 /** The datasets Settings can remove one at a time. The workout log is not one: the dashboard needs it, so Start over is how it goes. */
-export type RemovableDataset = "bodyComp" | "weighIns" | "timeline";
+export type RemovableDataset = "bodyComp" | "weighIns" | "timeline" | "nutrition";
 
 interface SettingsPageProps {
   source: DataSource;
@@ -73,8 +74,14 @@ interface SettingsPageProps {
   onSyncedBodyCompData: (rows: InBodyRow[]) => void;
   onSyncedTimeline: (entries: TimelineEntry[]) => void;
   onSyncedWeighIns: (weighIns: WeighIn[]) => void;
+  /** The MyFitnessPal file's daily totals. Added, replaced and removed here until the Nutrition section exists (docs/nutrition.md). */
+  nutrition: NutritionState;
+  onNutritionFile: (file: File) => void;
+  onSyncedNutrition: (days: NutritionDay[]) => void;
+  /** When the nutrition file was added (ISO), shown to an athlete like the other two files' dates. */
+  nutritionUploadedAt: string | null;
   onReset: () => void;
-  /** Drops one dataset from memory and storage (InBody, weigh-ins or timeline), leaving the rest. */
+  /** Drops one dataset from memory and storage (InBody, weigh-ins, timeline or nutrition), leaving the rest. */
   onRemoveDataset: (dataset: RemovableDataset) => void;
   /** When the workout log was uploaded (ISO), or null for a cache saved before that was recorded. Shown to an athlete only: it is what the stale-log nudge runs on, and a coach never sees the nudge. */
   uploadedAt: string | null;
@@ -364,12 +371,14 @@ export function SettingsPage(props: SettingsPageProps) {
       bodyComp: upload && props.bodyComp.status === "ready" ? props.bodyComp.rows.length : null,
       timeline: upload && props.timeline.length > 0 ? props.timeline.length : null,
       weighIns: upload && props.weighIns.length > 0 ? props.weighIns.length : null,
+      nutrition: upload && props.nutrition.status === "ready" ? props.nutrition.days.length : null,
     },
     handlers: {
       workout: props.onSyncedWorkoutData,
       bodyComp: props.onSyncedBodyCompData,
       timeline: props.onSyncedTimeline,
       weighIns: props.onSyncedWeighIns,
+      nutrition: props.onSyncedNutrition,
     },
   });
 
@@ -464,7 +473,7 @@ export function SettingsPage(props: SettingsPageProps) {
                   <RemoveDatasetButton
                     label="body composition"
                     what={`your ${props.bodyComp.rows.length.toLocaleString()} InBody scans`}
-                    stays="workout log, weigh-ins and timeline entries"
+                    stays="workout log, weigh-ins, timeline entries and nutrition log"
                     onConfirm={() => props.onRemoveDataset("bodyComp")}
                   />
                 ) : null}
@@ -486,7 +495,7 @@ export function SettingsPage(props: SettingsPageProps) {
                 <RemoveDatasetButton
                   label="weigh-ins"
                   what={`your ${props.weighIns.length.toLocaleString()} weigh-ins`}
-                  stays="workout log, InBody scans and timeline entries"
+                  stays="workout log, InBody scans, timeline entries and nutrition log"
                   onConfirm={() => props.onRemoveDataset("weighIns")}
                 />
               ) : null
@@ -504,12 +513,50 @@ export function SettingsPage(props: SettingsPageProps) {
                 <RemoveDatasetButton
                   label="timeline entries"
                   what={`your ${props.timeline.length.toLocaleString()} timeline entries`}
-                  stays="workout log, InBody scans and weigh-ins"
+                  stays="workout log, InBody scans, weigh-ins and nutrition log"
                   onConfirm={() => props.onRemoveDataset("timeline")}
                 />
               ) : null
             }
           />
+          <DatasetRow
+            title="Nutrition"
+            detail={
+              props.nutrition.status === "ready"
+                ? joinDetail([
+                    `MyFitnessPal · ${props.nutrition.days.length.toLocaleString()} ${props.nutrition.days.length === 1 ? "day" : "days"}`,
+                    `last ${formatDate(props.nutrition.days[props.nutrition.days.length - 1]!.date)}`,
+                    showAdded && dayLabel(props.nutritionUploadedAt) ? `added ${dayLabel(props.nutritionUploadedAt)}` : null,
+                  ])
+                : props.nutrition.status === "loading"
+                  ? "Reading the file…"
+                  : "No MyFitnessPal file yet"
+            }
+            action={
+              <div className="flex items-center gap-2">
+                <FilePickerButton
+                  onFile={props.onNutritionFile}
+                  ariaLabel={props.nutrition.status === "ready" ? "Replace file, MyFitnessPal" : "Add file, MyFitnessPal"}
+                  className="h-8"
+                >
+                  {props.nutrition.status === "ready" ? "Replace file" : "Add file"}
+                </FilePickerButton>
+                {upload && props.nutrition.status === "ready" ? (
+                  <RemoveDatasetButton
+                    label="nutrition log"
+                    what={`your nutrition log of ${props.nutrition.days.length.toLocaleString()} days`}
+                    stays="workout log, InBody scans, weigh-ins and timeline entries"
+                    onConfirm={() => props.onRemoveDataset("nutrition")}
+                  />
+                ) : null}
+              </div>
+            }
+          />
+          {props.nutrition.status === "error" ? (
+            <p role="alert" className="text-[13px] text-destructive">
+              {props.nutrition.message}
+            </p>
+          ) : null}
           <p className="text-[13px] text-muted-foreground">
             {upload
               ? "Stored in this browser only. There's no account and no server. The workout log has no Remove: the dashboard needs it, so Start over is the way out."
@@ -556,7 +603,7 @@ export function SettingsPage(props: SettingsPageProps) {
         <Section title="Backup">
           <p className="text-sm leading-relaxed">
             Save everything stored in this browser as one file, and restore it here or on another computer. The file
-            holds your full training and body composition history. Keep it somewhere private.
+            holds your full training, body composition and nutrition history. Keep it somewhere private.
           </p>
           <DatasetRow
             title="Download backup"
@@ -567,6 +614,7 @@ export function SettingsPage(props: SettingsPageProps) {
                 bodyComp={props.bodyComp}
                 timeline={props.timeline}
                 weighIns={props.weighIns}
+                nutrition={props.nutrition}
                 passphrase={protect ? passphrase : undefined}
                 onDownloaded={clearPassphrase}
                 disabled={!canDownload}
@@ -624,10 +672,12 @@ export function SettingsPage(props: SettingsPageProps) {
               existingBodyCompCount={null}
               existingTimelineCount={null}
               existingWeighInsCount={null}
+              existingNutritionCount={null}
               onSyncedWorkoutData={props.onSyncedWorkoutData}
               onSyncedBodyCompData={props.onSyncedBodyCompData}
               onSyncedTimeline={props.onSyncedTimeline}
               onSyncedWeighIns={props.onSyncedWeighIns}
+              onSyncedNutrition={props.onSyncedNutrition}
               disabled={!upload}
               className="h-10 gap-2"
             >
@@ -640,10 +690,12 @@ export function SettingsPage(props: SettingsPageProps) {
               existingBodyCompCount={props.bodyComp.status === "ready" ? props.bodyComp.rows.length : null}
               existingTimelineCount={props.timeline.length > 0 ? props.timeline.length : null}
               existingWeighInsCount={props.weighIns.length > 0 ? props.weighIns.length : null}
+              existingNutritionCount={props.nutrition.status === "ready" ? props.nutrition.days.length : null}
               onSyncedWorkoutData={props.onSyncedWorkoutData}
               onSyncedBodyCompData={props.onSyncedBodyCompData}
               onSyncedTimeline={props.onSyncedTimeline}
               onSyncedWeighIns={props.onSyncedWeighIns}
+              onSyncedNutrition={props.onSyncedNutrition}
               disabled={!upload}
               className="h-10 gap-2"
             >
@@ -814,7 +866,7 @@ export function SettingsPage(props: SettingsPageProps) {
           <div className="flex items-center gap-4">
             <p className="grow text-[13px] leading-relaxed text-muted-foreground">
               {upload
-                ? "Deletes your workout log, body composition history, weigh-ins and timeline entries from this browser."
+                ? "Deletes your workout log, body composition history, weigh-ins, timeline entries and nutrition log from this browser."
                 : "Leaves the sample and goes back to the upload screen."}
             </p>
             {upload ? (
@@ -828,8 +880,8 @@ export function SettingsPage(props: SettingsPageProps) {
                   <AlertDialogHeader>
                     <AlertDialogTitle>Start over?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      This deletes your uploaded workout log, body composition history, weigh-ins, and any
-                      timeline entries you've added. This can't be undone.
+                      This deletes your uploaded workout log, body composition history, weigh-ins, nutrition log
+                      and any timeline entries you've added. This can't be undone.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>

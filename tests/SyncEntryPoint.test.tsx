@@ -14,10 +14,12 @@ const props = {
   existingBodyCompCount: null,
   existingTimelineCount: null,
   existingWeighInsCount: null,
+  existingNutritionCount: null,
   onSyncedWorkoutData: vi.fn(),
   onSyncedBodyCompData: vi.fn(),
   onSyncedTimeline: vi.fn(),
   onSyncedWeighIns: vi.fn(),
+  onSyncedNutrition: vi.fn(),
 };
 
 describe("SyncEntryPoint", () => {

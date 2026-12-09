@@ -14,7 +14,7 @@ own, so the two can't drift on what a valid row is.
   keyed by `SyncDataset`. Athlete data
   only: never theme, grouping or date range. Empty datasets are omitted from the file, so a
   backup only ever replaces, never tells a restore to clear something. A file is written with
-  `workout`, `bodyComp`, `weighIns` and `timeline`. Unknown dataset keys are
+  `workout`, `bodyComp`, `weighIns`, `timeline` and `nutrition`. Unknown dataset keys are
   ignored; a newer `version` or unknown `encoding` is refused with "made by a newer version".
 - **Encryption is optional and off by default** (`encryption.ts`, `passphrase.ts`). PBKDF2-HMAC-SHA-256
   (`KDF_ITERATIONS` = 600,000, OWASP's floor for it) into an AES-256-GCM key, a fresh random 16-byte salt

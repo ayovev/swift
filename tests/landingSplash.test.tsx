@@ -18,6 +18,7 @@ function renderLanding(over: { loading?: boolean; error?: string | null } = {}) 
         onSyncedBodyCompData={vi.fn()}
         onSyncedTimeline={vi.fn()}
         onSyncedWeighIns={vi.fn()}
+        onSyncedNutrition={vi.fn()}
       />
     </ThemeProvider>
   );

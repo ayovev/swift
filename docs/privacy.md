@@ -8,15 +8,17 @@ Swift has no backend, no database and no accounts. The CSV is read through the
 browser's File API, parsed, classified and aggregated entirely in the page you
 have open. Nothing you upload is sent anywhere.
 
-- **The local cache.** Uploaded rows (SugarWOD and, if you add it, InBody), your
-  weigh-ins and timeline entries, and your selected date range and grouping are
+- **The local cache.** Uploaded rows (SugarWOD and, if you add them, InBody and
+  MyFitnessPal), your weigh-ins and timeline entries, and your selected date range and grouping are
   kept in the browser's IndexedDB so closing the tab doesn't force a re-upload.
   It never leaves your browser. **Replace file** in Settings swaps in a fresh CSV
   for one dataset without touching anything else. **Start over** clears
   everything at once, so it asks you to confirm once real data is loaded (sample
   mode resets in one click, since nothing from the sample is ever stored).
   Clearing your browser's site data does the same, which is why Settings also has
-  a file backup. **Remove** next to body composition, weigh-ins or the timeline
+  a file backup. Of a MyFitnessPal file only each day's calories, protein,
+  carbohydrate and fat are kept; meal names, times, other nutrients and notes are
+  discarded as the file is read. **Remove** next to body composition, weigh-ins, the timeline or nutrition
   deletes just that dataset (after a confirmation); the workout log has no Remove,
   because the dashboard needs it, so **Start over** is how it goes. **Keep my
   data** asks the browser not to clear this storage when space runs low or, in
@@ -31,8 +33,8 @@ have open. Nothing you upload is sent anywhere.
   directly over WebRTC, with a QR code standing in for a signaling server. Nothing
   passes through a server Swift controls. Only connection setup, never your
   workout data, briefly touches a public STUN server, the same as a peer-to-peer
-  video call. The workout log, body composition history, weigh-ins and timeline
-  entries come across; accent, light or dark mode, grouping and date range stay
+  video call. The workout log, body composition history, weigh-ins, timeline
+  entries and nutrition log come across; accent, light or dark mode, grouping and date range stay
   on each device. If the receiving device already has data you confirm once before
   anything is replaced. A sync is all or nothing, and if any part of what arrives
   is unusable nothing is applied. Both devices need the current version.

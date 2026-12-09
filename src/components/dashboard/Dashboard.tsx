@@ -45,6 +45,8 @@ import { MODALITY_LIST, type Modality } from "@/types/modality";
 import type { Insights } from "@/lib/analytics/buildInsights";
 import type { TimelineEntry } from "@/types/timeline";
 import type { WeighIn } from "@/types/weighIn";
+import type { NutritionDay, NutritionState } from "@/types/nutrition";
+import type { NutritionMeta } from "@/lib/storage/nutritionStorage";
 import type { InBodyRow } from "@/types/inbody";
 import type { SugarWodRow } from "@/types/sugarwod";
 import type { DataSource } from "@/App";
@@ -86,6 +88,11 @@ interface DashboardProps {
   onSyncedBodyCompData: (rows: InBodyRow[]) => void;
   onSyncedTimeline: (entries: TimelineEntry[]) => void;
   onSyncedWeighIns: (weighIns: WeighIn[]) => void;
+  onSyncedNutrition: (days: NutritionDay[]) => void;
+  /** The MyFitnessPal file's daily totals (docs/nutrition.md). Shown in Settings for now; the Nutrition section is step 2. */
+  nutrition: NutritionState;
+  nutritionMeta: NutritionMeta | null;
+  onNutritionFile: (file: File) => void;
   weighIns: WeighIn[];
   onSaveWeighIn: (weighIn: WeighIn) => void;
   onDeleteWeighIn: (date: string) => void;
@@ -117,6 +124,10 @@ export function Dashboard({
   onSyncedBodyCompData,
   onSyncedTimeline,
   onSyncedWeighIns,
+  onSyncedNutrition,
+  nutrition,
+  nutritionMeta,
+  onNutritionFile,
   weighIns,
   onSaveWeighIn,
   onDeleteWeighIn,
@@ -194,8 +205,11 @@ export function Dashboard({
     if (timeline.length > 0) {
       outgoing.push({ dataset: "timeline", json: JSON.stringify(timeline) });
     }
+    if (nutrition.status === "ready") {
+      outgoing.push({ dataset: "nutrition", json: JSON.stringify(nutrition.days) });
+    }
     return outgoing;
-  }, [workoutRows, bodyComp, weighIns, timeline]);
+  }, [workoutRows, bodyComp, weighIns, timeline, nutrition]);
 
   // The other views are separate chunks. Once Overview has rendered they are fetched in idle time, so by the time one is
   // opened it is already here and opens as fast as it did before they were split (see lazyViews.ts).
@@ -487,6 +501,10 @@ export function Dashboard({
               onSyncedBodyCompData={onSyncedBodyCompData}
               onSyncedTimeline={onSyncedTimeline}
               onSyncedWeighIns={onSyncedWeighIns}
+              nutrition={nutrition}
+              onNutritionFile={onNutritionFile}
+              onSyncedNutrition={onSyncedNutrition}
+              nutritionUploadedAt={nutritionMeta?.uploadedAt ?? null}
               onReset={onReset}
               onRemoveDataset={onRemoveDataset}
               uploadedAt={workoutMeta?.uploadedAt ?? null}
