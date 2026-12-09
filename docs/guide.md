@@ -43,16 +43,25 @@ example 0.83× to 1.22×, and one bar, with zero always in the middle, splitting
 heavier load raised the ratio by and what a lower body weight raised it by ("Heavier load raised the ratio
 0.31×, lighter body weight raised the ratio 0.08×"; they add up to the rise, and a heavier
 body weight lowers it), beside the plain load and body weight, as numbers
-and never as a reason.
+and never as a reason. **Protein** and **Intake and weight** need a MyFitnessPal
+export. Protein divides each counted day's protein by your body weight that day,
+as grams per pound. Intake and weight shows your average logged day beside the
+change in body weight from the first reading to the last, month by month (week
+by week for three months or less), on the same calendar and with no sentence
+joining them. Both take their own period, the last six months unless you choose
+another. A day that looks only partly logged, or implausibly large against your
+own median day, is left out of every average and listed on the Nutrition page.
 
-**Finding your way around.** The header has four sections. **Overview** is where
+**Finding your way around.** The header has six sections. **Overview** is where
 things stand now, from your whole history: days trained, your most recent PR,
 body weight and the Progress headline, each opening its own section. **Training**
 holds your workout list, Lifts (every lift, benchmark and PR), the ten GPP
 domains, the three modalities and a Movements view, where you can pick one
 movement or a whole family, such as every kind of clean, and narrow it to
-dumbbell, kettlebell or barbell when your workouts say which. **Body** is body
-composition. **Insights** is Progress, Timeline and Relative strength. The date range and grouping
+dumbbell, kettlebell or barbell when your workouts say which. **Nutrition** is
+your MyFitnessPal log, day by day. **Body** is body composition. **Insights** is
+Progress, Timeline, Relative strength, Protein and Intake and weight. **Reports**
+are printable pages. The date range and grouping
 sit under each page's title as a sentence you can click: "Showing all time,
 grouped by month". The dates the range covers are listed beneath it. To see the workouts behind a chart point, click or tap it, or
 focus the chart and use the arrow keys and Enter. On a domain, modality or

@@ -13,6 +13,10 @@ export const TIMELINE_TAB = "timeline";
 /** Insights → Relative strength: each RX lift's heaviest logged load over body weight, and what moved the ratio. */
 export const RELATIVE_STRENGTH_TAB = "relative-strength";
 export const MOVEMENTS_TAB = "movements";
+/** Insights → Protein: grams of protein per pound of body weight per counted day (docs/nutrition.md, N13). */
+export const PROTEIN_TAB = "protein";
+/** Insights → Intake and weight: average intake per period beside the body-weight change over the same periods (N14). */
+export const INTAKE_WEIGHT_TAB = "intake-weight";
 /**
  * Settings: a view reached from the header's Settings button, not a section or a tab in any row, so it is deliberately
  * not in `ALL_TABS` or `SECTIONS` (which list what the navigation shows). `onTabChange` switches to it like any other value.
@@ -42,6 +46,8 @@ export interface TabDescriptor {
     | "Progress"
     | "Timeline"
     | "Relative strength"
+    | "Protein"
+    | "Intake and weight"
     | "Reports";
 }
 
@@ -51,14 +57,14 @@ export interface TabDescriptor {
  * identity of each view (its value and short label), which analytics
  * (`tab_viewed`) and the tab content in Dashboard.tsx key off.
  *
- * All 26 tabs: Overview, the running Workouts list, Lifts (every lift and
+ * All 28 tabs: Overview, the running Workouts list, Lifts (every lift and
  * benchmark session and every PR, for the selected range; see LiftHistoryTab), ten GPP domains, three
  * modalities, Movements (any one movement, or a family of them, across the
  * log; see MovementsTab), Nutrition — the MyFitnessPal file's daily totals, a record that relates them to nothing (see NutritionTab) — Body Comp — built from a wholly separate InBody upload,
  * always present in the nav even before any InBody data is loaded (see
  * BodyCompTab) — Progress, the verdict on each lift and benchmark (see LiftsTab,
  * `lib/analytics/insights`), and Timeline, the athlete's own entries laid beside
- * those verdicts (see TimelineTab), Relative strength, each RX lift's heaviest logged load over body weight (see RelativeStrengthTab), the Progress report, a printable page of those verdicts (see ReportsTab), the Training mix report, a printable page of what the training was made of (see TrainingMixTab), the Body and training report, body readings beside training (see BodyTrainingTab), and the Skills report, which movements were done as prescribed (see SkillsTab).
+ * those verdicts (see TimelineTab), Relative strength, each RX lift's heaviest logged load over body weight (see RelativeStrengthTab), Protein and Intake and weight, the nutrition log beside body weight (see NutritionInsightsTab), the Progress report, a printable page of those verdicts (see ReportsTab), the Training mix report, a printable page of what the training was made of (see TrainingMixTab), the Body and training report, body readings beside training (see BodyTrainingTab), and the Skills report, which movements were done as prescribed (see SkillsTab).
  */
 export const ALL_TABS: TabDescriptor[] = [
   { value: OVERVIEW_TAB, label: "Overview", group: "Overview" },
@@ -80,6 +86,8 @@ export const ALL_TABS: TabDescriptor[] = [
   { value: LIFTS_TAB, label: "Progress", group: "Progress" },
   { value: TIMELINE_TAB, label: "Timeline", group: "Timeline" },
   { value: RELATIVE_STRENGTH_TAB, label: "Relative strength", group: "Relative strength" },
+  { value: PROTEIN_TAB, label: "Protein", group: "Protein" },
+  { value: INTAKE_WEIGHT_TAB, label: "Intake and weight", group: "Intake and weight" },
   { value: REPORTS_TAB, label: "Progress report", group: "Reports" },
   { value: TRAINING_MIX_REPORT_TAB, label: "Training mix report", group: "Reports" },
   { value: BODY_TRAINING_REPORT_TAB, label: "Body and training report", group: "Reports" },

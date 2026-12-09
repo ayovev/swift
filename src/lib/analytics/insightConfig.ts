@@ -127,6 +127,14 @@ export const NUTRITION_PARTIAL_DAY_SHARE = 0.5;
  */
 export const NUTRITION_IMPLAUSIBLE_DAY_MULTIPLE = 2;
 
+/**
+ * The Protein and Intake and weight views group a period this long or shorter by week, and a longer one by month. A month
+ * has too few points to chart over the shortest presets (one point for "Last month", three for "Last 3 months"), and a week
+ * over a year is about 52 noisy points where a diary is logged on half its days. 92 days covers "Last 3 months" whatever
+ * the months' lengths. A judgment, not a measurement.
+ */
+export const NUTRITION_INSIGHT_WEEKLY_MAX_DAYS = 92;
+
 // ── Rep schemes and body-weight readings (insights/) ────────────────────
 
 /**

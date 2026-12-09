@@ -23,6 +23,9 @@ const trainingMixReport = lazyComponent(() => import("@/components/reports/Train
 const bodyTrainingReport = lazyComponent(() => import("@/components/reports/BodyTrainingTab").then((m) => ({ default: m.BodyTrainingTab })));
 const skillsReport = lazyComponent(() => import("@/components/reports/SkillsTab").then((m) => ({ default: m.SkillsTab })));
 const relativeStrength = lazyComponent(() => import("./RelativeStrengthTab").then((m) => ({ default: m.RelativeStrengthTab })));
+// Two views from one module: they share its period control and readings, so they share a chunk.
+const protein = lazyComponent(() => import("./NutritionInsightsTab").then((m) => ({ default: m.ProteinTab })));
+const intakeWeight = lazyComponent(() => import("./NutritionInsightsTab").then((m) => ({ default: m.IntakeWeightTab })));
 const timeline = lazyComponent(() => import("./TimelineTab").then((m) => ({ default: m.TimelineTab })));
 
 export const WorkoutsTab = workouts.Component;
@@ -35,12 +38,14 @@ export const NutritionTab = nutrition.Component;
 export const LiftsTab = progress.Component;
 export const TimelineTab = timeline.Component;
 export const RelativeStrengthTab = relativeStrength.Component;
+export const ProteinTab = protein.Component;
+export const IntakeWeightTab = intakeWeight.Component;
 export const ReportsTab = reports.Component;
 export const TrainingMixTab = trainingMixReport.Component;
 export const BodyTrainingTab = bodyTrainingReport.Component;
 export const SkillsTab = skillsReport.Component;
 
-const ALL = [workouts, liftHistory, domain, modality, movements, nutrition, bodyComp, progress, timeline, reports, trainingMixReport, bodyTrainingReport, skillsReport, relativeStrength];
+const ALL = [workouts, liftHistory, domain, modality, movements, nutrition, bodyComp, progress, timeline, reports, trainingMixReport, bodyTrainingReport, skillsReport, relativeStrength, protein, intakeWeight];
 
 let preloading = false;
 

@@ -11,6 +11,8 @@ import {
   SKILLS_REPORT_TAB,
   TIMELINE_TAB,
   RELATIVE_STRENGTH_TAB,
+  PROTEIN_TAB,
+  INTAKE_WEIGHT_TAB,
   SETTINGS_TAB,
   TRAINING_MIX_REPORT_TAB,
   WORKOUTS_TAB,
@@ -30,7 +32,7 @@ interface SubGroup {
 }
 
 /**
- * Twenty-four views, grouped the way an athlete actually moves between them:
+ * Twenty-six views, grouped the way an athlete actually moves between them:
  * the front page (Overview), what I did and what it was made of (Training —
  * the workout list and the lift and benchmark record, then the ten GPP domains, three modalities and the
  * movements themselves, which are a *classification* of those same workouts
@@ -38,7 +40,8 @@ interface SubGroup {
  * (Nutrition, the MyFitnessPal file, a record that relates it to nothing), what my body did
  * (Body), and what the two datasets say together (Insights — Progress and
  * Timeline: whether each lift and benchmark is moving, and the things the
- * athlete changed or that happened, laid beside those verdicts).
+ * athlete changed or that happened, laid beside those verdicts; Relative strength;
+ * and Protein and Intake and weight, which put the nutrition log beside body weight).
  *
  * Two levels, never a dropdown: the section row sits in the page header and
  * the views inside a section are a plain row of tabs under the page title,
@@ -58,7 +61,7 @@ export const SECTIONS: { id: Section; groups: SubGroup[] }[] = [
   // What was eaten, as logged (docs/nutrition.md): a dataset of its own, so a section of its own, ahead of what the body did.
   { id: "Nutrition", groups: [{ values: [NUTRITION_TAB] }] },
   { id: "Body", groups: [{ values: [BODY_COMP_TAB] }] },
-  { id: "Insights", groups: [{ values: [LIFTS_TAB, TIMELINE_TAB, RELATIVE_STRENGTH_TAB] }] },
+  { id: "Insights", groups: [{ values: [LIFTS_TAB, TIMELINE_TAB, RELATIVE_STRENGTH_TAB, PROTEIN_TAB, INTAKE_WEIGHT_TAB] }] },
   // Printable pages built from the same data (docs/reports.md); a section of its own because a report is an output, not a view with a range.
   { id: "Reports", groups: [{ values: [REPORTS_TAB, TRAINING_MIX_REPORT_TAB, BODY_TRAINING_REPORT_TAB, SKILLS_REPORT_TAB] }] },
 ];

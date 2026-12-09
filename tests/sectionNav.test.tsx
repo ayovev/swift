@@ -31,8 +31,8 @@ const strengthTab = ALL_TABS.find((t) => t.group === "Domains" && t.label === "S
 const gymnasticsTab = ALL_TABS.find((t) => t.group === "Modalities" && t.label === "Gymnastics")!;
 
 describe("ALL_TABS", () => {
-  it("has one entry per Overview, Workouts, Lifts, GPP domain, modality, Movements, Nutrition, Body Comp, Progress, Timeline, Relative strength and the four reports", () => {
-    expect(ALL_TABS).toHaveLength(1 + 1 + 1 + DOMAIN_LIST.length + MODALITY_LIST.length + 1 + 1 + 1 + 1 + 1 + 1 + 4);
+  it("has one entry per Overview, Workouts, Lifts, GPP domain, modality, Movements, Nutrition, Body Comp, Progress, Timeline, Relative strength, Protein, Intake and weight and the four reports", () => {
+    expect(ALL_TABS).toHaveLength(1 + 1 + 1 + DOMAIN_LIST.length + MODALITY_LIST.length + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 4);
   });
 
   it("never gives two tabs in one group the same label", () => {
@@ -182,6 +182,8 @@ describe("SubNav", () => {
       "Progress",
       "Timeline",
       "Relative strength",
+      "Protein",
+      "Intake and weight",
     ]);
   });
 

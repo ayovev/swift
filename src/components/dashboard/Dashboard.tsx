@@ -9,7 +9,7 @@ import { SectionLinks, SubNav, pageSubtitleOf, pageTitleOf, sectionOf } from "./
 import { SettingsButton, SettingsPage, type RemovableDataset } from "./SettingsPage";
 import type { BodyCompState } from "./BodyCompTab";
 import { OverviewTab } from "./OverviewTab";
-import { BodyCompTab, BodyTrainingTab, DomainTab, LiftHistoryTab, LiftsTab, ModalityTab, MovementsTab, NutritionTab, RelativeStrengthTab, ReportsTab, SkillsTab, TimelineTab, TrainingMixTab, WorkoutsTab, preloadViews } from "./lazyViews";
+import { BodyCompTab, BodyTrainingTab, DomainTab, LiftHistoryTab, LiftsTab, ModalityTab, MovementsTab, NutritionTab, ProteinTab, IntakeWeightTab, RelativeStrengthTab, ReportsTab, SkillsTab, TimelineTab, TrainingMixTab, WorkoutsTab, preloadViews } from "./lazyViews";
 import { LazyView } from "@/components/ui/LazyView";
 import { capturePick } from "./charts/ChartPick";
 import { StaleBodyCompNudge, StaleLogNudge } from "./StaleLogNudge";
@@ -29,6 +29,8 @@ import {
   LIFTS_TAB,
   TIMELINE_TAB,
   RELATIVE_STRENGTH_TAB,
+  PROTEIN_TAB,
+  INTAKE_WEIGHT_TAB,
   SETTINGS_TAB,
   WORKOUTS_TAB,
 } from "./tabs";
@@ -90,7 +92,7 @@ interface DashboardProps {
   onSyncedTimeline: (entries: TimelineEntry[]) => void;
   onSyncedWeighIns: (weighIns: WeighIn[]) => void;
   onSyncedNutrition: (days: NutritionDay[]) => void;
-  /** The MyFitnessPal file's daily totals (docs/nutrition.md): the Nutrition view, and its row in Settings. */
+  /** The MyFitnessPal file's daily totals (docs/nutrition.md): the Nutrition view, the Protein and Intake and weight views, and its row in Settings. */
   nutrition: NutritionState;
   nutritionMeta: NutritionMeta | null;
   onNutritionFile: (file: File) => void;
@@ -385,7 +387,12 @@ export function Dashboard({
               // from the full, unfiltered history as of today — saying so
               // beats showing a date control that silently does nothing here.
               <p className="text-base text-muted-foreground">
-                {tab === RELATIVE_STRENGTH_TAB ? "Uses your full history." : "Verdicts use your full history, as of today."} The Training date range doesn't apply here.
+                {tab === RELATIVE_STRENGTH_TAB
+                  ? "Uses your full history."
+                  : tab === PROTEIN_TAB || tab === INTAKE_WEIGHT_TAB
+                    ? "Choose a period below."
+                    : "Verdicts use your full history, as of today."}{" "}
+                The Training date range doesn't apply here.
               </p>
             )}
             {/* Sample mode already says so in the strip above the header. */}
@@ -555,6 +562,18 @@ export function Dashboard({
           <ViewPanel value={RELATIVE_STRENGTH_TAB}>
             <LazyView>
               <RelativeStrengthTab workouts={workoutRows} scans={bodyComp.status === "ready" ? bodyComp.rows : []} weighIns={weighIns} />
+            </LazyView>
+          </ViewPanel>
+
+          <ViewPanel value={PROTEIN_TAB}>
+            <LazyView>
+              <ProteinTab nutrition={nutrition} onNutritionFile={onNutritionFile} scans={bodyComp.status === "ready" ? bodyComp.rows : NO_SCANS} weighIns={weighIns} />
+            </LazyView>
+          </ViewPanel>
+
+          <ViewPanel value={INTAKE_WEIGHT_TAB}>
+            <LazyView>
+              <IntakeWeightTab nutrition={nutrition} onNutritionFile={onNutritionFile} scans={bodyComp.status === "ready" ? bodyComp.rows : NO_SCANS} weighIns={weighIns} />
             </LazyView>
           </ViewPanel>
 

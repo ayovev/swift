@@ -195,7 +195,7 @@ undoes any of it. The rules that hold everywhere (the full account, with the mea
 - **components**: `Dashboard.tsx` renders every view (`tabs.ts` → `ALL_TABS`): Overview,
   Workouts, Lifts (`LiftHistoryTab.tsx`, tab id `lift-history`: the lift, benchmark and PR cards,
   for the selected range), the ten GPP domains, the three modalities, Movements, Nutrition, Body Comp, and the Insights views
-  (Progress, Timeline, Relative strength), grouped for navigation into
+  (Progress, Timeline, Relative strength, Protein, Intake and weight), grouped for navigation into
   six sections (see "Architecture: dashboard layout" below). A
   single `DomainTab` drives all ten domain tabs and a single `ModalityTab` all three modality
   tabs — they differ in data, not structure. Body Comp is its own component (`BodyCompTab.tsx`),
@@ -453,7 +453,8 @@ smoothing. Analytics: `weigh_in_saved`, `weigh_in_deleted` and `weigh_in_delete_
 `docs/nutrition.md` is the requirements document and its "Build status" says what is built; read it before changing anything here. An athlete can add a
 MyFitnessPal Nutrition Summary export, a third upload beside SugarWOD and InBody with its own state (`NutritionState`, `types/nutrition.ts`) and parser,
 never joined to either. Step 1 (the file, the day rules, storage, sync and backup, and its row in Settings) and step 2 (the Nutrition section, one view,
-`NutritionTab.tsx`, tab id `nutrition`, from `buildNutritionData`) are built; the two Insights views are not. The rules that apply everywhere:
+`NutritionTab.tsx`, tab id `nutrition`, from `buildNutritionData`) and step 3 (Insights → Protein and Intake and weight, `NutritionInsightsTab.tsx`, tab ids
+`protein` and `intake-weight`, from `insights/nutritionInsights.ts`; read its header comment) are built. The rules that apply everywhere:
 
 - **Daily totals only.** `parseNutritionCsv` (`lib/csv/parseNutritionCsv.ts`, fetched on first use) totals the export's rows (one per meal slot per
   logging session) into one `NutritionDay` per date: calories, protein, carbohydrate, fat. Meal names, log times, every other nutrient and the Note
@@ -464,8 +465,15 @@ never joined to either. Step 1 (the file, the day rules, storage, sync and backu
 - **Which days count is decided on read** (`judgeNutritionDays`, `lib/analytics/nutrition.ts`), never stored: a day under `NUTRITION_PARTIAL_DAY_SHARE` of
   the athlete's own median logged day is partly logged, one over `NUTRITION_IMPLAUSIBLE_DAY_MULTIPLE` of it is implausible, and both are left out of every
   average and listed, never hidden. An unlogged day is not a zero. Both thresholds were measured on one real export and are pinned in `tests/nutrition.test.ts`.
-- **Beside, not because.** Nothing relates intake to training, body weight or a verdict in a sentence; the Insights views will show them on the same
-  periods. No protein target, built in or athlete-set, in the first version (an athlete-set one is a future improvement in the doc).
+- **Beside, not because.** Nothing relates intake to training, body weight or a verdict in a sentence; Intake and weight shows them on the same
+  periods, in two charts on one x axis (not one chart with two y axes, which invites reading one line as tracking the other), and its weight change is
+  first reading to last inside a period, with the noise band, never interpolated to a period's edges. No surplus, deficit or expenditure. No protein
+  target, built in or athlete-set, in the first version (an athlete-set one is a future improvement in the doc).
+- **Protein is per pound of body weight on the day**, through Relative strength's ladder (`bodyWeightAt`): a day whose weight is from a reading far away
+  is counted and marked approximate, never dropped. Days are judged as on the Nutrition page, against the whole history.
+- **The two Insights views take their own period** (the report's `PeriodControl` and `useReportPeriod`, the app's one set of presets), defaulting to
+  the last six months, not full history: intake over years is not a useful window. A period of `NUTRITION_INSIGHT_WEEKLY_MAX_DAYS` or less is grouped by
+  week, a longer one by month. The period is state in the view, never stored. No new analytics event: `tab_viewed` covers them.
 - **A dataset like the others**: key `"nutrition-days"` and `"nutrition-meta"` (`uploadedAt`, stamped on arrival), persisted only for an upload, removed
   by Settings' Remove (`dataset_removed`) and by Start over, and carried by sync and backup as `nutrition`. Sample mode generates a diary in memory
   (`generateSampleNutrition`) with the real export's gaps, light weekends, partly logged days and implausible start. An older build rejects a manifest
@@ -520,7 +528,7 @@ home. Read the header comments of the files named here before moving anything be
   into view: six did not fit at phone width). Overview (the front page, on its own), Training (Workouts, Lifts and Movements, then the ten GPP
   domains and three modalities — a classification of those same workouts, not separate
   data, which is what their group headers are there to say), Nutrition (one view: the daily totals from MyFitnessPal), Body (Body Comp) and Insights
-  (Progress, Timeline, Relative strength) and Reports (the Progress report, a printable page; see "Architecture: reports"). Each section
+  (Progress, Timeline, Relative strength, Protein, Intake and weight) and Reports (the Progress report, a printable page; see "Architecture: reports"). Each section
   link carries a decorative lucide icon (`SECTION_ICONS` in `SectionNav.tsx`, `aria-hidden`, shown from `sm` up so the phone row is unchanged), as
   Settings does. Sections only, on purpose: the Training row has no width to spare, and sixteen look-alike icons would not tell the ten domains apart. The
   glyphs were picked from three candidates each at 14px; avoid ones that suggest a direction or a judgment (a trend arrow, a scale). The views
@@ -563,7 +571,7 @@ home. Read the header comments of the files named here before moving anything be
   this browser only" on the right, for uploaded data), so the heading block (title and, on
   domain pages, CrossFit's definition) ends visibly before the view controls begin. Insights
   views show a plain sentence instead ("Verdicts use your full history, as of today. The Training date range doesn't apply here."), because `App.tsx` computes them
-  from the whole unfiltered log as of today — a date control there would silently do nothing.
+  from the whole unfiltered log as of today — a date control there would silently do nothing. Protein and Intake and weight say "Choose a period below." instead, since each has its own.
   Overview does the same, adding the last logged date ("Uses your full history, as of today. Last
   workout logged Nov 6."), so an old export explains its own low recent numbers.
 - **Manage** and **Preferences** (monthly at most / once) — `SettingsPage.tsx`, a view of its own

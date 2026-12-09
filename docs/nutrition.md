@@ -1,6 +1,6 @@
 # PRD: Nutrition
 
-Status: v0.2. Step 1 (the file, the daily totals and where they are stored) and step 2 (the Nutrition section) are built; the two Insights views are not. "Build status" says which requirements are met.
+Status: v0.3. Steps 1 to 3 are built: the file, the daily totals and where they are stored; the Nutrition section; and the two Insights views. "Build status" says which requirements are met.
 
 ## Summary
 
@@ -114,5 +114,5 @@ Measured on one real export (another athlete's, used to learn the format and not
 
 - Step 1: built. N1 to N9 and N16. The parser, the day rules, storage, sync, backup, Remove, Start over and the Settings row with Add or Replace file. The thresholds are checked on one athlete's export only. A kilojoule export has not been seen, so N4 rests on the arithmetic alone.
 - Step 2: built. N10 to N12. The view (`src/components/dashboard/NutritionTab.tsx`, from `buildNutritionData`) shows the file's facts, the average counted day, days logged and counted per bucket, the four daily averages per bucket as charts or a table, and the days left out with their reason. Days are judged against the whole history, so a date range never changes which days count. A thin bucket (few counted days) has no special mark yet, unlike the share charts. The section row now scrolls sideways under 640px, since six sections do not fit at phone width.
-- Step 3: not started.
+- Step 3: built. N13 to N15. Protein and Intake and weight are `src/components/dashboard/NutritionInsightsTab.tsx`, from `src/lib/analytics/insights/nutritionInsights.ts`. Each takes its own period from the app's presets, the last six months by default, grouped by week for three months or less and by month otherwise. Protein divides each counted day's protein by body weight that day through Relative strength's ladder, and marks a day whose weight comes from a distant reading as approximate. Intake and weight draws calories and body weight as two charts on one x axis, not one chart with two y axes, and states the weight change as first reading to last inside each period, with the noise band. Neither view relates the two in a sentence.
 - Marketing site: after step 3, so the copy promises what the views say.

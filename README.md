@@ -36,6 +36,10 @@ There is no account to make and no server to send your file to.
 - **Relative strength.** Each lift's heaviest logged load against your body
   weight on the day, and how much of a change came from the load and how much
   from body weight.
+- **Nutrition beside training.** Add a MyFitnessPal export and see each day's
+  calories, protein, carbohydrate and fat, protein per pound of body weight,
+  and average intake beside the change in body weight over the same months.
+  Swift shows them side by side and never says one caused the other.
 - **A timeline.** Add the things you changed (a program, a cut) and the things
   that happened (an injury, a trip) and see them on one axis beside your
   verdicts, with a before and after for each thing you changed.

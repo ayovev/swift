@@ -47,8 +47,8 @@ export function useReportContext(asOf?: string): { today: string; audience: Audi
  * The period a report covers. It uses the app's one set of presets (tests/presets.test.ts), is not the Training range and is not
  * stored (R-15). An invalid custom period is reported as all time until it is fixed, with the reason shown beside the control.
  */
-export function useReportPeriod(today: string) {
-  const [preset, setPreset] = useState<PeriodPreset>("all_time");
+export function useReportPeriod(today: string, initial: PeriodPreset = "all_time") {
+  const [preset, setPreset] = useState<PeriodPreset>(initial);
   const [custom, setCustom] = useState({ start: "", end: "" });
   const chosen = reportPeriod(preset, today, custom);
   const invalid = chosen === "invalid";
