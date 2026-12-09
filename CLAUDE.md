@@ -594,7 +594,7 @@ in `tests/landingSplash.test.tsx`.
 **A view waiting on something shows an empty state, not a bare dropzone** (`dashboard/EmptyState.tsx`). Body composition and Nutrition, before their file, show
 `FileEmptyState`: the source, a title saying what the view shows, the points it shows once the file is in (only what the page really has), one filled button that
 opens the picker, which file to choose, the export steps where they are verified (InBody yes; MyFitnessPal no, see `web/src/pages/export.astro`) and a gray sketch of the
-view, which is decoration (`aria-hidden`, no numbers, hidden on a phone and in forced colors). The whole card also takes a dropped file, never the only way. Protein and
+view, which is decoration (`aria-hidden`, no numbers, never focusable, hidden on a phone and in forced colors). The sketch rehearses the real charts' two gestures, without numbers: a hover moves a crosshair and a tooltip of gray bars, a mouse or pen drag shades a band (a finger only hovers, so it never steals a scroll), the Body composition rows share one pointer, and a line under it says what the gestures do once a file is in. The whole card also takes a dropped file, never the only way. Protein and
 Intake and weight without the file, and Relative strength, Protein and the Body and training report without a body weight, use the compact form (`CompactEmptyState`,
 `NeedsBodyWeight`), whose actions are the same handlers Settings uses: the InBody upload, and "Log a weigh-in", which opens the Body composition page.
 

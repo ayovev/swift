@@ -305,47 +305,175 @@ const BODY_LINES = [
   [40, 41, 43, 42, 45, 46, 45, 48, 50, 51],
 ];
 
-/** A gray sketch of the view's layout, beside the copy. Decoration only: see `FileEmptyState`. */
+/**
+ * A gray sketch of the view's layout, beside the copy. Decoration only: see `FileEmptyState`.
+ *
+ * **It rehearses the real charts' two gestures, without numbers.** Hovering moves a crosshair and a tooltip with gray bars where the values
+ * would be (the real charts' tooltip, `charts/ChartPick.tsx`), and dragging across shades a band (the real charts' drag to set the date range,
+ * `charts/RangeDrag.tsx`); on Body composition all three rows follow one pointer, as the real small multiples share one axis. The line under
+ * it says what the gestures do once a file is in. It stays `aria-hidden` and out of the tab order: it shows nothing a keyboard user misses,
+ * since every real chart has its keyboard path (the picker, a focused chart's arrow keys). A finger only hovers, so a touch never steals a
+ * scroll; drawing a band takes a mouse or a pen. With reduced motion, nothing animates on its own.
+ */
 export function EmptyStatePreview({ kind }: { kind: "body" | "nutrition" }) {
   return (
     <div
       aria-hidden="true"
       data-testid="empty-state-preview"
-      className="relative hidden select-none md:block forced-colors:hidden [mask-image:linear-gradient(to_bottom,black_70%,transparent)]"
+      className="relative hidden select-none md:block forced-colors:hidden"
     >
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4 shadow-sm">
-        {kind === "nutrition" ? <NutritionSketch /> : <BodySketch />}
+      <div className="[mask-image:linear-gradient(to_bottom,black_75%,transparent)]">
+        <div className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4 shadow-sm">
+          {kind === "nutrition" ? <NutritionSketch /> : <BodySketch />}
+        </div>
       </div>
+      <p className="mt-1 text-center text-xs text-muted-foreground pointer-coarse:hidden">Hover to read a point. Drag across to choose dates.</p>
     </div>
   );
 }
 
 const Skeleton = ({ className }: { className: string }) => <div className={cn("rounded bg-muted", className)} />;
 
+/** Where the pointer is over a sketch, as a slot index, and the band a drag has drawn. Shared by every row of one sketch. */
+interface SketchPointer {
+  hover: number | null;
+  band: readonly [number, number] | null;
+  handlers: {
+    onPointerMove: (e: React.PointerEvent<Element>) => void;
+    onPointerDown: (e: React.PointerEvent<Element>) => void;
+    onPointerUp: (e: React.PointerEvent<Element>) => void;
+    onPointerLeave: () => void;
+  };
+}
+
+/**
+ * The index under the pointer. A bar sketch is `count` equal columns of the element's width; a line sketch is `count` points spaced evenly
+ * from edge to edge, so the nearest point wins (the real charts' `BucketLayout` makes the same split).
+ */
+function slotAt(e: React.PointerEvent<Element>, count: number, layout: "bars" | "points"): number {
+  const rect = e.currentTarget.getBoundingClientRect();
+  const f = rect.width > 0 ? (e.clientX - rect.left) / rect.width : 0;
+  const i = layout === "bars" ? Math.floor(f * count) : Math.round(f * (count - 1));
+  return Math.min(count - 1, Math.max(0, i));
+}
+
+export function useSketchPointer(count: number, layout: "bars" | "points"): SketchPointer {
+  const [hover, setHover] = useState<number | null>(null);
+  const [band, setBand] = useState<readonly [number, number] | null>(null);
+  const anchor = useRef<number | null>(null);
+
+  const onPointerMove = useCallback(
+    (e: React.PointerEvent<Element>) => {
+      const i = slotAt(e, count, layout);
+      setHover(i);
+      if (anchor.current !== null) setBand([Math.min(anchor.current, i), Math.max(anchor.current, i)]);
+    },
+    [count, layout]
+  );
+  const onPointerDown = useCallback(
+    (e: React.PointerEvent<Element>) => {
+      // A finger is how a page scrolls: it only hovers. A mouse or pen draws a band, as on the real charts.
+      if (e.pointerType === "touch") return;
+      const i = slotAt(e, count, layout);
+      anchor.current = i;
+      setBand([i, i]);
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    },
+    [count, layout]
+  );
+  const onPointerUp = useCallback(() => {
+    anchor.current = null;
+    // A click that did not move draws no band.
+    setBand((b) => (b && b[0] === b[1] ? null : b));
+  }, []);
+  const onPointerLeave = useCallback(() => {
+    if (anchor.current === null) setHover(null);
+  }, []);
+
+  return { hover, band, handlers: { onPointerMove, onPointerDown, onPointerUp, onPointerLeave } };
+}
+
+/** The real charts' tooltip, as gray bars: a swatch and two values, never a number. */
+function TooltipSketch({ leftPct }: { leftPct: number }) {
+  // Kept inside the frame: flipped to the left of the crosshair past the middle.
+  const flip = leftPct > 55;
+  return (
+    <div
+      data-testid="sketch-tooltip"
+      className="pointer-events-none absolute top-1 flex flex-col gap-1.5 rounded-md border border-border bg-background px-2.5 py-2 shadow-md"
+      style={flip ? { right: `${100 - leftPct + 3}%` } : { left: `${leftPct + 3}%` }}
+    >
+      <Skeleton className="h-1.5 w-10" />
+      <div className="flex items-center gap-1.5">
+        <span className="size-2 rounded-full bg-primary" />
+        <Skeleton className="h-2 w-12 bg-primary/25" />
+      </div>
+      <Skeleton className="h-1.5 w-8" />
+    </div>
+  );
+}
+
 function NutritionSketch() {
+  const n = NUTRITION_BARS.length;
+  const { hover, band, handlers } = useSketchPointer(n, "bars");
+  const slot = 200 / n;
   return (
     <>
       <div className="grid grid-cols-4 gap-3">
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="flex flex-col gap-1.5">
             <Skeleton className="h-2 w-10" />
-            <Skeleton className={cn("h-4", i === 0 ? "w-14 bg-primary/25" : "w-9")} />
+            <Skeleton className={cn("h-4 transition-colors", i === 0 || hover !== null ? "w-14 bg-primary/25" : "w-9")} />
           </div>
         ))}
       </div>
       <Skeleton className="mt-2 h-2 w-20" />
-      <svg viewBox="0 0 200 90" className="h-32 w-full" preserveAspectRatio="none">
-        {NUTRITION_BARS.map((h, i) => (
-          <rect key={i} x={i * 10 + 1.5} y={90 - h} width={7} height={h} rx={1.5} className="fill-muted-foreground/15" />
-        ))}
-        <polyline
-          points={NUTRITION_BARS.map((h, i) => `${i * 10 + 5},${90 - h - 6}`).join(" ")}
-          className="fill-none stroke-primary"
-          strokeWidth={1.5}
-          strokeLinejoin="round"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
+      <div className="relative">
+        <svg
+          viewBox="0 0 200 90"
+          className="h-32 w-full cursor-crosshair touch-pan-y"
+          preserveAspectRatio="none"
+          data-testid="sketch-chart"
+          {...handlers}
+        >
+          {band ? (
+            <rect data-testid="sketch-band" x={band[0] * slot} y={0} width={(band[1] - band[0] + 1) * slot} height={90} className="fill-primary/12" />
+          ) : null}
+          {NUTRITION_BARS.map((h, i) => {
+            const lit = hover === i || (band !== null && i >= band[0] && i <= band[1]);
+            return (
+              <rect
+                key={i}
+                x={i * slot + 1.5}
+                y={90 - h}
+                width={slot - 3}
+                height={h}
+                rx={1.5}
+                className={cn("transition-colors duration-150", lit ? "fill-primary/45" : "fill-muted-foreground/15")}
+              />
+            );
+          })}
+          <polyline
+            points={NUTRITION_BARS.map((h, i) => `${i * slot + slot / 2},${90 - h - 6}`).join(" ")}
+            className="fill-none stroke-primary"
+            strokeWidth={1.5}
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+          {hover !== null ? (
+            <line
+              x1={hover * slot + slot / 2}
+              x2={hover * slot + slot / 2}
+              y1={0}
+              y2={90}
+              className="stroke-foreground/30"
+              strokeDasharray="3 3"
+              vectorEffect="non-scaling-stroke"
+            />
+          ) : null}
+        </svg>
+        {hover !== null ? <TooltipSketch leftPct={((hover + 0.5) / n) * 100} /> : null}
+      </div>
       <div className="flex gap-2">
         <Skeleton className="h-2 w-16" />
         <Skeleton className="h-2 w-12" />
@@ -355,32 +483,81 @@ function NutritionSketch() {
 }
 
 /** A line's values fitted to the 100 by 30 box, 4 units in from top and bottom. */
-function sketchPoints(line: readonly number[]): string {
+function sketchY(line: readonly number[], v: number): number {
   const lo = Math.min(...line);
   const hi = Math.max(...line);
-  return line.map((v, x) => `${(x * 100) / (line.length - 1)},${26 - ((v - lo) / (hi - lo || 1)) * 22}`).join(" ");
+  return 26 - ((v - lo) / (hi - lo || 1)) * 22;
 }
+const sketchX = (i: number, count: number) => (i * 100) / (count - 1);
 
 function BodySketch() {
+  const n = BODY_LINES[0]!.length;
+  const { hover, band, handlers } = useSketchPointer(n, "points");
+  // The row under the pointer takes the accent; with none, the first row keeps it, as the page's lead metric.
+  const [row, setRow] = useState<number | null>(null);
+  const lead = row ?? 0;
   return (
     <>
       {BODY_LINES.map((line, i) => (
         <div key={i} className="flex items-center gap-4 border-b border-border pb-3 last:border-b-0 last:pb-0">
           <div className="flex w-20 shrink-0 flex-col gap-1.5">
             <Skeleton className="h-2 w-12" />
-            <Skeleton className={cn("h-4", i === 0 ? "w-16 bg-primary/25" : "w-12")} />
+            <Skeleton className={cn("h-4 transition-colors", i === lead ? "w-16 bg-primary/25" : "w-12")} />
           </div>
-          <svg viewBox="0 0 100 30" className="h-12 w-full" preserveAspectRatio="none">
-            <polyline
-              points={sketchPoints(line)}
-              className={cn("fill-none", i === 0 ? "stroke-primary" : "stroke-muted-foreground/40")}
-              strokeWidth={1.5}
-              strokeLinejoin="round"
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
+          <div className="relative w-full">
+            <svg
+              viewBox="0 0 100 30"
+              className="h-12 w-full cursor-crosshair touch-pan-y"
+              preserveAspectRatio="none"
+              data-testid="sketch-row"
+              {...handlers}
+              onPointerEnter={() => setRow(i)}
+              onPointerLeave={() => {
+                handlers.onPointerLeave();
+                setRow(null);
+              }}
+            >
+              {band ? <BodyBand band={band} count={n} /> : null}
+              <polyline
+                points={line.map((v, x) => `${sketchX(x, n)},${sketchY(line, v)}`).join(" ")}
+                className={cn("fill-none transition-colors duration-150", i === lead ? "stroke-primary" : "stroke-muted-foreground/40")}
+                strokeWidth={1.5}
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+              />
+              {hover !== null ? (
+                <line
+                  x1={sketchX(hover, n)}
+                  x2={sketchX(hover, n)}
+                  y1={0}
+                  y2={30}
+                  className="stroke-foreground/30"
+                  strokeDasharray="3 3"
+                  vectorEffect="non-scaling-stroke"
+                />
+              ) : null}
+            </svg>
+            {hover !== null ? (
+              // The svg is stretched to fit, so a circle in it would draw as an oval: the dot is HTML, placed by percentages.
+              <span
+                className={cn(
+                  "pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-background",
+                  i === lead ? "bg-primary" : "bg-muted-foreground"
+                )}
+                style={{ left: `${sketchX(hover, n)}%`, top: `${(sketchY(line, line[hover]!) / 30) * 100}%` }}
+              />
+            ) : null}
+          </div>
         </div>
       ))}
     </>
   );
+}
+
+/** A drag's band on a line sketch: from halfway before its first point to halfway after its last, held inside the box. */
+function BodyBand({ band, count }: { band: readonly [number, number]; count: number }) {
+  const half = 50 / (count - 1);
+  const x0 = Math.max(0, sketchX(band[0], count) - half);
+  const x1 = Math.min(100, sketchX(band[1], count) + half);
+  return <rect data-testid="sketch-band" x={x0} y={0} width={x1 - x0} height={30} className="fill-primary/12" />;
 }
