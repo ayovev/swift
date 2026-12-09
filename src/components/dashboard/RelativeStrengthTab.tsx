@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { readingsFromInBody, weightBandLb } from "@/lib/analytics/insights/bodyReadings";
@@ -59,22 +60,30 @@ export function RelativeStrengthTab({ workouts, scans, weighIns = [] }: Relative
   return (
     <div className="flex flex-col gap-6">
       <section aria-label="Best logged load over body weight" className="flex flex-col gap-3">
-        <RatiosTable lifts={result.lifts} />
+        <RatiosTable lifts={result.lifts} bandLb={band} />
         <p className="max-w-3xl text-xs leading-relaxed text-muted-foreground">
-          Each ratio is the heaviest load you logged for the lift, at any rep count, over your body weight on the day. It uses the logged load, not an estimated 1RM.
+          Open a lift to see what moved its ratio. Each ratio is the heaviest load you logged for the lift, at any rep count, over your body weight on the day. It uses the logged load, not an estimated 1RM.
           Body weight comes from a reading that day, a line between the readings either side, or the nearest reading, and a ratio built on a reading far away is marked approximate. A lower body weight raises the ratio.
         </p>
       </section>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {result.lifts.map((lift) => (
-          <LiftCard key={lift.key} lift={lift} bandLb={band} />
-        ))}
-      </div>
     </div>
   );
 }
 
-function RatiosTable({ lifts }: { lifts: readonly RelativeStrengthLift[] }) {
+/**
+ * One row per lift, and a row opens that lift's card in place, as a Progress row opens its chart. The cards used to follow the table as a
+ * grid of their own, every lift at once: about 11,000px on the sample, with a lift that had one quarter of sets drawn as a card holding one
+ * sentence and stretched to its neighbor's height. A lift with nothing to compare yet says so in its row and opens nothing.
+ */
+function RatiosTable({ lifts, bandLb }: { lifts: readonly RelativeStrengthLift[]; bandLb: number }) {
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const toggle = (key: string) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   return (
     <div role="region" aria-label="Best logged load over body weight, by lift" tabIndex={0} className="overflow-auto rounded-lg border border-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
       <table className="w-full text-sm">
@@ -89,21 +98,50 @@ function RatiosTable({ lifts }: { lifts: readonly RelativeStrengthLift[] }) {
           </tr>
         </thead>
         <tbody>
-          {lifts.map((l) => (
-            <tr key={l.key} className="border-t border-border align-top">
-              <th scope="row" className="px-3 py-2 text-left font-medium">{l.name}</th>
-              <td className="px-3 py-2 tabular">{loggedSetLabel(l.best)}</td>
-              <td className="px-3 py-2 tabular">{formatDate(l.best.date)}</td>
-              <td className="px-3 py-2 text-right">
-                <span className="tabular">{Number(l.best.weightLb.toFixed(1))} lb</span>
-                <span className="block text-xs text-muted-foreground">{weightSourceText(l.best)}</span>
-              </td>
-              <td className="px-3 py-2 text-right font-semibold tabular">
-                {ratioText(l.best.ratio)}
-                {l.best.weightSource === "distant" ? <span className="block text-xs font-normal text-muted-foreground">approximate</span> : null}
-              </td>
-            </tr>
-          ))}
+          {lifts.map((l) => {
+            const isOpen = open.has(l.key);
+            return (
+              <Fragment key={l.key}>
+                <tr className="border-t border-border align-top">
+                  <th scope="row" className="px-3 py-2 text-left font-medium">
+                    {l.change ? (
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        onClick={() => toggle(l.key)}
+                        className="flex items-start gap-1.5 text-left hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        <ChevronRight className={cn("mt-0.5 size-3.5 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-90")} aria-hidden="true" />
+                        {l.name}
+                      </button>
+                    ) : (
+                      <span className="flex flex-col pl-5">
+                        {l.name}
+                        <span className="text-xs font-normal text-muted-foreground">One quarter so far, nothing to compare</span>
+                      </span>
+                    )}
+                  </th>
+                  <td className="px-3 py-2 tabular">{loggedSetLabel(l.best)}</td>
+                  <td className="px-3 py-2 tabular">{formatDate(l.best.date)}</td>
+                  <td className="px-3 py-2 text-right">
+                    <span className="tabular">{Number(l.best.weightLb.toFixed(1))} lb</span>
+                    <span className="block text-xs text-muted-foreground">{weightSourceText(l.best)}</span>
+                  </td>
+                  <td className="px-3 py-2 text-right font-semibold tabular">
+                    {ratioText(l.best.ratio)}
+                    {l.best.weightSource === "distant" ? <span className="block text-xs font-normal text-muted-foreground">approximate</span> : null}
+                  </td>
+                </tr>
+                {isOpen ? (
+                  <tr className="border-t border-border bg-muted/30">
+                    <td colSpan={5} className="p-3">
+                      <LiftCard lift={l} bandLb={bandLb} />
+                    </td>
+                  </tr>
+                ) : null}
+              </Fragment>
+            );
+          })}
         </tbody>
       </table>
     </div>

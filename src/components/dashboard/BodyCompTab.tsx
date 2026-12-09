@@ -188,7 +188,11 @@ export function BodyCompTab({ state, granularity, range, coverage, onSelectRange
             <div ref={gridRef} className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
               <div>
                 <div className="mb-1 flex items-baseline justify-between gap-2">
-                  <h2 className="text-sm font-medium">Days trained</h2>
+                  {/* The one training series on the Body page, so it names its source. It stays first: the touch strip above maps a
+                      drag from the first chart's grid lines (RangeDrag.tsx), and this bar chart is the one its bands stand for. */}
+                  <h2 className="text-sm font-medium">
+                    Days trained <span className="font-normal text-muted-foreground">from your workout log</span>
+                  </h2>
                   {/* Only the buckets with a scan are charted, so this is not the all-time count on Overview; it says which it is. */}
                   <span className="text-xs text-muted-foreground tabular">
                     {totalTrainingDays.toLocaleString()} in {GRANULARITY_NOUN[granularity]}s with a scan

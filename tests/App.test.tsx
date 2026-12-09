@@ -458,6 +458,29 @@ describe("App — local persistence", () => {
   });
 });
 
+describe("App — page footer", () => {
+  // The classification note explains views built from classified workouts (Training, and Overview's M/W/G chart);
+  // on Body, Insights, Reports and Settings it was noise on every page. The privacy line stays everywhere.
+  it("shows the classification note on Overview and Training only, and the privacy line everywhere", async () => {
+    await saveWorkoutRows((await loadSampleRows()).slice(0, 5));
+    renderApp();
+    await findDashboard();
+    const note = () => screen.queryByText(/^Workouts are classified automatically/);
+    expect(note()).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Training" }));
+    expect(note()).toBeInTheDocument();
+    for (const section of ["Body", "Insights", "Reports"]) {
+      fireEvent.click(screen.getByRole("button", { name: section }));
+      await screen.findByRole("heading", { level: 1 });
+      expect(note()).not.toBeInTheDocument();
+      expect(screen.getByText("Your files never left this browser.")).toBeInTheDocument();
+    }
+    await openSettings();
+    expect(note()).not.toBeInTheDocument();
+    expect(screen.getByText("Your files never left this browser.")).toBeInTheDocument();
+  });
+});
+
 describe("App — view scope", () => {
   it("shows the date range and grouping on range-driven views, and says so where they don't apply", async () => {
     await saveWorkoutRows((await loadSampleRows()).slice(0, 5));

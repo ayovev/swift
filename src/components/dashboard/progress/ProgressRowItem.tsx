@@ -95,7 +95,7 @@ export function ProgressRowItem({ row, twin, readings, bandLb, onSeeOnTimeline, 
       {body ? (
         <div className="flex flex-col gap-0.5 pt-0.5">
           <p className="text-xs text-muted-foreground">{body.first}</p>
-          {body.relation ? <p className="text-xs">{body.relation}</p> : null}
+          {body.relation ? <p className="text-xs text-muted-foreground">{body.relation}</p> : null}
         </div>
       ) : null}
       {open && openable ? (

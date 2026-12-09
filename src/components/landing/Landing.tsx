@@ -140,6 +140,10 @@ export function Landing({
             )}
           </div>
 
+          {/* Right under the dropzone, because not having the export yet is what stops most first visits; it was last, below six
+              smaller options. */}
+          <ExportGuide />
+
           {error ? (
             <Alert variant="destructive" className="mt-5 text-left">
               <AlertCircle className="size-4" aria-hidden="true" />
@@ -217,7 +221,6 @@ export function Landing({
             </button>
           </div>
 
-          <ExportGuide />
         </section>
 
         <section className="mt-28 sm:mt-32" aria-labelledby="how-it-works">

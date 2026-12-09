@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SettingsPage } from "@/components/dashboard/SettingsPage";
+import { SettingsButton, SettingsPage } from "@/components/dashboard/SettingsPage";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import type { ComponentProps } from "react";
 import type { DataSource } from "@/App";
@@ -64,6 +64,18 @@ describe("SettingsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Switch to athlete" }));
     expect(localStorage.getItem("swift.audience")).toBe("athlete");
     expect(section).toHaveTextContent("Athlete");
+  });
+
+  it("says what the role changes beyond the upload page's wording, before and in the switch", async () => {
+    localStorage.setItem("swift.audience", "athlete");
+    renderSheet("upload");
+    const section = await screen.findByRole("region", { name: "Role" });
+    expect(section).toHaveTextContent("As an athlete you also get a reminder when a file gets old.");
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Switch to coach?" });
+    expect(dialog).toHaveTextContent("Settings gains Branding for reports, and reminders about old files stop.");
+    fireEvent.click(screen.getByRole("button", { name: "Switch to coach" }));
+    expect(section).toHaveTextContent("As a coach you also get Branding for reports.");
   });
 
   it("leaves the role alone when the change is canceled", async () => {
@@ -303,5 +315,14 @@ describe("SettingsPage", () => {
       expect(sw).toBeChecked();
       expect(localStorage.getItem("swift.analytics")).toBe("on");
     });
+  });
+});
+
+describe("SettingsButton", () => {
+  // Icon-only on a phone, the sliders glyph read as "filters" beside the scope controls, so the word shows at every width.
+  it("shows its word at every width, not only from sm", () => {
+    render(<SettingsButton active={false} onOpen={vi.fn()} />);
+    const word = within(screen.getByRole("button", { name: "Settings" })).getByText("Settings");
+    expect(word.className).not.toMatch(/\bhidden\b/);
   });
 });

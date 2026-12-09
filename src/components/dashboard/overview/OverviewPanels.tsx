@@ -484,6 +484,25 @@ export function InsightsPanel({
 
 // ── Body ──────────────────────────────────────────────────────────────────
 
+/**
+ * Where the weight line's date labels go: the month starts in its span, stepped by 1, 2, 3, 6 or 12 months so there are at most
+ * six. Recharts ignored `tickCount` on this time scale and labeled every few months, 17 crowded labels over four years.
+ */
+export function weightTicks(fromMs: number, toMs: number): number[] {
+  const from = dayjs(fromMs);
+  const to = dayjs(toMs);
+  const firstMonth = from.date() === 1 ? from.startOf("month") : from.startOf("month").add(1, "month");
+  const months = Math.max(0, to.startOf("month").diff(firstMonth, "month"));
+  const step = [1, 2, 3, 6, 12].find((n) => Math.floor(months / n) + 1 <= 6) ?? Math.ceil((months + 1) / 6);
+  // Anchor to the step (quarters on Jan/Apr/Jul/Oct, years on January) so the labels read as round dates.
+  let t = firstMonth;
+  while (t.month() % Math.min(step, 12) !== 0) t = t.add(1, "month");
+  const ticks: number[] = [];
+  for (; !t.isAfter(to); t = t.add(step, "month")) ticks.push(t.valueOf());
+  // A span inside a month or two has no round dates to show: label its two ends.
+  return ticks.length >= 2 ? ticks : [fromMs, toMs];
+}
+
 function WeightChart({ readings }: { readings: BodyReading[] }) {
   const data = readings.map((r) => ({ date: r.date, weight: r.weightLb, t: dayjs(r.date).valueOf() }));
   const lo = Math.min(...data.map((d) => d.weight));
@@ -505,9 +524,10 @@ function WeightChart({ readings }: { readings: BodyReading[] }) {
     );
   }
   return (
+    // Fills the card: beside the Insights panel the card is as tall as that one, and a fixed 200px left a blank block under the line.
     <ChartContainer
       config={config}
-      className="h-[200px] w-full min-w-0"
+      className="aspect-auto min-h-[200px] w-full min-w-0 flex-1"
       role="img"
       aria-label={summary}
     >
@@ -518,8 +538,8 @@ function WeightChart({ readings }: { readings: BodyReading[] }) {
           type="number"
           scale="time"
           domain={[first.t, last.t]}
+          ticks={weightTicks(first.t, last.t)}
           tickFormatter={(t: number) => dayjs(t).format("MMM 'YY")}
-          tickCount={4}
           {...TIME_AXIS_PROPS}
           {...AXIS_PROPS}
         />
@@ -563,7 +583,7 @@ export function BodyPanel({
   return (
     <Card>
       <PanelHeader title="Body weight" toggle={readings.length > 1} {...(readings.length > 1 && sources ? { caption: sources } : {})} />
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="flex flex-1 flex-col gap-4">
         {readings.length > 1 ? (
           <WeightChart readings={readings} />
         ) : readings.length === 1 ? (

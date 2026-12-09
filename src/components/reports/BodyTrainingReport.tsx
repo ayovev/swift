@@ -5,7 +5,7 @@ import { DataTable, seriesSummary, type ChartView } from "@/components/dashboard
 import { TIME_AXIS_PROPS, formatTimeTick, niceAxisTicks, niceTimeTicks } from "@/components/dashboard/charts/chartUtils";
 import { bandSentence, weightChangeSentence, type BodyTrainingData } from "@/lib/analytics/bodyTraining";
 import { noHeadlineText } from "@/lib/analytics/insights/display";
-import { headlineSentence } from "@/lib/analytics/insights/headline";
+import { headlineCounts } from "@/lib/analytics/insights/headline";
 import { entryName, entrySpanText } from "@/lib/analytics/timeline";
 import { AREA_LABEL, INITIATION_LABEL, type TimelineEntry } from "@/types/timeline";
 import { ChartBlock, DaysTrainedBlock } from "./TrainingMixReport";
@@ -189,7 +189,7 @@ export function BodyTrainingReport({ data, sections, view }: { data: BodyTrainin
             Progress as of {day(data.end)}: <span className={data.headline.label ? headlineLabelClass(data.headline.label) : ""}>{data.headline.label ?? "No headline yet"}</span>
           </h3>
           <p className="mt-1 text-sm">
-            {data.headline.label ? headlineSentence(data.headline.label, data.headline.up, data.headline.down, data.headline.noClearChange) : noHeadlineText(data.headline)}
+            {data.headline.label ? headlineCounts(data.headline.label, data.headline.up, data.headline.down, data.headline.noClearChange) : noHeadlineText(data.headline)}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">Shown beside the body data. This report does not relate them.</p>
         </section>

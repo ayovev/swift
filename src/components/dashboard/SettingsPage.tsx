@@ -278,7 +278,8 @@ export function SettingsButton({ active, onOpen }: { active: boolean; onOpen: ()
       onClick={onOpen}
     >
       <SlidersHorizontal className="size-3.5" aria-hidden="true" />
-      <span className="hidden sm:inline">Settings</span>
+      {/* The word shows at every width: alone on a phone, the sliders glyph read as "filters" next to the view's scope controls. */}
+      <span>Settings</span>
     </Button>
   );
 }
@@ -747,8 +748,11 @@ export function SettingsPage(props: SettingsPageProps) {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Switch to {otherAudience}?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    The upload page will use {otherAudience} wording from now on. Your data and the
-                    dashboard stay as they are.
+                    The upload page will use {otherAudience} wording from now on.{" "}
+                    {otherAudience === "coach"
+                      ? "Settings gains Branding for reports, and reminders about old files stop."
+                      : "Branding is kept but hidden from Settings and reports, and reminders about old files start."}{" "}
+                    Your data stays as it is.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -766,7 +770,11 @@ export function SettingsPage(props: SettingsPageProps) {
               </AlertDialogContent>
             </AlertDialog>
           </div>
-          <p className="text-[13px] text-muted-foreground">Sets the wording on the upload page.</p>
+          {/* Role does more than wording: it shows Branding (coach) and the stale-file reminders (athlete). Said here so the switch isn't a surprise. */}
+          <p className="text-[13px] text-muted-foreground">
+            Sets the wording on the upload page.{" "}
+            {audience === "coach" ? "As a coach you also get Branding for reports." : "As an athlete you also get a reminder when a file gets old."}
+          </p>
         </Section>
 
         <Section title="Start over">

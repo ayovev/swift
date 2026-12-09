@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import dayjs from "dayjs";
 import { entryEnd, entryName } from "@/lib/analytics/timeline";
 import { displayName, monthSpan, monthYear } from "@/lib/analytics/insights/display";
@@ -26,6 +26,11 @@ interface TimelineChartProps {
   onSelect: (selection: Selection) => void;
   /** A click on an empty spot of the entries area. */
   onAddAt: (date: string) => void;
+  /**
+   * The Selected panel, placed next to what was clicked: under the date axis for an entry (or with nothing selected), and inside a
+   * subject's own lane for a subject. It used to sit below every verdict lane, about 1,000px under the entry bars on the sample.
+   */
+  detail?: ReactNode;
 }
 
 /** A "Mmm YYYY" axis label in the 10px mono face needs about this much room, gap included. */
@@ -48,7 +53,7 @@ function ticks(start: string, end: string, count = 6): { date: string; label: st
  * SVG, so the text keeps its size on a phone. Entries and lines are clipped to the axis; a subject wholly outside it reads "Outside
  * this range". An entry never changes a lane, a state or a number.
  */
-export function TimelineChart({ entries, rows, start, end, asOf, selected, onSelect, onAddAt }: TimelineChartProps) {
+export function TimelineChart({ entries, rows, start, end, asOf, selected, onSelect, onAddAt, detail }: TimelineChartProps) {
   const span = Math.max(1, dayNumber(end) - dayNumber(start));
   const pct = (iso: string): number => Math.min(100, Math.max(0, ((dayNumber(iso) - dayNumber(start)) / span) * 100));
 
@@ -171,6 +176,8 @@ export function TimelineChart({ entries, rows, start, end, asOf, selected, onSel
         ))}
       </div>
 
+      {selected?.kind !== "subject" ? detail : null}
+
       <section aria-label="Verdicts" className="flex flex-col gap-1">
         <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Verdicts</h2>
         <ul className="flex flex-col">
@@ -225,6 +232,7 @@ export function TimelineChart({ entries, rows, start, end, asOf, selected, onSel
                       : `Last Scaled ${monthYear(from)}, first RX ${monthYear(to)}`}
                   </p>
                 ) : null}
+                {isSelected ? <div className="pt-1.5">{detail}</div> : null}
               </li>
             );
           })}

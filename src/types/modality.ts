@@ -82,6 +82,11 @@ export interface MovementHit {
    * barbell. Absent when the workout does not say.
    */
   implement?: Implement;
+  /**
+   * The movement was offered as one of several choices ("32/40-cal row, bike, or ski"): the athlete did one of
+   * them, so each counts 1/choices of a movement in the split. Absent when the workout prescribes it outright.
+   */
+  choiceOf?: number;
 }
 
 export interface ModalityClassification {

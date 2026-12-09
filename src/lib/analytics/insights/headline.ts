@@ -79,6 +79,24 @@ export function headlineSentence(label: HeadlineLabel, up: number, down: number,
   return `${label} in ${lead} of ${counted} lifts and benchmarks${parts.length ? ` (${parts.join(", ")})` : ""}.`;
 }
 
+/**
+ * The counts beside a label already on show ("Improving" in large type, then this): "Up in 8 of 14 lifts and benchmarks (5 no clear
+ * change, 1 down)." `headlineSentence` led with the label too, so Progress and the reports read "Improving Improving in 8 of 14…".
+ * These are Overview's words (`progressStat`), so the same count reads the same way on every screen. Where no label is shown beside
+ * it (a Timeline entry's summary), `headlineSentence` still carries the label.
+ */
+export function headlineCounts(label: HeadlineLabel, up: number, down: number, noClearChange: number): string {
+  const counted = up + down + noClearChange;
+  if (label === "Steady") {
+    const parts = [up ? `${up} up` : "", noClearChange ? `${noClearChange} no clear change` : "", down ? `${down} down` : ""].filter(Boolean);
+    return `Across ${counted} lifts and benchmarks (${parts.join(", ")}).`;
+  }
+  const lead = label === "Declining" ? down : up;
+  const other = label === "Declining" ? up : down;
+  const parts = [noClearChange ? `${noClearChange} no clear change` : "", other ? `${other} ${label === "Declining" ? "up" : "down"}` : ""].filter(Boolean);
+  return `${label === "Declining" ? "Down" : "Up"} in ${lead} of ${counted} lifts and benchmarks${parts.length ? ` (${parts.join(", ")})` : ""}.`;
+}
+
 /** The latest move up to RX of each RX subject that also has a Scaled twin. A same-day Scaled and RX session makes no move. */
 export function findMoveUps(subjects: readonly ProgressSubject[]): Map<string, MoveUp> {
   const out = new Map<string, MoveUp>();

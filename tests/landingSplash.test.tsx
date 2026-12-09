@@ -200,3 +200,16 @@ describe("Landing splash design", () => {
     expect(athlete!.style.getPropertyValue("--cw")).toBe("28px");
   });
 });
+
+describe("Landing upload screen", () => {
+  beforeEach(() => localStorage.setItem("swift.audience", "athlete"));
+
+  // Not having the export yet is what stops most first visits, so the guide sits right under the dropzone, ahead of the
+  // sample, sync, restore and role options; it used to be last.
+  it("puts the export guide straight after the dropzone, before the other options", () => {
+    renderLanding();
+    const guide = screen.getByRole("button", { name: /don't have your export yet/i });
+    const sample = screen.getByRole("button", { name: /sample data/i });
+    expect(guide.compareDocumentPosition(sample) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});

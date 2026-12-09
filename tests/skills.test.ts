@@ -92,6 +92,14 @@ describe("buildSkills", () => {
     expect(result("chest-to-bar").first).toEqual({ date: "2025-01-14", title: "C" });
   });
 
+  it("never checks a movement offered only as one of several choices", () => {
+    // "row, bike, or ski": the athlete did one of them, and the log does not say which.
+    const rows = log([row("02/01/2025", "Machines", "AMRAP 10: 20-cal row, bike, or ski", "RX"), row("03/01/2025", "Bike", "20-cal bike", "RX")]);
+    const results = buildSkills(rows, null, "2025-12-31").groups.flatMap((g) => g.results);
+    expect(results.find((r) => r.skill.key === "row")!.through).toBe(false);
+    expect(results.find((r) => r.skill.key === "bike")!.first).toEqual({ date: "2025-03-01", title: "Bike" });
+  });
+
   it("takes the earliest RX workout as the first, and counts any of a skill's movements", () => {
     const rows = log([
       row("03/01/2025", "Later", "5 Strict pull-ups", "RX"),
@@ -159,6 +167,12 @@ describe("buildSkills", () => {
     expect(result("pull-ups").through).toBe(true);
     expect(result("ring-muscle-ups").through).toBe(false);
     expect(result("ring-rows").through).toBe(false);
+  });
+
+  it("dates Ski erg from a ski workout, not a choice of machines, on the sample export", () => {
+    // Measured: "32/40-cal row, bike, or ski" (Apr 30, 2025) checked it before choices were read as choices.
+    const ski = buildSkills(all.allRows, null, "2026-12-31").groups.flatMap((g) => g.results).find((r) => r.skill.key === "ski-erg")!;
+    expect(ski.first).toEqual({ date: "2026-04-14", title: "Ski 1000m" });
   });
 
   it("never names, as the workout behind a check, one whose RX version lacks the skill", () => {

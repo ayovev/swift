@@ -2,7 +2,7 @@ import dayjs from "dayjs";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
-import { bodySourcesCaption } from "@/components/dashboard/overview/OverviewPanels";
+import { bodySourcesCaption, weightTicks } from "@/components/dashboard/overview/OverviewPanels";
 import { LiftsTab } from "@/components/dashboard/LiftsTab";
 import { classifySubjects } from "@/lib/analytics/insights/headline";
 import { buildProgressSubjects } from "@/lib/analytics/insights/sessions";
@@ -16,6 +16,7 @@ import {
   bodyWeightStat,
   daysTrainedStat,
   latestPrStat,
+  prName,
   latestTimelineEntry,
   monthlyDaysTrained,
   overviewScopeSentence,
@@ -103,12 +104,55 @@ describe("latestPrStat", () => {
     ]);
     expect(latestPrStat(rows, TODAY)).toEqual({
       title: "Back Squat 3RM",
+      name: "Back Squat 3RM",
+      scheme: null,
       display: "285 lb",
       scoreType: "",
       date: dayjs(TODAY).subtract(12, "day").format("YYYY-MM-DD"),
       moreThatDay: 1,
       recentCount: 3,
     });
+  });
+});
+
+describe("weightTicks", () => {
+  const ms = (d: string) => dayjs(d).valueOf();
+  const labels = (a: string, b: string) => weightTicks(ms(a), ms(b)).map((t) => dayjs(t).format("YYYY-MM-DD"));
+
+  it("labels a four-year line by year, not every few months", () => {
+    expect(labels("2022-12-16", "2026-12-08")).toEqual(["2023-01-01", "2024-01-01", "2025-01-01", "2026-01-01"]);
+  });
+
+  it("steps a shorter line by quarter or month, never more than six labels", () => {
+    expect(labels("2025-11-20", "2026-11-01")).toEqual(["2026-01-01", "2026-03-01", "2026-05-01", "2026-07-01", "2026-09-01", "2026-11-01"]);
+    expect(labels("2024-11-20", "2026-11-01")).toEqual(["2025-01-01", "2025-07-01", "2026-01-01", "2026-07-01"]);
+    expect(labels("2026-06-15", "2026-10-20")).toEqual(["2026-07-01", "2026-08-01", "2026-09-01", "2026-10-01"]);
+    for (const [a, b] of [["2016-03-02", "2026-12-08"], ["2024-02-10", "2026-12-08"]] as const) expect(labels(a, b).length).toBeLessThanOrEqual(6);
+  });
+
+  it("labels a line inside a month or so at its two ends", () => {
+    expect(labels("2026-11-03", "2026-11-28")).toEqual(["2026-11-03", "2026-11-28"]);
+  });
+});
+
+describe("prName", () => {
+  // The headline names the lift; the scheme goes on the line under it ("Clean & Jerk 7x1" as a headline wrapped on a phone).
+  it("takes the typed lift's name off the front of the title and keeps the rest as the scheme", () => {
+    expect(prName("Clean & Jerk 7x1", "Clean & Jerk")).toEqual({ name: "Clean & Jerk", scheme: "7x1" });
+    expect(prName("back squat 3RM", "Back Squat")).toEqual({ name: "Back Squat", scheme: "3RM" });
+  });
+
+  it("names the lift alone when the title is just the lift", () => {
+    expect(prName("BACK SQUAT", "Back Squat")).toEqual({ name: "Back Squat", scheme: null });
+  });
+
+  it("keeps a title that doesn't start with the lift as the scheme, so nothing logged is lost", () => {
+    expect(prName("LIFT DAY", "Deadlift")).toEqual({ name: "Deadlift", scheme: "LIFT DAY" });
+    expect(prName("Back Squatting", "Back Squat")).toEqual({ name: "Back Squat", scheme: "Back Squatting" });
+  });
+
+  it("uses the title when there is no typed lift (a benchmark)", () => {
+    expect(prName("FRAN", "")).toEqual({ name: "FRAN", scheme: null });
   });
 });
 
@@ -506,6 +550,15 @@ describe("Overview's most recent PR", () => {
   it("shows the score with its unit, as a load in pounds", () => {
     const rows = [liftRow(daysAgo(3), "Back Squat", 285, { pr: "PR", best_result_display: "285", title: "Back Squat 3RM" })];
     render(<OverviewTab insights={buildInsights(rows)} workouts={rows} asOf={TODAY} />);
-    expect(screen.getByText(/^285 lb · Nov 6/)).toBeInTheDocument();
+    expect(screen.getByText(/^285 lb · 3RM · Nov 6/)).toBeInTheDocument();
+  });
+
+  it("names the lift as the headline and puts the scheme on the line under it", () => {
+    const rows = [liftRow(daysAgo(3), "Clean & Jerk", 210, { pr: "PR", best_result_display: "210", title: "Clean & Jerk 7x1" })];
+    render(<OverviewTab insights={buildInsights(rows)} workouts={rows} asOf={TODAY} />);
+    const totals = screen.getByRole("region", { name: "Totals" });
+    expect(within(totals).getByText("Clean & Jerk")).toBeInTheDocument();
+    expect(within(totals).queryByText(/^Clean & Jerk 7x1$/)).not.toBeInTheDocument();
+    expect(within(totals).getByText(/^210 lb · 7x1 · Nov 6/)).toBeInTheDocument();
   });
 });

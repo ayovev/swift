@@ -139,6 +139,9 @@ export function Dashboard({
   const usesRange = !settingsPage && sectionOf(tab) !== "Insights" && sectionOf(tab) !== "Overview" && sectionOf(tab) !== "Reports";
   // On the Reports view only the report sheet prints: the app around it is `print:hidden`.
   const reportPage = sectionOf(tab) === "Reports";
+  // The classification note explains the views built from classified workouts: Training's, and
+  // Overview's M/W/G chart. Elsewhere (Body, Insights, Reports, Settings) it was noise on every page.
+  const showsClassificationNote = !settingsPage && (sectionOf(tab) === "Training" || sectionOf(tab) === "Overview");
   const today = dayjs().format("YYYY-MM-DD");
   // Only where the whole history is read as of today (Overview, Insights), and only for an
   // athlete's own upload: sample data is generated up to today and is never stored.
@@ -541,21 +544,23 @@ export function Dashboard({
         </Tabs>
 
         <footer className={cn("mt-12 border-t border-border pt-6 text-xs leading-relaxed text-muted-foreground", reportPage && "print:hidden")}>
-          <p className="max-w-3xl">
-            Workouts are classified automatically from their names and descriptions, so a workout
-            can land somewhere surprising if your gym names things unusually — every tab shows its
-            reasoning so you can check. Flexibility sits low for almost everyone, because mobility
-            work rarely gets logged as its own entry rather than because nobody stretches.
-            {insights.modality.unclassified_count > 0 ? (
-              <>
-                {" "}
-                {insights.modality.unclassified_count.toLocaleString()} of{" "}
-                {summary.total_logged.toLocaleString()} entries had no recognizable movement in them
-                and sit outside the M/W/G split.
-              </>
-            ) : null}
-          </p>
-          <p className="mt-3">Your files never left this browser.</p>
+          {showsClassificationNote ? (
+            <p className="max-w-3xl">
+              Workouts are classified automatically from their names and descriptions, so a workout
+              can land somewhere surprising if your gym names things unusually — every tab shows its
+              reasoning so you can check. Flexibility sits low for almost everyone, because mobility
+              work rarely gets logged as its own entry rather than because nobody stretches.
+              {insights.modality.unclassified_count > 0 ? (
+                <>
+                  {" "}
+                  {insights.modality.unclassified_count.toLocaleString()} of{" "}
+                  {summary.total_logged.toLocaleString()} entries had no recognizable movement in them
+                  and sit outside the M/W/G split.
+                </>
+              ) : null}
+            </p>
+          ) : null}
+          <p className={cn(showsClassificationNote && "mt-3")}>Your files never left this browser.</p>
         </footer>
       </main>
     </div>
