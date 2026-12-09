@@ -261,7 +261,7 @@ Two things that look like the same idea but are not — don't unify them:
   domains. `stacked.bucket_shares` is the separate normalized view that divides by *total
   tags*, not total workouts, so it sums to 100.
 - **The 3 modalities are a proportional split of one workout, summing to 100.** Each distinct
-  movement contributes equal weight to its modality; `sharesTo100()` uses largest-remainder
+  movement contributes equal weight to its modality (one offered as one of k choices counts 1/k); `sharesTo100()` uses largest-remainder
   rounding so a three-way split reads 33.3 / 33.3 / 33.4 and a stacked chart sums to exactly
   100 (independently rounded thirds give 99.9, which looks broken). Shares are tenths-exact,
   so compare a rounded sum, never a raw float sum.

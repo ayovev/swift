@@ -243,6 +243,7 @@ export function sharesTo100(weights: Record<Modality, number>, total: number): M
  *
  * Each distinct movement contributes equal weight to its modality. A workout
  * naming a run, a kettlebell swing and a pull-up is 33.3 M / 33.3 W / 33.4 G.
+ * A movement offered as one of k choices (`MovementHit.choiceOf`) weighs 1/k.
  *
  * @param text lowercased title + description + barbell_lift.
  */
