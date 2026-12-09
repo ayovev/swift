@@ -74,7 +74,7 @@ interface SettingsPageProps {
   onSyncedBodyCompData: (rows: InBodyRow[]) => void;
   onSyncedTimeline: (entries: TimelineEntry[]) => void;
   onSyncedWeighIns: (weighIns: WeighIn[]) => void;
-  /** The MyFitnessPal file's daily totals. Added, replaced and removed here until the Nutrition section exists (docs/nutrition.md). */
+  /** The MyFitnessPal file's daily totals (docs/nutrition.md). Added and replaced here or on the Nutrition view; removed only here. */
   nutrition: NutritionState;
   onNutritionFile: (file: File) => void;
   onSyncedNutrition: (days: NutritionDay[]) => void;

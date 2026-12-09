@@ -5,6 +5,7 @@ import {
   LIFT_HISTORY_TAB,
   LIFTS_TAB,
   MOVEMENTS_TAB,
+  NUTRITION_TAB,
   OVERVIEW_TAB,
   REPORTS_TAB,
   SKILLS_REPORT_TAB,
@@ -17,10 +18,10 @@ import {
 import { CROSSFIT_DEFINITIONS, DOMAIN_LIST } from "@/types/dashboard";
 import { MODALITY_LIST, MODALITY_NAMES } from "@/types/modality";
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { ChevronLeft, ChevronRight, FileText, LayoutDashboard, Lightbulb, PersonStanding, Weight, type LucideIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, LayoutDashboard, Lightbulb, PersonStanding, Utensils, Weight, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type Section = "Overview" | "Training" | "Body" | "Insights" | "Reports";
+export type Section = "Overview" | "Training" | "Nutrition" | "Body" | "Insights" | "Reports";
 
 interface SubGroup {
   /** Shown as a small label ahead of its tabs — only where a section mixes two kinds of view. */
@@ -33,7 +34,8 @@ interface SubGroup {
  * the front page (Overview), what I did and what it was made of (Training —
  * the workout list and the lift and benchmark record, then the ten GPP domains, three modalities and the
  * movements themselves, which are a *classification* of those same workouts
- * rather than separate data, hence their group headers), what my body did
+ * rather than separate data, hence their group headers), what I ate as logged
+ * (Nutrition, the MyFitnessPal file, a record that relates it to nothing), what my body did
  * (Body), and what the two datasets say together (Insights — Progress and
  * Timeline: whether each lift and benchmark is moving, and the things the
  * athlete changed or that happened, laid beside those verdicts).
@@ -41,7 +43,7 @@ interface SubGroup {
  * Two levels, never a dropdown: the section row sits in the page header and
  * the views inside a section are a plain row of tabs under the page title,
  * so every sibling is visible without opening anything. A section with one
- * view (Overview, Body) shows no second row at all.
+ * view (Overview, Nutrition, Body) shows no second row at all.
  */
 export const SECTIONS: { id: Section; groups: SubGroup[] }[] = [
   { id: "Overview", groups: [{ values: [OVERVIEW_TAB] }] },
@@ -53,6 +55,8 @@ export const SECTIONS: { id: Section; groups: SubGroup[] }[] = [
       { label: "Modalities", values: ALL_TABS.filter((t) => t.group === "Modalities").map((t) => t.value) },
     ],
   },
+  // What was eaten, as logged (docs/nutrition.md): a dataset of its own, so a section of its own, ahead of what the body did.
+  { id: "Nutrition", groups: [{ values: [NUTRITION_TAB] }] },
   { id: "Body", groups: [{ values: [BODY_COMP_TAB] }] },
   { id: "Insights", groups: [{ values: [LIFTS_TAB, TIMELINE_TAB, RELATIVE_STRENGTH_TAB] }] },
   // Printable pages built from the same data (docs/reports.md); a section of its own because a report is an output, not a view with a range.
@@ -67,6 +71,7 @@ export const SECTIONS: { id: Section; groups: SubGroup[] }[] = [
 const SECTION_ICONS: Record<Section, LucideIcon> = {
   Overview: LayoutDashboard,
   Training: Weight,
+  Nutrition: Utensils,
   Body: PersonStanding,
   Insights: Lightbulb,
   Reports: FileText,
@@ -120,34 +125,57 @@ function StableLabel({ children }: { children: string }) {
   );
 }
 
-/** Top-level sections, rendered in the page header. Selecting one opens its first view. */
+/**
+ * Top-level sections, rendered in the page header. Selecting one opens its first view.
+ *
+ * Six sections are wider than a phone: measured in Chromium, the row is 415px of content where a 375px screen has 335px, and it
+ * already ran past a 320px screen with five. So below the width that fits, the row scrolls sideways like Training's views, with a fade
+ * at an edge that has more past it and the current section scrolled into view; it never widens the page. From `sm` up (icons shown)
+ * the gaps are 24px, which fits all six at 640px (567px in 576px, measured), and from `lg` the row sits at the header's center.
+ */
 export function SectionLinks({ value, onValueChange }: { value: string; onValueChange: (v: string) => void }) {
   // Settings belongs to no section, so none is marked while it shows.
   const active = value === SETTINGS_TAB ? null : sectionOf(value);
+  const ref = useRef<HTMLElement | null>(null);
+  const edges = useOverflowEdges(ref, []);
+  useEffect(() => {
+    const current = ref.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    // jsdom has no scrollIntoView; a browser always does.
+    current?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
+  }, [active]);
   return (
-    <nav aria-label="Sections" className="flex h-12 items-stretch gap-6 sm:h-16 sm:gap-7">
-      {SECTIONS.map((s) => {
-        const isActive = s.id === active;
-        const Icon = SECTION_ICONS[s.id];
-        return (
-          <button
-            key={s.id}
-            type="button"
-            aria-current={isActive ? "page" : undefined}
-            onClick={() => onValueChange(s.groups[0]!.values[0]!)}
-            className={cn(
-              "-mb-px flex items-center gap-2 border-b-2 text-sm transition-colors",
-              isActive
-                ? "border-primary font-medium text-foreground forced-colors:border-[Highlight] forced-colors:border-b-4"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <Icon className="hidden size-3.5 shrink-0 sm:block" aria-hidden="true" />
-            <StableLabel>{s.id}</StableLabel>
-          </button>
-        );
-      })}
-    </nav>
+    <div className="relative" data-overflow-left={edges.left || undefined} data-overflow-right={edges.right || undefined}>
+      {edges.left ? <OverflowEdge side="left" /> : null}
+      <nav
+        ref={ref}
+        aria-label="Sections"
+        // overflow-x-auto makes the y axis scroll too, so y is hidden: the links' -mb-px overhang would otherwise scroll it (as in SubNav).
+        className="flex h-12 items-stretch gap-6 overflow-x-auto overflow-y-hidden [scrollbar-width:none] sm:h-16 [&::-webkit-scrollbar]:hidden"
+      >
+        {SECTIONS.map((s) => {
+          const isActive = s.id === active;
+          const Icon = SECTION_ICONS[s.id];
+          return (
+            <button
+              key={s.id}
+              type="button"
+              aria-current={isActive ? "page" : undefined}
+              onClick={() => onValueChange(s.groups[0]!.values[0]!)}
+              className={cn(
+                "-mb-px flex shrink-0 items-center gap-2 border-b-2 text-sm whitespace-nowrap transition-colors",
+                isActive
+                  ? "border-primary font-medium text-foreground forced-colors:border-[Highlight] forced-colors:border-b-4"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Icon className="hidden size-3.5 shrink-0 sm:block" aria-hidden="true" />
+              <StableLabel>{s.id}</StableLabel>
+            </button>
+          );
+        })}
+      </nav>
+      {edges.right ? <OverflowEdge side="right" /> : null}
+    </div>
   );
 }
 

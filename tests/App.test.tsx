@@ -297,7 +297,7 @@ describe("App — local persistence", () => {
     await screen.findByRole("heading", { level: 1, name: "Settings" });
     expect(settings).toHaveAttribute("aria-current", "page");
     const sections = within(screen.getByRole("navigation", { name: "Sections" }));
-    for (const name of ["Overview", "Training", "Body", "Insights", "Reports"]) {
+    for (const name of ["Overview", "Training", "Nutrition", "Body", "Insights", "Reports"]) {
       expect(sections.getByRole("button", { name })).not.toHaveAttribute("aria-current");
     }
 
@@ -537,7 +537,7 @@ describe("App — page footer", () => {
     expect(note()).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Training" }));
     expect(note()).toBeInTheDocument();
-    for (const section of ["Body", "Insights", "Reports"]) {
+    for (const section of ["Nutrition", "Body", "Insights", "Reports"]) {
       fireEvent.click(screen.getByRole("button", { name: section }));
       await screen.findByRole("heading", { level: 1 });
       expect(note()).not.toBeInTheDocument();

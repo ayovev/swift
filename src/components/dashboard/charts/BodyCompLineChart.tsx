@@ -21,7 +21,13 @@ interface BodyCompLineChartProps {
   coverage?: { start: string; end: string } | undefined;
   /** Sets the date range from a drag across the chart (a mouse or pen; see RangeDrag.tsx). Omit for a chart without dragging. */
   onRangeSelect?: ((start: string, end: string) => void) | undefined;
+  /** How a value reads in the header and tooltip, before its unit. One decimal unless given (Nutrition passes whole numbers). */
+  formatValue?: ((value: number) => string) | undefined;
+  /** Whether the y axis ticks carry the unit (they do unless told not to). A long unit such as "kcal" wrapped under four-digit ticks and was clipped at the top, so Nutrition's calories leave it to the header and tooltip. */
+  unitOnAxis?: boolean | undefined;
 }
+
+const oneDecimal = (v: number) => v.toFixed(1);
 
 /** The x axis's padding on each side: points start this far in from the plot's edges (RangeDrag.tsx maps a drag with it). */
 const X_PADDING = 12;
@@ -33,7 +39,7 @@ export function withUnit(value: string, unit: string): string {
 }
 
 /**
- * One body-composition metric's trend over time — small multiples, one chart
+ * One metric's trend over time (a body-composition metric, or a Nutrition average per counted day) — small multiples, one chart
  * per metric, same reasoning as LiftGrid: weight, body fat %, and skeletal
  * muscle mass live on incomparable scales, so one shared axis would flatten
  * whichever metric has the smaller range. Each chart auto-scales to its own
@@ -43,7 +49,7 @@ export function withUnit(value: string, unit: string): string {
  * already excludes it from the average); `connectNulls={false}` draws a gap
  * there instead of a false zero dip.
  */
-export function BodyCompLineChart({ data, seriesLabel, unit, granularity, coverage, onRangeSelect }: BodyCompLineChartProps) {
+export function BodyCompLineChart({ data, seriesLabel, unit, granularity, coverage, onRangeSelect, formatValue = oneDecimal, unitOnAxis = true }: BodyCompLineChartProps) {
   const plotRef = useRef<HTMLDivElement>(null);
   const rows = data
     .filter((d): d is { bucket: string; value: number } => d.value !== null)
@@ -62,7 +68,7 @@ export function BodyCompLineChart({ data, seriesLabel, unit, granularity, covera
   const latest = last.value;
   // Each point is the average of the scans in its bucket (buildBodyCompData), so the header says so: "latest 181.0" beside
   // Overview's "180.9 lb" (the latest single reading) read as two answers to one question.
-  const headline = `${last.label} average ${withUnit(latest.toFixed(1), unit)}`;
+  const headline = `${last.label} average ${withUnit(formatValue(latest), unit)}`;
   const config: ChartConfig = { value: { label: seriesLabel, color: "var(--primary)" } };
 
   return (
@@ -99,14 +105,14 @@ export function BodyCompLineChart({ data, seriesLabel, unit, granularity, covera
             domain={yDomain}
             ticks={yTicks}
             interval={0} // see niceAxisTicks() in chartUtils.ts for why
-            tickFormatter={(v: number) => withUnit(String(v), unit)}
+            tickFormatter={(v: number) => (unitOnAxis ? withUnit(String(v), unit) : String(v))}
             {...AXIS_PROPS}
           />
           <ChartTooltip
             content={
               <ChartTooltipContent
                 formatter={(value) => (
-                  <span className="font-medium tabular">{withUnit(Number(value).toFixed(1), unit)}</span>
+                  <span className="font-medium tabular">{withUnit(formatValue(Number(value)), unit)}</span>
                 )}
               />
             }

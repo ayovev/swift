@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { judgeNutritionDays, validateNutritionList } from "@/lib/analytics/nutrition";
+import { buildNutritionData, judgeNutritionDays, validateNutritionList } from "@/lib/analytics/nutrition";
 import { NUTRITION_IMPLAUSIBLE_DAY_MULTIPLE, NUTRITION_PARTIAL_DAY_SHARE } from "@/lib/analytics/insightConfig";
 import type { NutritionDay } from "@/types/nutrition";
 
@@ -63,5 +63,53 @@ describe("validateNutritionList", () => {
     const result = validateNutritionList(raw);
     expect(result.status).toBe("invalid");
     if (result.status === "invalid") expect(result.reason).toMatch(reason);
+  });
+});
+
+describe("buildNutritionData", () => {
+  const month = (iso: string) => iso.slice(0, 7);
+  // Median 2,550 over the whole history: 600 is partly logged, 9,000 implausible.
+  const all = [
+    day("2025-01-01", 9000),
+    day("2025-01-02", 2400),
+    day("2025-01-03", 2600),
+    day("2025-02-01", 2500),
+    day("2025-02-02", 600),
+    day("2025-03-01", 2700),
+  ];
+
+  it("averages per counted day only, and counts what was left out", () => {
+    const data = buildNutritionData(all, null, month);
+    expect([data.logged, data.counted, data.partial, data.implausible]).toEqual([6, 4, 1, 1]);
+    expect(data.averages!.kcal).toBe((2400 + 2600 + 2500 + 2700) / 4);
+    expect(data.lastLogged).toBe("2025-03-01");
+  });
+
+  it("gives each bucket its logged and counted days, and a gap, not a zero, when none counted", () => {
+    const data = buildNutritionData([...all, day("2025-04-01", 500)], null, month);
+    expect(data.buckets.map((b) => [b.bucket, b.loggedDays, b.countedDays])).toEqual([
+      ["2025-01", 3, 2],
+      ["2025-02", 2, 1],
+      ["2025-03", 1, 1],
+      ["2025-04", 1, 0],
+    ]);
+    expect(data.buckets[0]!.averages!.kcal).toBe(2500);
+    expect(data.buckets[3]!.averages).toBeNull();
+  });
+
+  it("judges against the whole history, so a day's status does not change with the range", () => {
+    const whole = buildNutritionData(all, null, month);
+    const feb = buildNutritionData(all, { start: "2025-02-01", end: "2025-02-28" }, month);
+    expect(feb.days.map((d) => [d.date, d.status])).toEqual([
+      ["2025-02-01", "counted"],
+      ["2025-02-02", "partial"],
+    ]);
+    expect(feb.medianKcal).toBe(whole.medianKcal);
+    expect(feb.buckets.map((b) => b.bucket)).toEqual(["2025-02"]);
+  });
+
+  it("has nothing to average in a range with no logged day", () => {
+    const data = buildNutritionData(all, { start: "2026-01-01", end: "2026-12-31" }, month);
+    expect(data).toMatchObject({ logged: 0, counted: 0, averages: null, buckets: [], lastLogged: null });
   });
 });

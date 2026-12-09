@@ -9,7 +9,7 @@ import { SectionLinks, SubNav, pageSubtitleOf, pageTitleOf, sectionOf } from "./
 import { SettingsButton, SettingsPage, type RemovableDataset } from "./SettingsPage";
 import type { BodyCompState } from "./BodyCompTab";
 import { OverviewTab } from "./OverviewTab";
-import { BodyCompTab, BodyTrainingTab, DomainTab, LiftHistoryTab, LiftsTab, ModalityTab, MovementsTab, RelativeStrengthTab, ReportsTab, SkillsTab, TimelineTab, TrainingMixTab, WorkoutsTab, preloadViews } from "./lazyViews";
+import { BodyCompTab, BodyTrainingTab, DomainTab, LiftHistoryTab, LiftsTab, ModalityTab, MovementsTab, NutritionTab, RelativeStrengthTab, ReportsTab, SkillsTab, TimelineTab, TrainingMixTab, WorkoutsTab, preloadViews } from "./lazyViews";
 import { LazyView } from "@/components/ui/LazyView";
 import { capturePick } from "./charts/ChartPick";
 import { StaleBodyCompNudge, StaleLogNudge } from "./StaleLogNudge";
@@ -19,6 +19,7 @@ import {
   ALL_TABS,
   BODY_COMP_TAB,
   MOVEMENTS_TAB,
+  NUTRITION_TAB,
   OVERVIEW_TAB,
   REPORTS_TAB,
   TRAINING_MIX_REPORT_TAB,
@@ -89,7 +90,7 @@ interface DashboardProps {
   onSyncedTimeline: (entries: TimelineEntry[]) => void;
   onSyncedWeighIns: (weighIns: WeighIn[]) => void;
   onSyncedNutrition: (days: NutritionDay[]) => void;
-  /** The MyFitnessPal file's daily totals (docs/nutrition.md). Shown in Settings for now; the Nutrition section is step 2. */
+  /** The MyFitnessPal file's daily totals (docs/nutrition.md): the Nutrition view, and its row in Settings. */
   nutrition: NutritionState;
   nutritionMeta: NutritionMeta | null;
   onNutritionFile: (file: File) => void;
@@ -461,6 +462,19 @@ export function Dashboard({
           <ViewPanel value={MOVEMENTS_TAB}>
             <LazyView>
               <MovementsTab data={insights.movements} granularity={granularity} coverage={coverage} onSelectRange={selectRange} describe={describe} />
+            </LazyView>
+          </ViewPanel>
+
+          <ViewPanel value={NUTRITION_TAB}>
+            <LazyView>
+              <NutritionTab
+                state={nutrition}
+                granularity={granularity}
+                range={range}
+                coverage={coverage}
+                onSelectRange={selectRange}
+                onFile={onNutritionFile}
+              />
             </LazyView>
           </ViewPanel>
 

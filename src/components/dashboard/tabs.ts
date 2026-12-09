@@ -6,6 +6,8 @@ export const WORKOUTS_TAB = "workouts";
 /** Training → Lifts. Not `lifts`: that id is Progress's, kept from before its rename. */
 export const LIFT_HISTORY_TAB = "lift-history";
 export const BODY_COMP_TAB = "body-comp";
+/** Nutrition: the MyFitnessPal file's daily totals, as a record (docs/nutrition.md). */
+export const NUTRITION_TAB = "nutrition";
 export const LIFTS_TAB = "lifts";
 export const TIMELINE_TAB = "timeline";
 /** Insights → Relative strength: each RX lift's heaviest logged load over body weight, and what moved the ratio. */
@@ -35,6 +37,7 @@ export interface TabDescriptor {
     | "Domains"
     | "Modalities"
     | "Movements"
+    | "Nutrition"
     | "Body composition"
     | "Progress"
     | "Timeline"
@@ -48,10 +51,10 @@ export interface TabDescriptor {
  * identity of each view (its value and short label), which analytics
  * (`tab_viewed`) and the tab content in Dashboard.tsx key off.
  *
- * All 25 tabs: Overview, the running Workouts list, Lifts (every lift and
+ * All 26 tabs: Overview, the running Workouts list, Lifts (every lift and
  * benchmark session and every PR, for the selected range; see LiftHistoryTab), ten GPP domains, three
  * modalities, Movements (any one movement, or a family of them, across the
- * log; see MovementsTab), Body Comp — built from a wholly separate InBody upload,
+ * log; see MovementsTab), Nutrition — the MyFitnessPal file's daily totals, a record that relates them to nothing (see NutritionTab) — Body Comp — built from a wholly separate InBody upload,
  * always present in the nav even before any InBody data is loaded (see
  * BodyCompTab) — Progress, the verdict on each lift and benchmark (see LiftsTab,
  * `lib/analytics/insights`), and Timeline, the athlete's own entries laid beside
@@ -72,6 +75,7 @@ export const ALL_TABS: TabDescriptor[] = [
     group: "Modalities" as const,
   })),
   { value: MOVEMENTS_TAB, label: "Movements", group: "Movements" },
+  { value: NUTRITION_TAB, label: "Nutrition", group: "Nutrition" },
   { value: BODY_COMP_TAB, label: "Body Comp", group: "Body composition" },
   { value: LIFTS_TAB, label: "Progress", group: "Progress" },
   { value: TIMELINE_TAB, label: "Timeline", group: "Timeline" },

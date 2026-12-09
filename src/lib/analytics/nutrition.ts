@@ -84,3 +84,83 @@ export function validateNutritionList(list: unknown): NutritionListResult {
   out.sort((a, b) => (a.date < b.date ? -1 : 1));
   return { status: "ok", days: out };
 }
+
+// ── The Nutrition view's numbers ─────────────────────────────────────────
+
+export interface NutritionAverages {
+  kcal: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+}
+
+export interface NutritionBucket {
+  bucket: string;
+  /** Every day logged in the bucket, counted or not. */
+  loggedDays: number;
+  countedDays: number;
+  /** Per counted day; null when the bucket has no counted day (a gap, never a zero). */
+  averages: NutritionAverages | null;
+}
+
+export interface NutritionData {
+  /** Logged days inside the range, judged against the athlete's whole history. */
+  days: JudgedNutritionDay[];
+  medianKcal: number | null;
+  logged: number;
+  counted: number;
+  partial: number;
+  implausible: number;
+  /** Per counted day across the range; null with no counted day. */
+  averages: NutritionAverages | null;
+  buckets: NutritionBucket[];
+  /** Newest logged day in the range, YYYY-MM-DD. */
+  lastLogged: string | null;
+}
+
+function average(days: readonly NutritionDay[]): NutritionAverages | null {
+  if (days.length === 0) return null;
+  const sum = (k: keyof NutritionAverages) => days.reduce((s, d) => s + d[k], 0) / days.length;
+  return { kcal: sum("kcal"), proteinG: sum("proteinG"), carbsG: sum("carbsG"), fatG: sum("fatG") };
+}
+
+/**
+ * What the Nutrition view shows for a date range and grouping. Days are judged against the athlete's **whole** history,
+ * not the range, so a day's status never changes with the range picked; only then is the range applied. Averages are per
+ * counted day: a left-out day is listed, and an unlogged day is not a day at all. `bucketOf` is the app's own bucket
+ * key (`granularity.ts`), passed in so this stays free of dates and clocks.
+ */
+export function buildNutritionData(
+  all: readonly NutritionDay[],
+  range: { start: string; end: string } | null,
+  bucketOf: (isoDay: string) => string
+): NutritionData {
+  const judged = judgeNutritionDays(all);
+  const days = range ? judged.days.filter((d) => d.date >= range.start && d.date <= range.end) : judged.days;
+  const counted = days.filter((d) => d.status === "counted");
+
+  const byBucket = new Map<string, JudgedNutritionDay[]>();
+  for (const d of days) {
+    const key = bucketOf(d.date);
+    const list = byBucket.get(key);
+    if (list) list.push(d);
+    else byBucket.set(key, [d]);
+  }
+  const buckets = [...byBucket.keys()].sort().map((bucket): NutritionBucket => {
+    const inBucket = byBucket.get(bucket)!;
+    const countedIn = inBucket.filter((d) => d.status === "counted");
+    return { bucket, loggedDays: inBucket.length, countedDays: countedIn.length, averages: average(countedIn) };
+  });
+
+  return {
+    days,
+    medianKcal: judged.medianKcal,
+    logged: days.length,
+    counted: counted.length,
+    partial: days.filter((d) => d.status === "partial").length,
+    implausible: days.filter((d) => d.status === "implausible").length,
+    averages: average(counted),
+    buckets,
+    lastLogged: days.length > 0 ? days.reduce((m, d) => (d.date > m ? d.date : m), days[0]!.date) : null,
+  };
+}

@@ -16,6 +16,7 @@ const domain = lazyComponent(() => import("./DomainTab").then((m) => ({ default:
 const modality = lazyComponent(() => import("./ModalityTab").then((m) => ({ default: m.ModalityTab })));
 const movements = lazyComponent(() => import("./MovementsTab").then((m) => ({ default: m.MovementsTab })));
 const bodyComp = lazyComponent(() => import("./BodyCompTab").then((m) => ({ default: m.BodyCompTab })));
+const nutrition = lazyComponent(() => import("./NutritionTab").then((m) => ({ default: m.NutritionTab })));
 const progress = lazyComponent(() => import("./LiftsTab").then((m) => ({ default: m.LiftsTab })));
 const reports = lazyComponent(() => import("@/components/reports/ReportsTab").then((m) => ({ default: m.ReportsTab })));
 const trainingMixReport = lazyComponent(() => import("@/components/reports/TrainingMixTab").then((m) => ({ default: m.TrainingMixTab })));
@@ -30,6 +31,7 @@ export const DomainTab = domain.Component;
 export const ModalityTab = modality.Component;
 export const MovementsTab = movements.Component;
 export const BodyCompTab = bodyComp.Component;
+export const NutritionTab = nutrition.Component;
 export const LiftsTab = progress.Component;
 export const TimelineTab = timeline.Component;
 export const RelativeStrengthTab = relativeStrength.Component;
@@ -38,7 +40,7 @@ export const TrainingMixTab = trainingMixReport.Component;
 export const BodyTrainingTab = bodyTrainingReport.Component;
 export const SkillsTab = skillsReport.Component;
 
-const ALL = [workouts, liftHistory, domain, modality, movements, bodyComp, progress, timeline, reports, trainingMixReport, bodyTrainingReport, skillsReport, relativeStrength];
+const ALL = [workouts, liftHistory, domain, modality, movements, nutrition, bodyComp, progress, timeline, reports, trainingMixReport, bodyTrainingReport, skillsReport, relativeStrength];
 
 let preloading = false;
 

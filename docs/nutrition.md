@@ -1,6 +1,6 @@
 # PRD: Nutrition
 
-Status: v0.1. Step 1 (the file, the daily totals and where they are stored) is built; the Nutrition section and the two Insights views are not. "Build status" says which requirements are met.
+Status: v0.2. Step 1 (the file, the daily totals and where they are stored) and step 2 (the Nutrition section) are built; the two Insights views are not. "Build status" says which requirements are met.
 
 ## Summary
 
@@ -113,6 +113,6 @@ Measured on one real export (another athlete's, used to learn the format and not
 ## Build status
 
 - Step 1: built. N1 to N9 and N16. The parser, the day rules, storage, sync, backup, Remove, Start over and the Settings row with Add or Replace file. The thresholds are checked on one athlete's export only. A kilojoule export has not been seen, so N4 rests on the arithmetic alone.
-- Step 2: not started.
+- Step 2: built. N10 to N12. The view (`src/components/dashboard/NutritionTab.tsx`, from `buildNutritionData`) shows the file's facts, the average counted day, days logged and counted per bucket, the four daily averages per bucket as charts or a table, and the days left out with their reason. Days are judged against the whole history, so a date range never changes which days count. A thin bucket (few counted days) has no special mark yet, unlike the share charts. The section row now scrolls sideways under 640px, since six sections do not fit at phone width.
 - Step 3: not started.
 - Marketing site: after step 3, so the copy promises what the views say.
