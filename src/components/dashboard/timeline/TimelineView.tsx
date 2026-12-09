@@ -147,27 +147,29 @@ export function TimelineView({ workouts, scans, weighIns = [], timeline, onAddEn
         selected={selected}
         onSelect={select}
         onAddAt={(date) => setDialog({ entry: null, startDate: date })}
+        detail={
+          <section ref={panelRef} aria-label="Selected" className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
+            <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Selected</h2>
+            {selectedEntry ? (
+              <EntryDetail
+                entry={selectedEntry}
+                all={timeline}
+                subjects={subjects}
+                readings={readings}
+                bandLb={band}
+                asOf={today}
+                onEdit={() => setDialog({ entry: selectedEntry })}
+                onDelete={() => setDeleting(selectedEntry)}
+              />
+            ) : selectedRow ? (
+              <SubjectDetail row={selectedRow} start={start} end={end} />
+            ) : (
+              <p className="text-sm text-muted-foreground">Select an entry or a subject on the chart, or add to the timeline.</p>
+            )}
+          </section>
+        }
       />
 
-      <section ref={panelRef} aria-label="Selected" className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
-        <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Selected</h2>
-        {selectedEntry ? (
-          <EntryDetail
-            entry={selectedEntry}
-            all={timeline}
-            subjects={subjects}
-            readings={readings}
-            bandLb={band}
-            asOf={today}
-            onEdit={() => setDialog({ entry: selectedEntry })}
-            onDelete={() => setDeleting(selectedEntry)}
-          />
-        ) : selectedRow ? (
-          <SubjectDetail row={selectedRow} start={start} end={end} />
-        ) : (
-          <p className="text-sm text-muted-foreground">Select an entry or a subject on the chart, or add to the timeline.</p>
-        )}
-      </section>
 
       <EntryDialog
         open={dialog !== null}

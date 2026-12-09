@@ -27,9 +27,11 @@ const keyOf = (s: MovementSelection) => `${s.kind}:${s.id}`;
  * picker offers is exactly what the classifier can recognize, and a family
  * counts every one of its variants.
  *
- * The workout list shows the phrase that matched on each row. The matcher is
+ * Each row's "Matched on" column names the movement it was counted as, and
+ * opening a row marks the matched phrase in the description. The matcher is
  * a heuristic, and an athlete whose gym words things unusually needs to see
- * why a workout is here.
+ * why a workout is here. There is no subtext beside the title: it repeated
+ * the column ("matched on "back squat"" beside "Back squat").
  */
 export function MovementsTab({
   data,
@@ -204,7 +206,6 @@ export function MovementsTab({
               date: workout.date,
               title: workout.title,
               reason: matched.map((m) => (m.implement === undefined ? m.label : `${m.label} (${m.implement})`)).join(", "),
-              detail: `matched on ${matched.map((m) => (m.source === "barbell_lift" ? `"${m.phrase}" (lift field)` : `"${m.phrase}"`)).join(", ")}`,
               // A lift-field match isn't in the text, so only the text's own phrases are marked.
               highlight: matched.filter((m) => m.source !== "barbell_lift").map((m) => m.phrase),
             }))}

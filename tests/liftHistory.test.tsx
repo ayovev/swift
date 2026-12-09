@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, describe, expect, it } from "vitest";
 import { LiftHistoryTab } from "@/components/dashboard/LiftHistoryTab";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
@@ -36,6 +36,16 @@ describe("Training → Lifts", () => {
       expect(titles[i - 1]!.compareDocumentPosition(titles[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
     expect(screen.getByRole("group", { name: "Highlight a rep scheme" })).toBeInTheDocument();
+  });
+
+  it("keeps the best-at-each-rep-scheme table one click away, closed, so the charts lead", () => {
+    render(<LiftHistoryTab dashboard={insights.dashboard} />);
+    const trigger = screen.getByRole("button", { name: "Best load at each rep scheme" });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("list", { name: "Current PR at each rep max" })).not.toBeInTheDocument();
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("list", { name: "Current PR at each rep max" })).toBeInTheDocument();
   });
 
   it("no longer appear on Overview", () => {

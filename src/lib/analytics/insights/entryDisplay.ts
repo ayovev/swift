@@ -24,6 +24,16 @@ export function entryLeftOut(v: EntryVerdict): string | null {
   return v.notTested > 0 ? `Left out: ${v.notTested} not tested since.` : null;
 }
 
+/**
+ * The report's one line for an entry with no before and after. A printed page gave four of the sample's ten entries a block each (the
+ * gate, a "Closest:" list, up to six lines of session counts and "and N more"), which outweighed the entries that had a result; the
+ * detail stays on the Timeline (`entryShortfall`, `entryFactsLines`).
+ */
+export function entryShortfallBrief(v: EntryVerdict): string {
+  const verb = v.counted === 1 ? "has" : "have";
+  return `No before and after yet: ${v.counted} of the ${PV_HEADLINE_MIN_COUNTED} lifts or benchmarks it needs ${verb} enough sessions on both sides. The Timeline shows what is missing.`;
+}
+
 /** The sentence under "No before and after yet". */
 export function entryShortfall(v: EntryVerdict): string {
   const gate = `Needs ${PV_HEADLINE_MIN_COUNTED} lifts or benchmarks with at least ${PV_MIN_SESSIONS_PER_SIDE} sessions during this entry and ${PV_MIN_SESSIONS_PER_SIDE} before it, has ${v.counted}.`;

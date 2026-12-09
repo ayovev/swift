@@ -48,7 +48,7 @@ interface ScopeLineProps {
 
 /**
  * The two view-scope controls — date range and grouping — written as one
- * sentence under the page title: "Showing all time, grouped by month."
+ * sentence under the page title: "Showing all time, grouped by month" (no closing period).
  *
  * They used to sit in the global header beside theme, sync and file
  * controls, which made them look like app settings. They're not: they
@@ -76,6 +76,7 @@ export function ScopeLine(props: ScopeLineProps) {
           onSelect={props.onRangeSelect}
         />
         , grouped{" "}
+        {/* No closing period: the chip ends the sentence, and on a phone the period wrapped onto a line of its own. */}
         <DropdownMenu>
           <DropdownMenuTrigger className={INLINE_TRIGGER} aria-label={`Grouped ${GRANULARITY_PHRASE[props.granularity]}`}>
             {GRANULARITY_PHRASE[props.granularity]}
@@ -103,7 +104,6 @@ export function ScopeLine(props: ScopeLineProps) {
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-        .
       </p>
       {props.covers ? (
         <div className="flex items-center gap-1.5 font-mono text-xs tracking-[0.06em] text-muted-foreground tabular-nums">

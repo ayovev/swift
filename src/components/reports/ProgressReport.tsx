@@ -1,10 +1,10 @@
 import dayjs from "dayjs";
 import { VerdictPill, headlineLabelClass, type VerdictKind } from "@/components/dashboard/progress/verdictMark";
 import { displayName, moveUpText, noHeadlineText, verdictText } from "@/lib/analytics/insights/display";
-import { entryFactsLines, entryLeftOut, entryShortfall, entrySummary } from "@/lib/analytics/insights/entryDisplay";
+import { entryLeftOut, entryShortfallBrief, entrySummary } from "@/lib/analytics/insights/entryDisplay";
 import { entryName, entrySpanText } from "@/lib/analytics/timeline";
 import { AREA_LABEL, INITIATION_LABEL } from "@/types/timeline";
-import { headlineSentence, type ProgressRow } from "@/lib/analytics/insights/headline";
+import { headlineCounts, type ProgressRow } from "@/lib/analytics/insights/headline";
 import type { ProgressReportData } from "@/lib/analytics/insights/progressReport";
 import { sinceStateLabel, type SinceState } from "@/lib/analytics/insights/sinceDate";
 
@@ -80,7 +80,7 @@ export function ProgressReport({ data, since, endsToday, sections }: { data: Pro
           <span className={headline.label ? headlineLabelClass(headline.label) : ""}>{headline.label ?? "No headline yet"}</span>
         </h3>
         <p className="mt-1 text-sm">
-          {headline.label ? headlineSentence(headline.label, headline.up, headline.down, headline.noClearChange) : noHeadlineText(headline)}
+          {headline.label ? headlineCounts(headline.label, headline.up, headline.down, headline.noClearChange) : noHeadlineText(headline)}
         </p>
         {since ? <p className="mt-1 text-sm text-muted-foreground">Compared {span(since)}.</p> : null}
         {/* The caveat that used to sit in the header: a verdict is read over the whole history, whatever period the report covers. */}
@@ -187,7 +187,6 @@ export function ProgressReport({ data, since, endsToday, sections }: { data: Pro
           <ul className="mt-2 flex flex-col gap-4">
             {data.changes.map(({ entry, verdict, bodyLine }) => {
               const summary = verdict ? entrySummary(verdict) : null;
-              const facts = verdict && !verdict.label ? entryFactsLines(verdict, entry, data.today) : null;
               return (
                 <li key={entry.id} className="report-card text-sm" data-testid="report-change">
                   <h4 className="font-semibold">{entryName(entry)}</h4>
@@ -217,18 +216,7 @@ export function ProgressReport({ data, since, endsToday, sections }: { data: Pro
                         </ul>
                       </>
                     ) : (
-                      <>
-                        <p className="mt-1 font-medium">No before and after yet</p>
-                        <p className="text-muted-foreground">{entryShortfall(verdict)}</p>
-                        {facts && facts.lines.length > 0 ? (
-                          <ul className="mt-1 flex flex-col gap-0.5 text-muted-foreground">
-                            {facts.lines.map((line) => (
-                              <li key={line}>{line}</li>
-                            ))}
-                            {facts.more > 0 ? <li>and {facts.more} more</li> : null}
-                          </ul>
-                        ) : null}
-                      </>
+                      <p className="mt-1 text-muted-foreground">{entryShortfallBrief(verdict)}</p>
                     )
                   ) : (
                     <p className="mt-1 text-muted-foreground">Shown for context, with no before and after.</p>

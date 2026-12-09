@@ -31,6 +31,11 @@ describe("the domain strip", () => {
     expect(screen.getByText(/add up to more than 100%/)).toBeInTheDocument();
   });
 
+  it("gives each share to a tenth, as the view's own headline does", () => {
+    render(<DomainStrip data={insights.dashboard} current="Strength" onOpen={vi.fn()} />);
+    expect(screen.getByRole("button", { name: /^Strength/ }).textContent).toContain(`${insights.dashboard.overall.Strength.pct.toFixed(1)}%`);
+  });
+
   it("opens a domain's own view", () => {
     const onOpen = vi.fn();
     render(<DomainStrip data={insights.dashboard} current="Strength" onOpen={onOpen} />);
@@ -41,7 +46,7 @@ describe("the domain strip", () => {
   it("gives each domain's change in points, and none over a range too short to compare halves", () => {
     const { unmount } = render(<DomainStrip data={insights.dashboard} current="Strength" onOpen={vi.fn()} />);
     const d = insights.dashboard.trend_direction.Strength.delta;
-    expect(screen.getByRole("button", { name: /^Strength/ }).textContent).toContain(`${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(0)} pts`);
+    expect(screen.getByRole("button", { name: /^Strength/ }).textContent).toContain(`${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1)} pts`);
     unmount();
     const short = { ...insights.dashboard, trend_halves: { early: { from: "2026-10-01", to: "2026-10-10" }, late: { from: "2026-10-11", to: "2026-10-20" } } };
     render(<DomainStrip data={short} current="Strength" onOpen={vi.fn()} />);

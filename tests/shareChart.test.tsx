@@ -100,4 +100,10 @@ describe("the grouping menu", () => {
     fireEvent.pointerDown(screen.getByRole("button", { name: /^Grouped by/ }), { button: 0 });
     expect(await screen.findByRole("menuitemradio", { name: /^Weekly$/ })).toBeInTheDocument();
   });
+
+  it("ends the scope sentence at the grouping chip, with no closing period", () => {
+    const { container } = render(<ScopeLine {...props(800)} />);
+    const sentence = container.querySelector("p")!.textContent!.trim();
+    expect(sentence).toMatch(/grouped\s*by month$/);
+  });
 });
