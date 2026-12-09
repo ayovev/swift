@@ -11,7 +11,7 @@ npm install
 npm run dev            # no .env needed; analytics does nothing without a key
 ```
 
-Use Node 26 (`.nvmrc`, the version CI uses) and **npm**. The lockfile is `package-lock.json`; do not add a yarn or pnpm one.
+Use Node 26 (`engines` in `package.json`, the version CI and Vercel use) and **npm**. The lockfile is `package-lock.json`; do not add a yarn or pnpm one.
 
 Before you open a pull request:
 

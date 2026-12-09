@@ -158,8 +158,8 @@ that no screen reader pass has been done yet.
 
 ## Quick start
 
-Requires Node 26 (the version CI uses, pinned in `.nvmrc`) and npm. Use npm,
-not yarn or pnpm.
+Requires Node 26 (`engines` in `package.json`; CI and Vercel use the same) and
+npm. Use npm, not yarn or pnpm.
 
 ```sh
 npm install
