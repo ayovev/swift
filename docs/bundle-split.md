@@ -10,7 +10,7 @@ needs what, and `tests/lazySplit.test.ts` fails if a static import undoes any of
   there is a log, a first-time visitor in idle time on the landing page, an upload or the sample the moment it begins (so the parse and the
   download overlap).
 - **Overview is in the Dashboard chunk; the other views are their own chunks** (`dashboard/lazyViews.ts`: Workouts, Lifts, the domain and modality
-  pages, Movements, Body Comp, Progress, Timeline, Relative strength). `preloadViews()` fetches them in idle time once the dashboard has mounted, so by the time one is
+  pages, Movements, Body composition, Progress, Timeline, Relative strength). `preloadViews()` fetches them in idle time once the dashboard has mounted, so by the time one is
   opened it is already here. Add a new view to `lazyViews.ts` and render it inside `<LazyView>`, never as a static import in `Dashboard.tsx`.
 - **`lazyComponent()` (`components/ui/lazyComponent.tsx`) is used instead of bare `React.lazy` on purpose.** `React.lazy` always suspends on its
   first render, even for a chunk the browser already has, and React then holds the real content back for ~300ms after committing the fallback.

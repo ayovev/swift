@@ -48,7 +48,7 @@ Run tests from the repo root: `tests/fixtures/sampleRows.ts` resolves the sample
    state and local persistence" below) — and the bundled sample file is deliberately never
    written to this store, so demo mode never leaves anything behind. Two narrower controls —
    "Replace file" for the workout log and for InBody, both on the dashboard's Settings page
-   (the InBody one also on the Body Comp view) — let an athlete bring in a fresh CSV without
+   (the InBody one also on the Body composition view) — let an athlete bring in a fresh CSV without
    wiping anything else. They call the exact same upload handlers a first upload uses, so only
    the one dataset being replaced changes. Backup download/restore (Settings; restore also on the
    landing page) is the same stance: Download saves a file to the athlete's own disk and Restore
@@ -194,11 +194,11 @@ undoes any of it. The rules that hold everywhere (the full account, with the mea
   buckets are more numerous still).
 - **components**: `Dashboard.tsx` renders every view (`tabs.ts` → `ALL_TABS`): Overview,
   Workouts, Lifts (`LiftHistoryTab.tsx`, tab id `lift-history`: the lift, benchmark and PR cards,
-  for the selected range), the ten GPP domains, the three modalities, Movements, Nutrition, Body Comp, and the Insights views
+  for the selected range), the ten GPP domains, the three modalities, Movements, Nutrition, Body composition, and the Insights views
   (Progress, Timeline, Relative strength, Protein, Intake and weight), grouped for navigation into
   six sections (see "Architecture: dashboard layout" below). A
   single `DomainTab` drives all ten domain tabs and a single `ModalityTab` all three modality
-  tabs — they differ in data, not structure. Body Comp is its own component (`BodyCompTab.tsx`),
+  tabs — they differ in data, not structure. Body composition is its own component (`BodyCompTab.tsx`),
   always present in the nav even before any InBody data is loaded, and Progress and Timeline follow
   the same always-present treatment (they need only the SugarWOD log). Relative strength is always present too, but shows what it needs (a body weight) until an InBody file or a weigh-in exists.
   `buildModalityData`'s output shape deliberately mirrors `buildDashboardData`'s so those two
@@ -228,14 +228,14 @@ were measured in Chromium with touch; Recharts' own `onClick` reports no point f
 `chart_point_opened`, value-free.
 
 **Drag across a chart to set the date range** (`charts/RangeDrag.tsx`, on `ShareAreaChart` via `onRangeSelect`, so the domain, modality and
-Movements charts, on `LiftChart`/`LiftGrid`, so the Lifts view, and on Body Comp's `ConsistencyChart`, `BodyCompLineChart` and one strip in `BodyCompTab`). It sets the same custom range the date picker sets, through `Dashboard.tsx`'s `selectRange` (no change of view), so the scope line
+Movements charts, on `LiftChart`/`LiftGrid`, so the Lifts view, and on Body composition's `ConsistencyChart`, `BodyCompLineChart` and one strip in `BodyCompTab`). It sets the same custom range the date picker sets, through `Dashboard.tsx`'s `selectRange` (no change of view), so the scope line
 says what is showing and the picker undoes it. A mouse or pen drags on the chart (after 6px, so a click that does not move still picks a point, and the
 release of a drag is never also a pick); a finger drags on a strip under the chart that only a coarse pointer shows (`pointer-coarse:`), because a drag
 on the chart itself is how a phone scrolls. The lift charts are small multiples on one shared date domain and plot width, so a touch screen gets one strip
 above the whole grid (not one per chart), measured from the grid and drawing its band in itself. One gesture core (`useRangeGesture`) serves both mappings: a share
 chart's points are buckets spaced evenly (`useRangeDrag`, whole buckets), a lift chart's x axis is a continuous date scale (`useTimeRangeDrag`, any two
 days). A bucket mapping has a layout: share and line charts draw buckets as points spaced evenly (a line chart's x axis padding insets them, 12px
-on Body Comp), a bar chart as equal slices of the plot (`BucketLayout`, `indexAt`, `bucketBand`). Body Comp's line charts draw only the buckets a scan
+on Body composition), a bar chart as equal slices of the plot (`BucketLayout`, `indexAt`, `bucketBand`). Body composition's line charts draw only the buckets a scan
 measured, so each maps a drag over its own rows; its strip stands for the bar chart (every bucket with a scan). Positions map from the plot area measured off the chart's grid lines when a drag starts. On a share chart the range runs from the
 first bucket's first day to the last bucket's last day, held inside the days the chart covers; on a lift chart it is the two days under the pointer
 (logged dates are UTC midnight, so UTC is the day). Escape abandons a drag. A drag is never the only way (WCAG 2.5.7): the picker sets the same range by keyboard. Measured in Chromium
@@ -370,7 +370,7 @@ body fat have no band, because nothing compares them.
 - **Weigh-in delete has no confirmation; it has Undo** for ten seconds (`WeighInsPanel.tsx`, `weigh_in_delete_undone`). An entry delete
   has a confirmation.
 - **Entries reach a before and after rarely on sparse logs** (3 of 8 demo entries on the sample), so the facts lines carry weight.
-- **Period bands (Compare) are still gone.** Drag-to-select is built for every chart the date range scopes (share, lift and Body Comp); Overview and Progress use the full history.
+- **Period bands (Compare) are still gone.** Drag-to-select is built for every chart the date range scopes (share, lift and Body composition); Overview and Progress use the full history.
 - **Design decisions kept for now, by the owner** (from the 2026 design critique, since deleted; its reasons now live next to the code):
   the fixed M/W/G colors stay red, green and blue (red sits beside green on the Workouts bars; a color-blind-safe set such as blue,
   orange and a dark neutral is the alternative, and `tests/modalityColors.test.ts` pins the one pair below target); Training keeps
@@ -441,7 +441,7 @@ day, so saving a date that has one replaces it. It is a persisted athlete datase
 written only when the data source is an upload (sample mode keeps it in memory, like timeline entries), wiped by Start over, and carried by sync and backup as
 the `weighIns` dataset (validated all-or-nothing by `validateWeighInList`, which checks shape only, so another device's clock cannot make a good list
 unreadable; the form alone refuses a date after today). An older build rejects a manifest naming `weighIns`, so both devices need the current build.
-The entry panel is on the Body Comp view (`WeighInsPanel.tsx`), which lists InBody scans (read-only) and weigh-ins together.
+The entry panel is on the Body composition view (`WeighInsPanel.tsx`), which lists InBody scans (read-only) and weigh-ins together.
 
 `lib/analytics/weighIns.ts` pools weigh-ins with InBody scans into one body-weight series: on a day with both, the scan is used and the weigh-in is kept,
 listed as "Not used: an InBody scan the same day". Lean and fat mass come from scans only. The noise band is measured from the pooled series (as scan
@@ -527,7 +527,7 @@ home. Read the header comments of the files named here before moving anything be
   onto their own row, which scrolls sideways under `sm` with a fade at an edge that has more, and the selected section scrolled
   into view: six did not fit at phone width). Overview (the front page, on its own), Training (Workouts, Lifts and Movements, then the ten GPP
   domains and three modalities — a classification of those same workouts, not separate
-  data, which is what their group headers are there to say), Nutrition (one view: the daily totals from MyFitnessPal), Body (Body Comp) and Insights
+  data, which is what their group headers are there to say), Nutrition (one view: the daily totals from MyFitnessPal), Body (Body composition) and Insights
   (Progress, Timeline, Relative strength, Protein, Intake and weight) and Reports (the Progress report, a printable page; see "Architecture: reports"). Each section
   link carries a decorative lucide icon (`SECTION_ICONS` in `SectionNav.tsx`, `aria-hidden`, shown from `sm` up so the phone row is unchanged), as
   Settings does. Sections only, on purpose: the Training row has no width to spare, and sixteen look-alike icons would not tell the ten domains apart. The
@@ -678,7 +678,7 @@ saved before `uploadedAt` existed falls back to the last workout's age. `today` 
   score, so an edited score counts as new) and says "No new workouts" when none; a first upload has no such line.
 - Per-device, so it does not sync or back up. Analytics: `stale_log_replace_clicked` and `stale_log_snoozed`, value-free.
 
-**The InBody file has its own line** (`StaleBodyCompNudge`, on the Body Comp view only, so Overview never shows two), from `bodyCompStaleness` in `staleness.ts`. It runs on the same
+**The InBody file has its own line** (`StaleBodyCompNudge`, on the Body composition view only, so Overview never shows two), from `bodyCompStaleness` in `staleness.ts`. It runs on the same
 rule with different numbers, all in `insightConfig.ts`: stale at `STALE_BODY_COMP_DAYS` (90) from `BodyCompMeta.uploadedAt`, snoozed for `STALE_BODY_COMP_SNOOZE_DAYS` (30). It is 90 and not 30 because
 scans are far less frequent than workouts (the bundled sample, which is synthetic, is quarterly), so a 30-day line would nudge a quarterly scanner about two months in three with nothing new to add;
 the snooze is longer so a 90-day line does not return weekly. **A cache with no upload date is never nudged**: unlike the workout log there is no fallback to the newest record, because a last-scan
@@ -819,7 +819,7 @@ and Recharts series pick it up with no per-component wiring.
 
 Measured with axe-core (WCAG 2.2 AA and best-practice rules) in Chromium over every view, the landing and role-split screens, the Settings page (with
 Branding, with data loaded, the Remove dialog and the Privacy switch off) and the entry dialog, in light, dark and emulated forced colors, with a coach brand set, and at 375px wide, plus the states that render different markup: charts
-as tables, an expanded workout row, an opened Progress row, a selected Timeline entry, Body Comp with data and the stale-file line, a picked chart point and a hovered button. All clean. Scan those
+as tables, an expanded workout row, an opened Progress row, a selected Timeline entry, Body composition with data and the stale-file line, a picked chart point and a hovered button. All clean. Scan those
 states, not only each view's default, because the defaults missed real findings. Keep it that way:
 
 - **The accessible name contains the visible text** (WCAG 2.5.3, axe `label-content-name-mismatch`). A button's `aria-label` starts with its visible word ("Replace file,
@@ -842,7 +842,7 @@ states, not only each view's default, because the defaults missed real findings.
   destructive carry a `ButtonText` border, because a fill alone is just text there; ghost and link stay text on purpose).
   `tests/forcedColors.test.ts` pins them; jsdom cannot render the mode, so a change here is checked in Chromium with `forcedColors: "active"`. The Settings switch keeps a `ButtonText` border and a system-colored knob (on and off differ by position), and the checkbox is a bordered box with a tick whose focus outline is the global one on its 24px root (the box's ring is a box-shadow, which the mode drops); both were checked that way.
 - **A view's panel is named by the page heading** (`ViewPanel` in `Dashboard.tsx`: `aria-labelledby` the `h1`, `id="view-title"`). Radix points a panel at its tab trigger, but the navigation is `SectionNav`, not `TabsTrigger`, so that id never existed and every panel was unnamed; `tests/App.test.tsx` checks each panel's `aria-labelledby` resolves to the heading. A panel that does have real triggers (`ExportGuide`) keeps Radix's own wiring.
-- **The checkbox is a 24 by 24 target drawing a 16 by 16 box** (`ui/checkbox.tsx`: the root is the target and takes the extra back with `-m-1`, the box is a child styled through `group-*`). Sizes are measured in Chromium and pinned as classes in `tests/checkbox.test.tsx`, since jsdom has no layout. What axe still lists as `target-size` "incomplete" on Overview and Body Comp is inline links inside a sentence, which WCAG 2.5.8 exempts and axe cannot tell apart.
+- **The checkbox is a 24 by 24 target drawing a 16 by 16 box** (`ui/checkbox.tsx`: the root is the target and takes the extra back with `-m-1`, the box is a child styled through `group-*`). Sizes are measured in Chromium and pinned as classes in `tests/checkbox.test.tsx`, since jsdom has no layout. What axe still lists as `target-size` "incomplete" on Overview and Body composition is inline links inside a sentence, which WCAG 2.5.8 exempts and axe cannot tell apart.
 - Still decorative in forced colors, and safe because the value is also text: the M/W/G bars on Workouts rows, the verdict pills' tint and Relative strength's split bar (its tinted halves and colored fills; every part is also a sentence with its figure).
 
 ## Voice & personality

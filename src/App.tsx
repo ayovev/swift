@@ -278,7 +278,7 @@ export default function App() {
       void saveViewPreferences({ granularity: "monthly", rangePreset: "all_time", customRange: null });
     } else {
       setWorkoutMeta(null);
-      // Fill in the datasets the Progress, Timeline and Body Comp views need, so
+      // Fill in the datasets the Progress, Timeline and Body composition views need, so
       // sample mode has something for them to show instead of their empty
       // states — entirely in memory, never persisted (see the generators' own
       // header comments). The functional setState form means a

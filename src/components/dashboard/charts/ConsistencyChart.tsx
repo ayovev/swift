@@ -24,7 +24,7 @@ interface ConsistencyChartProps {
   granularity: Granularity;
   /**
    * Tooltip/aria wording for the bar series — defaults to "Workouts" for the
-   * Overview "Showing up" chart; the Body Comp tab's training-days-during-
+   * Overview "Showing up" chart; the Body composition view's training-days-during-
    * your-scan-history chart passes "Days trained" so its count reads as days,
    * not raw workout rows.
    */
@@ -32,7 +32,7 @@ interface ConsistencyChartProps {
   /**
    * An optional second series sharing `buckets`' bucket keys — draws a
    * grouped (not stacked) second bar per bucket alongside the first. Omit it
-   * to get today's single-bar chart, which is what the Body Comp tab still
+   * to get today's single-bar chart, which is what the Body composition view still
    * does, and what the Overview tab does at daily granularity (see
    * OverviewTab.tsx — a per-day "days attended" count is always 1 or 0, so
    * showing it alongside the workout count would be meaningless there).

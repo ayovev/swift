@@ -1,6 +1,6 @@
 /**
  * The pairing/transfer state machine for cross-device sync (issue #15).
- * Moves one host's dataset set (workout, optionally + body comp) to a
+ * Moves one host's dataset set (workout, optionally + body composition) to a
  * joiner device over a `SyncTransport` (see syncTransport.ts), with the SDP
  * handshake driven by scanned/displayed QR codes rather than a signaling
  * server (see pairingCode.ts). This module never constructs an

@@ -76,7 +76,7 @@ describe("App — local persistence", () => {
     await screen.findByRole("button", { name: /upload your sugarwod csv export/i });
   });
 
-  it("restores persisted workout and body comp rows on mount, skipping straight to the dashboard", async () => {
+  it("restores persisted workout and body composition rows on mount, skipping straight to the dashboard", async () => {
     const rows = (await loadSampleRows()).slice(0, 5);
     const bodyRows = await loadSampleInBodyRows();
     await saveWorkoutRows(rows);
@@ -726,7 +726,7 @@ describe("App — stale nudges are for the athlete role", () => {
     expect(workoutLine()).not.toBeNull();
   });
 
-  it("shows the InBody line on Body Comp only, once the upload is 90 days old", async () => {
+  it("shows the InBody line on Body composition only, once the upload is 90 days old", async () => {
     await seed(95, 1);
     renderApp();
     await findDashboard();

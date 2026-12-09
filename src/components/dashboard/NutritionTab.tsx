@@ -66,7 +66,7 @@ export function NutritionTab({ state, granularity, range, coverage, onSelectRang
     [state, range, granularity]
   );
 
-  // One strip on a touch screen, standing for the bar chart (every bucket with a logged day), as on Body Comp.
+  // One strip on a touch screen, standing for the bar chart (every bucket with a logged day), as on Body composition.
   const strip = useRangeDrag({
     containerRef: gridRef,
     hostRef: stripRef,
@@ -179,7 +179,7 @@ export function NutritionTab({ state, granularity, range, coverage, onSelectRang
               ) : null}
               <div ref={gridRef} className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
                 <div>
-                  {/* First, so the touch strip maps a drag from this chart's grid lines (RangeDrag.tsx), as on Body Comp. */}
+                  {/* First, so the touch strip maps a drag from this chart's grid lines (RangeDrag.tsx), as on Body composition. */}
                   <div className="mb-1 flex items-baseline justify-between gap-2">
                     <h2 className="text-sm font-medium">Days logged</h2>
                     <span className="text-xs text-muted-foreground tabular">

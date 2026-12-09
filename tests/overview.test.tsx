@@ -246,7 +246,7 @@ describe("OverviewTab totals", () => {
     expect(within(totals).queryByText("as prescribed")).not.toBeInTheDocument();
   });
 
-  it("opens each stat's section: PRs on Lifts, body weight on Body Comp, the headline on Progress", async () => {
+  it("opens each stat's section: PRs on Lifts, body weight on Body composition, the headline on Progress", async () => {
     const rows = await loadSampleRows();
     const onNavigate = vi.fn();
     render(<OverviewTab insights={buildInsights(rows)} workouts={rows} asOf={TODAY} onNavigate={onNavigate} />);

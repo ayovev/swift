@@ -31,7 +31,7 @@ function averageMetric(rows: InBodyRow[], key: keyof InBodyRow): number | null {
 }
 
 /**
- * The scans inside the dashboard's selected date range, so Body Comp follows
+ * The scans inside the dashboard's selected date range, so Body composition follows
  * the same range as every other view instead of charting the whole history
  * beside a filtered training log. Inclusive on both ends at day granularity,
  * like `filterParsedRowsByRange`; `null` is a no-op. A row whose date doesn't

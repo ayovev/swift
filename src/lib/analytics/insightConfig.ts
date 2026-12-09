@@ -94,7 +94,7 @@ export const STALE_LOG_DAYS = 30;
 export const STALE_LOG_SNOOZE_DAYS = 7;
 
 /**
- * How old the InBody file can get before the Body Comp view suggests adding a newer one. Measured from the upload
+ * How old the InBody file can get before the Body composition view suggests adding a newer one. Measured from the upload
  * (`BodyCompMeta.uploadedAt`) for the same reason as the workout log: an athlete who stopped scanning has an old last
  * scan in a perfectly current file, so the scan date cannot say whether a newer file exists. It is 90, not 30, because
  * scans are far less frequent than workouts: the bundled sample, which is synthetic, is quarterly (92 days apart), and a

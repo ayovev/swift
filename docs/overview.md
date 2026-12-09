@@ -79,10 +79,10 @@ A ruled row, as today, with four stats in this order. Each has a large figure an
 18. Line two, the change since the first reading.
 19. A change within the noise band (`weightBandLb`) reads *"within normal variation"* instead of a signed number.
     This is the same rule the Insights views use.
-20. Only weight appears on Overview. Lean mass, fat mass and body fat stay on Body Comp.
+20. Only weight appears on Overview. Lean mass, fat mass and body fat stay on Body composition.
     - Why: weight is the one body measurement with a noise band, so it is the only one whose change can be qualified
       rather than read from its direction alone.
-21. With no scans or weigh-ins: *"No body data yet"*, linking to Body Comp. No line under it: the Body panel says how
+21. With no scans or weigh-ins: *"No body data yet"*, linking to Body composition. No line under it: the Body panel says how
     to add some, so the prompt appears once.
 22. With exactly one reading: the reading and its date, with no change lines.
 
@@ -166,7 +166,7 @@ a phone.
     Comp.
 43. With exactly one reading: *"One reading so far. A second draws the line."* The number and date are in the totals
     stat above, so the panel doesn't repeat them.
-44. Link: *"See body composition"* → Body → Body Comp.
+44. Link: *"See body composition"* → Body → Body composition.
 
 ## What moves out of Overview
 

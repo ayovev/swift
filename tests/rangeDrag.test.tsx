@@ -107,7 +107,7 @@ describe("the lift charts' continuous date axis", () => {
   });
 });
 
-describe("the Body Comp charts' two layouts", () => {
+describe("the Body composition charts' two layouts", () => {
   const span = { left: 48, width: 400, top: 8, height: 160 };
 
   it("a bar chart is equal slices of the whole plot: a bucket owns its band, so a pointer anywhere in it is that bucket", () => {

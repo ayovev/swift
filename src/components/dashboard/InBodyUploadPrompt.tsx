@@ -9,7 +9,7 @@ export type UploadPromptState = { status: "idle" } | { status: "loading" } | { s
 
 /**
  * The static state a view that needs an optional file shows until one is loaded: what the view does (`children`, one
- * sentence or two), an error if the last upload failed, and a dropzone. One component for Body Comp's InBody file and
+ * sentence or two), an error if the last upload failed, and a dropzone. One component for Body composition's InBody file and
  * Nutrition's MyFitnessPal file, so the two prompts cannot drift apart.
  *
  * "Your files" is plural on purpose: by the time any dashboard view is showing, a SugarWOD log is loaded as well.
@@ -25,7 +25,7 @@ export function UploadPrompt({
 }: {
   state: UploadPromptState;
   onFile: (file: File) => void;
-  /** Optional strip above the copy (Body Comp puts the InBody mark here). */
+  /** Optional strip above the copy (Body composition puts the InBody mark here). */
   header?: ReactNode;
   ariaLabel: string;
   loadingLabel: string;
@@ -60,7 +60,7 @@ export function UploadPrompt({
   );
 }
 
-/** Body Comp's prompt: `UploadPrompt` with the InBody file's words. */
+/** Body composition's prompt: `UploadPrompt` with the InBody file's words. */
 export function InBodyUploadPrompt({
   state,
   onFile,

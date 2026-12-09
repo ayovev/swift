@@ -60,7 +60,7 @@ export interface TabDescriptor {
  * All 28 tabs: Overview, the running Workouts list, Lifts (every lift and
  * benchmark session and every PR, for the selected range; see LiftHistoryTab), ten GPP domains, three
  * modalities, Movements (any one movement, or a family of them, across the
- * log; see MovementsTab), Nutrition — the MyFitnessPal file's daily totals, a record that relates them to nothing (see NutritionTab) — Body Comp — built from a wholly separate InBody upload,
+ * log; see MovementsTab), Nutrition — the MyFitnessPal file's daily totals, a record that relates them to nothing (see NutritionTab) — Body composition — built from a wholly separate InBody upload,
  * always present in the nav even before any InBody data is loaded (see
  * BodyCompTab) — Progress, the verdict on each lift and benchmark (see LiftsTab,
  * `lib/analytics/insights`), and Timeline, the athlete's own entries laid beside

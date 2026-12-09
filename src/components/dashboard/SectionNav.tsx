@@ -91,7 +91,7 @@ function labelOf(value: string): string {
 
 /**
  * The view's page heading. Tabs use short labels to fit a row ("Cardio",
- * "Body Comp"); the heading has room for the full name, so domains and
+ * "Lifts"); the heading has room for the full name, so domains and
  * modalities use theirs.
  */
 export function pageTitleOf(value: string): string {
@@ -99,7 +99,6 @@ export function pageTitleOf(value: string): string {
   if (domain) return domain;
   const modality = MODALITY_LIST.find((m) => value === `modality:${m}`);
   if (modality) return MODALITY_NAMES[modality];
-  if (value === BODY_COMP_TAB) return "Body composition";
   if (value === LIFT_HISTORY_TAB) return "Lifts and benchmarks";
   if (value === SETTINGS_TAB) return "Settings";
   return labelOf(value);

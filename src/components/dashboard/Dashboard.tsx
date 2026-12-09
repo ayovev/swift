@@ -173,7 +173,7 @@ export function Dashboard({
         })
       : null;
 
-  // The InBody file's line is on the Body Comp view, where that file is read and its own "Replace file" already is.
+  // The InBody file's line is on the Body composition view, where that file is read and its own "Replace file" already is.
   const bodyCompStale =
     source === "upload" && athlete && tab === BODY_COMP_TAB && bodyComp.status === "ready"
       ? bodyCompStaleness({
@@ -193,7 +193,7 @@ export function Dashboard({
   const coverage = effectiveRange ? { start: effectiveRange.start.format("YYYY-MM-DD"), end: effectiveRange.end.format("YYYY-MM-DD") } : undefined;
 
   // Built once per data change, not on every render — JSON.stringify-ing the
-  // full unfiltered workout log (and body comp, if present) is real work at
+  // full unfiltered workout log (and body composition, if present) is real work at
   // ~1,200 rows. Only used if "Send to a device" (Settings) actually starts a
   // host session (see SyncDialog). Data only: nothing about how the app looks
   // or is configured is ever offered.
