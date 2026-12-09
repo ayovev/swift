@@ -8,7 +8,8 @@
 ![No backend](https://img.shields.io/badge/backend-none-brightgreen)
 
 Swift turns a SugarWOD training-history CSV into a dashboard you can read in
-a minute. It runs entirely in your browser: **[tryswift.io](https://tryswift.io)**.
+a minute. It runs entirely in your browser: **[app.tryswift.io](https://app.tryswift.io)**,
+or [open it with sample data](https://app.tryswift.io/?demo) to look around first.
 There is no account to make and no server to send your file to.
 
 <picture>
@@ -19,24 +20,36 @@ There is no account to make and no server to send your file to.
 
 ## What it shows
 
-- **Consistency and progress.** Workouts over time, lift and benchmark history,
-  and a timeline of PRs.
+- **Consistency.** Days trained month by month, and every workout in your log
+  for any date range.
+- **Lifts and benchmarks.** Every session of every lift and named benchmark,
+  with the PRs SugarWOD recorded.
 - **What your training is made of.** A breakdown across the ten CrossFit
-  general physical skills (the GPP domains), and the proportional mix of
-  metabolic conditioning, weightlifting and gymnastics (M/W/G) in your log.
+  general physical skills (the GPP domains), the proportional mix of
+  metabolic conditioning, weightlifting and gymnastics (M/W/G), and how often
+  each movement shows up. Every tag names the words it matched on, so you can
+  check the reasoning.
 - **Is each lift moving?** A verdict for every lift and benchmark (Up, Down,
   Not tested since, No clear change), a headline across them, and the evidence
   behind each. Body weight, from an InBody export or weigh-ins you enter, is
   stated beside a verdict and never changes it.
+- **Relative strength.** Each lift's heaviest logged load against your body
+  weight on the day, and how much of a change came from the load and how much
+  from body weight.
 - **A timeline.** Add the things you changed (a program, a cut) and the things
   that happened (an injury, a trip) and see them on one axis beside your
   verdicts, with a before and after for each thing you changed.
+- **Reports.** Printable pages (progress, training mix, body and training,
+  skills) that you save as a PDF from the browser.
+- **Your data, kept your way.** Back up everything to a file (optionally
+  encrypted with a passphrase), restore it in another browser, or send it
+  straight to your phone by scanning a QR code.
 
 It loads one athlete's file at a time. "Coach" is a framing, not a separate
 product: a coach reads an athlete's export the same way, can add their gym's
 logo, name and color to the app ([Branding](docs/branding.md)), and there are
-no multi-athlete views or comparisons. Try it without a file using the sample data
-on the landing page.
+no multi-athlete views or comparisons. Try it without a file using the
+[sample data](https://app.tryswift.io/?demo).
 
 <table>
   <tr>
@@ -72,7 +85,7 @@ Your file never leaves your browser. There is no account and no server.
 | | |
 | --- | --- |
 | **Stays in your browser** | Your workout log, InBody history, weigh-ins, timeline entries, and your view settings, cached in the browser's own IndexedDB so a reload doesn't need a re-upload. **Start over** in Settings deletes all of it. |
-| **Can leave your browser** | Anonymous usage events (page opened, upload succeeded, tab viewed) with fixed names and coarse buckets, and only when an analytics key is configured. Connection setup for device sync touches a public STUN server. |
+| **Can leave your browser** | Anonymous usage events (a view was opened, a file loaded, a button used) with fixed names and coarse ranges. You can turn them off in **Settings → Privacy**, and they start off in a browser that sends Do Not Track or Global Privacy Control. Off means the analytics library is never even loaded. Settings lists everything that can be sent. Connection setup for device sync touches a public STUN server. |
 | **Never leaves your browser** | Workout text, movement names, notes, filenames, exact row counts, body-composition values, or any identifier for you. |
 
 The full account, including how device sync works without a server, is in
@@ -86,6 +99,9 @@ small enough to verify.
 - **In your browser.** Open DevTools, go to the Network tab, and upload a file.
   The only requests are the app's own files and, if analytics is on, small usage
   events. None of them contain your data.
+- **Against the exact code you're running.** Settings → Privacy names the commit
+  the live app was built from and links to it, so you can read the source of the
+  build in front of you, not only the latest version of this repository.
 - **In the code.** There is no backend directory and no API layer. The three
   things that touch the network are the sample-file download in `src/App.tsx`
   (from our own origin), the analytics client in `src/lib/posthog.ts`, and the
@@ -105,13 +121,48 @@ small enough to verify.
   Swift sends no analytics at all. It builds to static files you can host
   anywhere.
 
+## How we know it's right
+
+A claim about privacy, contrast or classification is only as good as what
+checks it. Each of these fails the build when the thing it guards breaks:
+
+- **Privacy.** [`tests/analytics.test.ts`](tests/analytics.test.ts) and
+  [`tests/syncAnalytics.test.ts`](tests/syncAnalytics.test.ts) rebuild real
+  workout titles from the sample export and fail if any reaches an analytics
+  payload. [`tests/securityHeaders.test.ts`](tests/securityHeaders.test.ts)
+  fails if the Content-Security-Policy lets the page send data anywhere but the
+  app's own origin and the analytics host, or load a script from anywhere else.
+- **Classification.** The GPP tags are checked row by row against a golden
+  fixture produced by an independent reference implementation
+  ([`tests/buildDashboardData.parity.test.ts`](tests/buildDashboardData.parity.test.ts)).
+  Every place Swift deliberately differs is listed in that test with its reason,
+  so an unintended change fails instead of slipping through.
+- **No hidden clock.** Verdicts take today's date as an input, never from the
+  clock, and [`tests/asOfDate.test.ts`](tests/asOfDate.test.ts) replays the
+  sample at past dates and fails if anything from the future leaks in.
+- **Contrast.** [`tests/themeContrast.test.ts`](tests/themeContrast.test.ts)
+  measures every accent color in light and dark mode against WCAG contrast
+  ratios. A coach's own brand color is adjusted until it passes the same rules
+  ([`tests/brand.test.ts`](tests/brand.test.ts)); a threshold is never lowered
+  to make a color fit.
+- **Documentation.** [`tests/docs.test.ts`](tests/docs.test.ts) fails if a
+  document links to a file, heading or analytics event that doesn't exist.
+- **Static analysis and types.** CodeQL scans `main` and every pull request, and
+  the whole codebase is strict TypeScript, with no JavaScript source.
+
+Some things a test environment can't see are checked by hand in a real browser
+before they ship: accessibility (axe-core over every view and its states, in
+light, dark and forced colors), two-device sync, and anything that needs layout.
+[docs/testing.md](docs/testing.md) says what is covered and what isn't, including
+that no screen reader pass has been done yet.
+
 ## Quick start
 
-Requires Node and npm. Use npm, not yarn or pnpm.
+Requires Node 26 (the version CI uses, pinned in `.nvmrc`) and npm. Use npm,
+not yarn or pnpm.
 
 ```sh
 npm install
-cp .env.example .env
 npm run dev
 ```
 
@@ -125,7 +176,9 @@ npm run test:watch # vitest in watch mode
 npm run typecheck  # tsc -b --noEmit
 ```
 
-`.env.example` has an empty `VITE_PUBLIC_POSTHOG_KEY`. Leave it empty: analytics is optional and no-ops cleanly without a key, so the app runs normally. `.env` is gitignored; `.env.example` is committed with no real value in it.
+No configuration is needed. Analytics is optional and does nothing without a
+key; `.env.example` shows the one variable (`VITE_PUBLIC_POSTHOG_KEY`) if you
+want to set it in a gitignored `.env`.
 
 
 ## Getting your data in
@@ -172,7 +225,15 @@ context only: it never changes a verdict.
 
 ## Deployment
 
-Static SPA on Vercel. `vercel.json` is already configured — `npm run build`, output in `dist`, with a catch-all rewrite to `index.html`. There is no backend to deploy or operate. If PostHog is wanted in production, set `VITE_PUBLIC_POSTHOG_KEY` as a build-time environment variable; without them the deployed app simply runs without analytics.
+Static SPA on Vercel. `vercel.json` is already configured: `npm run build`,
+output in `dist`, with a catch-all rewrite to `index.html` and the security
+headers. There is no backend to deploy or operate. If PostHog is wanted in
+production, set `VITE_PUBLIC_POSTHOG_KEY` as a build-time environment variable;
+without it the deployed app runs without analytics. Vercel also supplies the
+commit that Settings shows; a build anywhere else says it has none.
+
+The marketing site at [tryswift.io](https://tryswift.io) is a separate project
+in [web/](web/README.md).
 
 ## License
 
