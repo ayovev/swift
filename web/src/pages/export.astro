@@ -32,11 +32,11 @@ const videoClass = "mx-auto h-auto w-full max-w-sm rounded-2xl ring-1 ring-borde
 
 <Base
   title="Getting your export"
-  description="How to export your workout log from SugarWOD, and your scans from InBody, to open in Swift."
+  description="How to export your workout log from SugarWOD, your scans from InBody and your food diary from MyFitnessPal, to open in Swift."
 >
   <PageHeading
     title="Getting your export"
-    lead="Swift reads the CSV files SugarWOD and InBody already give you. There's nothing to connect and no password to share."
+    lead="Swift reads the CSV files SugarWOD, InBody and MyFitnessPal already give you. There's nothing to connect and no password to share."
   />
 
   {/*
@@ -88,6 +88,22 @@ const videoClass = "mx-auto h-auto w-full max-w-sm rounded-2xl ring-1 ring-borde
       <h2 id="inbody" class="text-sm font-medium text-muted-foreground">InBody: your scans (optional)</h2>
       <p class="mt-6 text-xl leading-snug tracking-tight">Adds body weight, lean mass and fat mass beside your training.</p>
       <div class="mt-8"><Steps steps={INBODY_STEPS} variant="instructions" /></div>
+    </div>
+  </section>
+
+  {/*
+    No numbered steps for MyFitnessPal, unlike SugarWOD and InBody: nobody behind Swift has walked MyFitnessPal's export
+    menus, so the page names the file to use and nothing it can't vouch for. Add steps (in src/lib/exportSteps.ts, so the
+    app can show them too) once they have been followed on a real account.
+  */}
+  <section class="mt-24 grid gap-12 sm:mt-32 md:grid-cols-5 md:gap-12" aria-labelledby="myfitnesspal">
+    <div class="md:col-span-3">
+      <h2 id="myfitnesspal" class="text-sm font-medium text-muted-foreground">MyFitnessPal: your food diary (optional)</h2>
+      <p class="mt-6 text-xl leading-snug tracking-tight">Adds each day's calories, protein, carbohydrate and fat.</p>
+      <p class="mt-4 text-pretty leading-relaxed text-muted-foreground">
+        Export your data from MyFitnessPal and open the file whose name starts with Nutrition-Summary. Swift reads only that
+        file, and keeps only each day's totals from it.
+      </p>
     </div>
   </section>
 

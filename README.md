@@ -244,4 +244,4 @@ in [web/](web/README.md).
 [MIT](LICENSE). Fork it, read it, run your own copy.
 
 Swift is an independent project and is not affiliated with or endorsed by
-SugarWOD, InBody or CrossFit.
+SugarWOD, InBody, MyFitnessPal or CrossFit.

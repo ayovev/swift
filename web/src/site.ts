@@ -84,4 +84,4 @@ export const FOOTER_GROUPS = [
 
 /** Printed in every page's footer. The names are other companies' trademarks; Swift reads their files and nothing more. */
 export const NOT_AFFILIATED =
-  "Swift is an independent project, not affiliated with or endorsed by SugarWOD, CrossFit or InBody. Their names are trademarks of their owners.";
+  "Swift is an independent project, not affiliated with or endorsed by SugarWOD, CrossFit, InBody or MyFitnessPal. Their names are trademarks of their owners.";
