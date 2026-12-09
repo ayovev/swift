@@ -35,6 +35,15 @@ typed lift, no load or implement in the text (a weight vest does not count) and 
 21 rows' movements changed, every one checked by eye: 8 bare squats became air squats, 10 second mentions were dropped and 3 OH squats
 became overhead squats; 14 splits moved, the average moved by 0.3 points, no domain tag moved, and every Cindy, Loredo and RX Murph log
 now shares one split.
+**A choice of movements counts as one movement** (`findChoices` in `classifyModality.ts`, `MovementHit.choiceOf`). Names joined by
+"or" or "/" (with commas in between: "32/40-cal row, bike, or ski", "GHD hip extensions or good mornings") are alternatives, and the
+athlete did one, so each counts 1/k of a movement in the split. A comma or "and" alone makes a list, and a movement also named outright
+elsewhere counts whole (9/11/2001's "run or row" is followed by "if athletes start with a row, they finish with a run"). Every option is
+still found, so the Movements view lists the workout under each; the Skills report never checks a movement offered only as a choice.
+Measured on the sample: 18 movements on 8 workouts became choices, 5 splits moved (Run, Sit, and Machine from 80 and 75 percent
+monostructural to 66.7 on both logs), the average moved by 0.1, no domain tag moved, and one skill's first check moved: Ski erg, from a
+"row, bike, or ski" workout to "Ski 1000m". Partner 1776's "Bike/Row (alternate
+each round)" reads as one machine station, which is how the workout is laid out, though both machines are used across it.
 **Variants are their own ids, and their family keeps them.** CrossFit's movement list separates strict, kipping and
 butterfly pull-ups, the GHD movements, legless and L-sit rope climbs, walking and front-rack lunges and so on, so each
 is a lexicon id (`strict-pull-ups`) and a member of its family (`pull-up`); picking the family still finds every variant,

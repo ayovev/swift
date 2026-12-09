@@ -37,6 +37,8 @@ function overlaps(start: number, end: number, claimed: readonly MatchRange[]): b
  */
 export function findMovements(text: string): MovementHit[] {
   const claimed: MatchRange[] = [];
+  /** Every mention, for finding choices ("row, bike, or ski"). */
+  const mentions: { start: number; end: number; id: string }[] = [];
   /** id -> hit, so two phrases for the same movement don't double-count. */
   const byId = new Map<string, { hit: MovementHit; at: number; entry: MovementEntry }>();
 
@@ -48,6 +50,7 @@ export function findMovements(text: string): MovementHit[] {
     for (const [start, end] of findAllMatches(text, entry, { skipPercentBases: true })) {
       if (overlaps(start, end, claimed)) continue;
       claimed.push([start, end]);
+      mentions.push({ start, end, id: entry.id });
 
       const existing = byId.get(entry.id);
       if (existing === undefined || start < existing.at) {
@@ -68,9 +71,55 @@ export function findMovements(text: string): MovementHit[] {
     if (implement !== undefined) v.hit.implement = implement;
   }
 
+  for (const [id, choiceOf] of findChoices(text, mentions)) {
+    const v = byId.get(id);
+    if (v !== undefined) v.hit.choiceOf = choiceOf;
+  }
+
   // Report in the order the movements appear in the workout text — that reads
   // as the workout was written, rather than as the lexicon happens to be sorted.
   return [...byId.values()].sort((a, b) => a.at - b.at).map((v) => v.hit);
+}
+
+/**
+ * What joins two mentions into a choice: a comma, "or", ", or" or "/", after an optional plural ending ("rows or bike").
+ * A chain is a choice only if one of its links is "or" or "/": "pull-ups, push-ups, and squats" is a list, and so is a
+ * comma alone. Anything else between the names (a number, a word, "and") ends the chain.
+ */
+const CHOICE_LINK = /^(?:e?s)?\s*(?:,\s*or|,|or|\/)\s*$/;
+const OR_LINK = /or|\//;
+
+/**
+ * Movements offered as alternatives: "32/40-cal row, bike, or ski", "pull-ups or ring rows". The athlete did one, so each
+ * counts 1/k of a movement in the split rather than one each (which read "Run, Sit, and Machine" as 80% monostructural).
+ * Returns id -> number of choices, only for ids never named outside a choice: a movement also prescribed outright counts whole.
+ */
+function findChoices(text: string, mentions: readonly { start: number; end: number; id: string }[]): Map<string, number> {
+  const sorted = [...mentions].sort((a, b) => a.start - b.start);
+  const inChoice = new Map<string, number>();
+  const outright = new Set<string>();
+  let chain: (typeof sorted)[number][] = [];
+  let hasOr = false;
+  const close = () => {
+    const ids = [...new Set(chain.map((m) => m.id))];
+    if (hasOr && ids.length > 1) for (const id of ids) inChoice.set(id, Math.max(inChoice.get(id) ?? 0, ids.length));
+    else for (const m of chain) outright.add(m.id);
+    chain = [];
+    hasOr = false;
+  };
+  for (const m of sorted) {
+    const prev = chain[chain.length - 1];
+    const link = prev === undefined ? null : text.slice(prev.end, m.start);
+    if (prev !== undefined && link !== null && CHOICE_LINK.test(link)) {
+      if (OR_LINK.test(link)) hasOr = true;
+    } else if (prev !== undefined) {
+      close();
+    }
+    chain.push(m);
+  }
+  if (chain.length > 0) close();
+  for (const id of outright) inChoice.delete(id);
+  return inChoice;
 }
 
 /**
@@ -213,10 +262,16 @@ export function classifyMovements(movements: MovementHit[]): ModalityClassificat
   }
 
   const weights: Record<Modality, number> = { M: 0, W: 0, G: 0 };
-  for (const hit of movements) weights[hit.modality] += 1;
+  // A movement offered as one of k choices is 1/k of a movement (`choiceOf`).
+  let total = 0;
+  for (const hit of movements) {
+    const weight = 1 / (hit.choiceOf ?? 1);
+    weights[hit.modality] += weight;
+    total += weight;
+  }
 
   return {
-    split: sharesTo100(weights, movements.length),
+    split: sharesTo100(weights, total),
     movements,
     classified: true,
   };

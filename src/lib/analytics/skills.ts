@@ -127,6 +127,8 @@ export function buildSkills(allRows: readonly ParsedRow[], start: string | null,
     if (lastLogged === null || date > lastLogged) lastLogged = date;
     if (r.raw.rx_or_scaled !== "RX") continue;
     for (const m of r.movements) {
+      // A movement offered as one of several choices ("row, bike, or ski") may not be the one done.
+      if (m.choiceOf !== undefined) continue;
       for (const s of bySkill.get(m.id) ?? []) {
         if (!first.has(s.key)) first.set(s.key, { date, title: r.raw.title });
       }
