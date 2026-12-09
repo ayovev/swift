@@ -591,6 +591,13 @@ takes no clicks, and it is hidden in forced colors. It is drawn as a small repea
 dimmed behind the text block, which is measured on mount, resize, pointer and focus, not on pointer events alone (a cursor already resting over a half sends none). Its copy is pinned
 in `tests/landingSplash.test.tsx`.
 
+**A view waiting on something shows an empty state, not a bare dropzone** (`dashboard/EmptyState.tsx`). Body composition and Nutrition, before their file, show
+`FileEmptyState`: the source, a title saying what the view shows, the points it shows once the file is in (only what the page really has), one filled button that
+opens the picker, which file to choose, the export steps where they are verified (InBody yes; MyFitnessPal no, see `web/src/pages/export.astro`) and a gray sketch of the
+view, which is decoration (`aria-hidden`, no numbers, hidden on a phone and in forced colors). The whole card also takes a dropped file, never the only way. Protein and
+Intake and weight without the file, and Relative strength, Protein and the Body and training report without a body weight, use the compact form (`CompactEmptyState`,
+`NeedsBodyWeight`), whose actions are the same handlers Settings uses: the InBody upload, and "Log a weigh-in", which opens the Body composition page.
+
 Sample mode is announced exactly once, by the full-width strip above the header — never by a
 chip in the header or a second note on the page; `tests/App.test.tsx` checks there's one and
 only one. Its copy is deliberately one line at phone width ("Sample data · Use your own"), and

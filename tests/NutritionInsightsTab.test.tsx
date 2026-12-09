@@ -36,8 +36,9 @@ describe("both views without a file", () => {
     ] as const) {
       const onNutritionFile = vi.fn();
       const { container } = render(<View {...props({ nutrition: { status: "idle" }, onNutritionFile })} />);
-      expect(container).toHaveTextContent(`${name} needs your MyFitnessPal export.`);
-      expect(screen.getByRole("button", { name: "Add file, MyFitnessPal" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: `${name} needs your MyFitnessPal file` })).toBeInTheDocument();
+      expect(container).toHaveTextContent("Nutrition-Summary");
+      expect(screen.getByRole("button", { name: "Add your MyFitnessPal file" })).toBeInTheDocument();
       cleanup();
     }
   });
@@ -50,8 +51,13 @@ describe("both views without a file", () => {
 
 describe("ProteinTab", () => {
   it("needs a body weight, as Relative strength does", () => {
-    render(<ProteinTab {...props({ weighIns: [] })} />);
-    expect(screen.getByText(/Protein per pound needs a body weight/)).toHaveTextContent("Add an InBody file or a weigh-in under Body.");
+    const onBodyCompFile = vi.fn();
+    const onOpenBody = vi.fn();
+    render(<ProteinTab {...props({ weighIns: [] })} onBodyCompFile={onBodyCompFile} onOpenBody={onOpenBody} />);
+    expect(screen.getByRole("heading", { name: "Protein per pound needs a body weight" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add your InBody file" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Log a weigh-in" }));
+    expect(onOpenBody).toHaveBeenCalledOnce();
   });
 
   it("states protein per pound per counted day, with the days behind it and what was left out", () => {

@@ -481,6 +481,44 @@ export function SettingsPage(props: SettingsPageProps) {
             }
           />
           <DatasetRow
+            title="Nutrition"
+            detail={
+              props.nutrition.status === "ready"
+                ? joinDetail([
+                    `MyFitnessPal · ${props.nutrition.days.length.toLocaleString()} ${props.nutrition.days.length === 1 ? "day" : "days"}`,
+                    `last ${formatDate(props.nutrition.days[props.nutrition.days.length - 1]!.date)}`,
+                    showAdded && dayLabel(props.nutritionUploadedAt) ? `added ${dayLabel(props.nutritionUploadedAt)}` : null,
+                  ])
+                : props.nutrition.status === "loading"
+                  ? "Reading the file…"
+                  : "No MyFitnessPal file yet"
+            }
+            action={
+              <div className="flex items-center gap-2">
+                <FilePickerButton
+                  onFile={props.onNutritionFile}
+                  ariaLabel={props.nutrition.status === "ready" ? "Replace file, MyFitnessPal" : "Add file, MyFitnessPal"}
+                  className="h-8"
+                >
+                  {props.nutrition.status === "ready" ? "Replace file" : "Add file"}
+                </FilePickerButton>
+                {upload && props.nutrition.status === "ready" ? (
+                  <RemoveDatasetButton
+                    label="nutrition log"
+                    what={`your nutrition log of ${props.nutrition.days.length.toLocaleString()} days`}
+                    stays="workout log, InBody scans, weigh-ins and timeline entries"
+                    onConfirm={() => props.onRemoveDataset("nutrition")}
+                  />
+                ) : null}
+              </div>
+            }
+          />
+          {props.nutrition.status === "error" ? (
+            <p role="alert" className="text-[13px] text-destructive">
+              {props.nutrition.message}
+            </p>
+          ) : null}
+          <DatasetRow
             title="Weigh-ins"
             detail={
               props.weighIns.length > 0
@@ -519,44 +557,6 @@ export function SettingsPage(props: SettingsPageProps) {
               ) : null
             }
           />
-          <DatasetRow
-            title="Nutrition"
-            detail={
-              props.nutrition.status === "ready"
-                ? joinDetail([
-                    `MyFitnessPal · ${props.nutrition.days.length.toLocaleString()} ${props.nutrition.days.length === 1 ? "day" : "days"}`,
-                    `last ${formatDate(props.nutrition.days[props.nutrition.days.length - 1]!.date)}`,
-                    showAdded && dayLabel(props.nutritionUploadedAt) ? `added ${dayLabel(props.nutritionUploadedAt)}` : null,
-                  ])
-                : props.nutrition.status === "loading"
-                  ? "Reading the file…"
-                  : "No MyFitnessPal file yet"
-            }
-            action={
-              <div className="flex items-center gap-2">
-                <FilePickerButton
-                  onFile={props.onNutritionFile}
-                  ariaLabel={props.nutrition.status === "ready" ? "Replace file, MyFitnessPal" : "Add file, MyFitnessPal"}
-                  className="h-8"
-                >
-                  {props.nutrition.status === "ready" ? "Replace file" : "Add file"}
-                </FilePickerButton>
-                {upload && props.nutrition.status === "ready" ? (
-                  <RemoveDatasetButton
-                    label="nutrition log"
-                    what={`your nutrition log of ${props.nutrition.days.length.toLocaleString()} days`}
-                    stays="workout log, InBody scans, weigh-ins and timeline entries"
-                    onConfirm={() => props.onRemoveDataset("nutrition")}
-                  />
-                ) : null}
-              </div>
-            }
-          />
-          {props.nutrition.status === "error" ? (
-            <p role="alert" className="text-[13px] text-destructive">
-              {props.nutrition.message}
-            </p>
-          ) : null}
           <p className="text-[13px] text-muted-foreground">
             {upload
               ? "Stored in this browser only. There's no account and no server. The workout log has no Remove: the dashboard needs it, so Start over is the way out."

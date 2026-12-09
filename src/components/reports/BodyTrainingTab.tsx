@@ -7,6 +7,7 @@ import type { TimelineEntry } from "@/types/timeline";
 import type { WeighIn } from "@/types/weighIn";
 import { BodyTrainingReport, type BodyTrainingSections } from "./BodyTrainingReport";
 import { ReportSheet } from "./ReportSheet";
+import { NeedsBodyWeight } from "@/components/dashboard/EmptyState";
 import { ChartViewControl, CoachNoteField, PeriodControl, PrintRow, fmtDate, useReportContext, useReportPeriod } from "./reportShared";
 
 interface BodyTrainingTabProps {
@@ -17,6 +18,10 @@ interface BodyTrainingTabProps {
   timeline: readonly TimelineEntry[];
   /** YYYY-MM-DD; today unless a test says otherwise. */
   asOf?: string;
+  /** Adds an InBody file, offered when there is no body weight. */
+  onBodyCompFile?: ((file: File) => void) | undefined;
+  /** Opens the Body composition page, where weigh-ins are logged. */
+  onOpenBody?: (() => void) | undefined;
 }
 
 /**
@@ -24,7 +29,7 @@ interface BodyTrainingTabProps {
  * side by side. It needs an InBody file or weigh-ins, and says so when there are none. Choosing this report is the opt-in to print body
  * weight; lean and fat mass are a separate section that starts on when the athlete has InBody scans and off when they have none (R-3). Nothing here relates body to training.
  */
-export function BodyTrainingTab({ parsedRows, scans, weighIns, timeline, asOf }: BodyTrainingTabProps) {
+export function BodyTrainingTab({ parsedRows, scans, weighIns, timeline, asOf, onBodyCompFile, onOpenBody }: BodyTrainingTabProps) {
   const { today, audience, sheetAccent } = useReportContext(asOf);
   const period = useReportPeriod(today);
   const { start, end, endsToday } = period;
@@ -37,10 +42,14 @@ export function BodyTrainingTab({ parsedRows, scans, weighIns, timeline, asOf }:
 
   if (!data) {
     return (
-      <div className="rounded-lg border border-border p-4" data-testid="body-training-unavailable">
-        <p className="text-sm font-medium">Needs an InBody file or weigh-ins.</p>
-        <p className="mt-1 text-sm text-muted-foreground">Add either under Body, then come back here.</p>
-      </div>
+      <NeedsBodyWeight
+        title="Needs an InBody file or weigh-ins."
+        testId="body-training-unavailable"
+        onBodyCompFile={onBodyCompFile}
+        onOpenBody={onOpenBody}
+      >
+        This report shows body weight beside your training. Add an InBody file or log a weigh-in, then come back here.
+      </NeedsBodyWeight>
     );
   }
 

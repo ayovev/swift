@@ -8,14 +8,19 @@ import { loadSampleInBodyRows } from "./fixtures/sampleInBodyRows";
 import { loadSampleRows } from "./fixtures/sampleRows";
 
 describe("BodyCompTab — empty state", () => {
-  it("shows the upload dropzone when no InBody data is loaded", async () => {
+  it("shows the InBody empty state, with its one button, when no InBody data is loaded", async () => {
     const rows = await loadSampleRows();
     const dashboard = buildInsights(rows, null, "monthly").dashboard;
     const onFile = vi.fn();
 
     render(<BodyCompTab state={{ status: "idle" }} granularity="monthly" range={null} onFile={onFile} dashboard={dashboard} />);
 
-    expect(screen.getByRole("button", { name: /^Upload your InBody CSV export/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Weight, body fat and muscle over time" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add your InBody file" })).toBeInTheDocument();
+    // The InBody steps, minus the last one, which says where the file goes: here.
+    fireEvent.click(screen.getByRole("button", { name: "How to export" }));
+    expect(screen.getByText("Tap Export or Share on a scan, and choose CSV.")).toBeInTheDocument();
+    expect(screen.queryByText(/add that CSV under Body/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /replace file/i })).not.toBeInTheDocument();
   });
 });

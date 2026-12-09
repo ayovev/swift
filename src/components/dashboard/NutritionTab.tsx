@@ -1,7 +1,8 @@
+import { Utensils } from "lucide-react";
 import { useMemo, useRef } from "react";
 import dayjs from "dayjs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { UploadPrompt } from "./InBodyUploadPrompt";
+import { FileEmptyState } from "./EmptyState";
 import { BodyCompLineChart } from "./charts/BodyCompLineChart";
 import { ConsistencyChart } from "./charts/ConsistencyChart";
 import { RangeStrip, useRangeDrag } from "./charts/RangeDrag";
@@ -79,16 +80,28 @@ export function NutritionTab({ state, granularity, range, coverage, onSelectRang
 
   if (!data) {
     return (
-      <UploadPrompt
+      <FileEmptyState
         state={state.status === "ready" ? { status: "idle" } : state}
         onFile={onFile}
-        ariaLabel="Upload your MyFitnessPal nutrition export"
+        eyebrow={
+          <>
+            <Utensils className="size-4" aria-hidden="true" />
+            MyFitnessPal
+          </>
+        }
+        title="What you ate, day by day"
+        points={[
+          "Calories, protein, carbohydrate and fat for your average counted day",
+          "Trends by week or month, and which days you logged",
+          "Partly logged days left out of averages and listed, never hidden",
+        ]}
+        buttonLabel="Add your MyFitnessPal file"
         loadingLabel="Reading your food diary…"
-        hint="The Nutrition-Summary .csv file in your MyFitnessPal export"
+        which="The file whose name starts with Nutrition-Summary, in your MyFitnessPal export."
+        preview="nutrition"
       >
-        Add your MyFitnessPal export to see what you logged, day by day. Swift keeps each day's calories, protein,
-        carbohydrate and fat, and nothing else from the file: no meal names, times or notes.
-      </UploadPrompt>
+        Swift keeps each day's calories, protein, carbohydrate and fat, and nothing else from the file: no meal names, times or notes.
+      </FileEmptyState>
     );
   }
 

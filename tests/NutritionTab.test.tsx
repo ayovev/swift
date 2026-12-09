@@ -28,13 +28,17 @@ function renderTab(over: Partial<Parameters<typeof NutritionTab>[0]> = {}) {
 }
 
 describe("NutritionTab — no file", () => {
-  it("says what the view needs and what is kept, with a dropzone", () => {
+  it("says what the view shows and what is kept, with one button, and takes a file dropped on the card", () => {
     const onFile = vi.fn();
     render(<NutritionTab state={{ status: "idle" }} granularity="monthly" range={null} onFile={onFile} />);
-    expect(screen.getByText(/Add your MyFitnessPal export/)).toHaveTextContent("no meal names, times or notes");
-    const dropzone = screen.getByRole("button", { name: /^Upload your MyFitnessPal nutrition export/ });
+    const card = screen.getByRole("region", { name: "What you ate, day by day" });
+    expect(card).toHaveTextContent("no meal names, times or notes");
+    expect(card).toHaveTextContent("Nutrition-Summary");
+    expect(screen.getByRole("button", { name: "Add your MyFitnessPal file" })).toBeInTheDocument();
+    // No export steps: nobody behind Swift has walked MyFitnessPal's export menus (web/src/pages/export.astro).
+    expect(screen.queryByRole("button", { name: "How to export" })).not.toBeInTheDocument();
     const file = new File(["Date,Calories\n"], "Nutrition-Summary.csv", { type: "text/csv" });
-    fireEvent.drop(dropzone, { dataTransfer: { files: [file] } });
+    fireEvent.drop(card, { dataTransfer: { files: [file], types: ["Files"] } });
     expect(onFile).toHaveBeenCalledWith(file);
   });
 

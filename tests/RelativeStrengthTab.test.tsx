@@ -28,7 +28,9 @@ beforeEach(() => {
 describe("Relative strength view", () => {
   it("says what it needs when there is no body weight at all", () => {
     render(<RelativeStrengthTab workouts={[squat("01/05/2025", 225)]} scans={[]} />);
-    expect(screen.getByText(/needs a body weight to divide by/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Relative strength needs a body weight" })).toBeInTheDocument();
+    // With no handlers passed there is nothing to offer, so no buttons.
+    expect(screen.queryByRole("button", { name: "Log a weigh-in" })).not.toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 

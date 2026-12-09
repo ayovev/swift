@@ -549,7 +549,7 @@ export function Dashboard({
 
           <ViewPanel value={BODY_TRAINING_REPORT_TAB}>
             <LazyView>
-              <BodyTrainingTab parsedRows={insights.allRows} scans={bodyComp.status === "ready" ? bodyComp.rows : NO_SCANS} weighIns={weighIns} timeline={timeline} />
+              <BodyTrainingTab parsedRows={insights.allRows} scans={bodyComp.status === "ready" ? bodyComp.rows : NO_SCANS} weighIns={weighIns} timeline={timeline} onBodyCompFile={onBodyCompFile} onOpenBody={() => onTabChange(BODY_COMP_TAB)} />
             </LazyView>
           </ViewPanel>
 
@@ -561,13 +561,13 @@ export function Dashboard({
 
           <ViewPanel value={RELATIVE_STRENGTH_TAB}>
             <LazyView>
-              <RelativeStrengthTab workouts={workoutRows} scans={bodyComp.status === "ready" ? bodyComp.rows : []} weighIns={weighIns} />
+              <RelativeStrengthTab workouts={workoutRows} scans={bodyComp.status === "ready" ? bodyComp.rows : []} weighIns={weighIns} onBodyCompFile={onBodyCompFile} onOpenBody={() => onTabChange(BODY_COMP_TAB)} />
             </LazyView>
           </ViewPanel>
 
           <ViewPanel value={PROTEIN_TAB}>
             <LazyView>
-              <ProteinTab nutrition={nutrition} onNutritionFile={onNutritionFile} scans={bodyComp.status === "ready" ? bodyComp.rows : NO_SCANS} weighIns={weighIns} />
+              <ProteinTab nutrition={nutrition} onNutritionFile={onNutritionFile} scans={bodyComp.status === "ready" ? bodyComp.rows : NO_SCANS} weighIns={weighIns} onBodyCompFile={onBodyCompFile} onOpenBody={() => onTabChange(BODY_COMP_TAB)} />
             </LazyView>
           </ViewPanel>
 

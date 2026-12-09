@@ -24,7 +24,9 @@ import type { WeighIn } from "@/types/weighIn";
 import { BodyCompLineChart } from "./charts/BodyCompLineChart";
 import { AXIS_PROPS, NUM_AXIS_WIDTH, niceAxisTicks, TIME_AXIS_PROPS } from "./charts/chartUtils";
 import { ChartViewToggle, DataTable, seriesSummary, useChartView } from "./charts/ChartTable";
-import { FilePickerButton } from "./FilePickerButton";
+import { AlertCircle, Utensils } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { CompactEmptyState, FileButton, NeedsBodyWeight } from "./EmptyState";
 import dayjs from "dayjs";
 
 /**
@@ -40,6 +42,10 @@ interface NutritionInsightsProps {
   /** InBody scans, when loaded. */
   scans: readonly InBodyRow[];
   weighIns: readonly WeighIn[];
+  /** Adds an InBody file, offered when there is no body weight. */
+  onBodyCompFile?: (file: File) => void;
+  /** Opens the Body composition page, where weigh-ins are logged. */
+  onOpenBody?: () => void;
   /** YYYY-MM-DD; today unless a test says otherwise. */
   asOf?: string;
 }
@@ -51,24 +57,23 @@ const capitalized = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
 const PERIOD_HINT = "Your own period for this view. The Training date range doesn't apply here.";
 
-/** What either view shows before there is a MyFitnessPal file: what it needs, and a way to add it here. */
+/** What either view shows before there is a MyFitnessPal file: what it needs, and the button that adds it here. */
 function NeedsNutrition({ view, nutrition, onNutritionFile }: { view: string } & Pick<NutritionInsightsProps, "nutrition" | "onNutritionFile">) {
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border p-4">
-      <p className="text-sm text-muted-foreground">
-        {nutrition.status === "loading" ? "Reading your food diary…" : `${view} needs your MyFitnessPal export. Add it here or on the Nutrition page.`}
-      </p>
+    <CompactEmptyState
+      icon={<Utensils />}
+      title={`${view} needs your MyFitnessPal file`}
+      actions={<FileButton onFile={onNutritionFile} loading={nutrition.status === "loading"} label="Add your MyFitnessPal file" loadingLabel="Reading your food diary…" />}
+    >
+      <p>Add the file whose name starts with Nutrition-Summary, from your MyFitnessPal export. The same file fills the Nutrition page.</p>
       {nutrition.status === "error" ? (
-        <p role="alert" className="text-sm text-destructive">
-          {nutrition.message}
-        </p>
+        <Alert variant="destructive" className="mt-3">
+          <AlertCircle className="size-4" aria-hidden="true" />
+          <AlertTitle>That file didn't work</AlertTitle>
+          <AlertDescription>{nutrition.message}</AlertDescription>
+        </Alert>
       ) : null}
-      {nutrition.status === "loading" ? null : (
-        <FilePickerButton onFile={onNutritionFile} ariaLabel="Add file, MyFitnessPal" className="self-start">
-          Add file
-        </FilePickerButton>
-      )}
-    </div>
+    </CompactEmptyState>
   );
 }
 
@@ -108,7 +113,7 @@ function useReadings(scans: readonly InBodyRow[], weighIns: readonly WeighIn[]) 
 
 // ── Protein ──────────────────────────────────────────────────────────────
 
-export function ProteinTab({ nutrition, onNutritionFile, scans, weighIns, asOf }: NutritionInsightsProps) {
+export function ProteinTab({ nutrition, onNutritionFile, scans, weighIns, asOf, onBodyCompFile, onOpenBody }: NutritionInsightsProps) {
   const { today, state, period, span } = usePeriod(asOf, nutrition);
   const { readings } = useReadings(scans, weighIns);
   const [view] = useChartView();
@@ -120,9 +125,9 @@ export function ProteinTab({ nutrition, onNutritionFile, scans, weighIns, asOf }
   if (nutrition.status !== "ready") return <NeedsNutrition view="Protein" nutrition={nutrition} onNutritionFile={onNutritionFile} />;
   if (!data || data.status === "no-readings") {
     return (
-      <p className="rounded-lg border border-border p-4 text-sm text-muted-foreground">
-        Protein per pound needs a body weight to divide by. Add an InBody file or a weigh-in under Body.
-      </p>
+      <NeedsBodyWeight title="Protein per pound needs a body weight" onBodyCompFile={onBodyCompFile} onOpenBody={onOpenBody}>
+        It divides each day's protein by your body weight that day. Add an InBody file or log a weigh-in.
+      </NeedsBodyWeight>
     );
   }
 
