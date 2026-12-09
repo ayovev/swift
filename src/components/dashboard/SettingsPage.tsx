@@ -737,7 +737,7 @@ export function SettingsPage(props: SettingsPageProps) {
                 <h3 className="text-[13px] font-medium">Everything Swift can send</h3>
                 <ul className="mt-1.5 list-disc pl-[18px] text-[13px] text-muted-foreground">
                   <li>That the app opened, or that the sample data was used, from its button or from a link</li>
-                  <li>A view was opened (Overview, Progress, Body Comp and so on)</li>
+                  <li>A view was opened (Overview, Progress, Body composition and so on)</li>
                   <li>A file was chosen, with a rounded size range and a rounded time, or a fixed reason it failed</li>
                   <li>A backup was downloaded or restored; a device sync started, finished or failed</li>
                   <li>Which buttons were used, such as a chart switched to a table or a report generated</li>

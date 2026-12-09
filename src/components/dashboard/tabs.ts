@@ -82,7 +82,7 @@ export const ALL_TABS: TabDescriptor[] = [
   })),
   { value: MOVEMENTS_TAB, label: "Movements", group: "Movements" },
   { value: NUTRITION_TAB, label: "Nutrition", group: "Nutrition" },
-  { value: BODY_COMP_TAB, label: "Body Comp", group: "Body composition" },
+  { value: BODY_COMP_TAB, label: "Body composition", group: "Body composition" },
   { value: LIFTS_TAB, label: "Progress", group: "Progress" },
   { value: TIMELINE_TAB, label: "Timeline", group: "Timeline" },
   { value: RELATIVE_STRENGTH_TAB, label: "Relative strength", group: "Relative strength" },

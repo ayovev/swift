@@ -51,7 +51,7 @@ describe("both views without a file", () => {
 describe("ProteinTab", () => {
   it("needs a body weight, as Relative strength does", () => {
     render(<ProteinTab {...props({ weighIns: [] })} />);
-    expect(screen.getByText(/Protein per pound needs a body weight/)).toHaveTextContent("Add an InBody file or a weigh-in on Body Comp.");
+    expect(screen.getByText(/Protein per pound needs a body weight/)).toHaveTextContent("Add an InBody file or a weigh-in under Body.");
   });
 
   it("states protein per pound per counted day, with the days behind it and what was left out", () => {
@@ -111,7 +111,7 @@ describe("IntakeWeightTab", () => {
 
   it("still shows intake with no body weight, and says what weight needs", () => {
     render(<IntakeWeightTab {...props({ weighIns: [] })} />);
-    expect(screen.getByText("No body weight yet. Add an InBody file or a weigh-in on Body Comp.")).toBeInTheDocument();
+    expect(screen.getByText("No body weight yet. Add an InBody file or a weigh-in under Body.")).toBeInTheDocument();
     expect(screen.getByText("Calories").nextElementSibling).toHaveTextContent("2,550kcal");
   });
 

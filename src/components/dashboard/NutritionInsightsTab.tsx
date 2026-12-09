@@ -121,7 +121,7 @@ export function ProteinTab({ nutrition, onNutritionFile, scans, weighIns, asOf }
   if (!data || data.status === "no-readings") {
     return (
       <p className="rounded-lg border border-border p-4 text-sm text-muted-foreground">
-        Protein per pound needs a body weight to divide by. Add an InBody file or a weigh-in on Body Comp.
+        Protein per pound needs a body weight to divide by. Add an InBody file or a weigh-in under Body.
       </p>
     );
   }
@@ -289,7 +289,7 @@ export function IntakeWeightTab({ nutrition, onNutritionFile, scans, weighIns, a
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {readings.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No body weight yet. Add an InBody file or a weigh-in on Body Comp.</p>
+              <p className="text-sm text-muted-foreground">No body weight yet. Add an InBody file or a weigh-in under Body.</p>
             ) : data.change && first && last ? (
               <>
                 <p className="text-2xl font-semibold tracking-tight tabular">{changeText(first.weightLb, last.weightLb, data.change)}</p>

@@ -39,7 +39,7 @@ export function BodyTrainingTab({ parsedRows, scans, weighIns, timeline, asOf }:
     return (
       <div className="rounded-lg border border-border p-4" data-testid="body-training-unavailable">
         <p className="text-sm font-medium">Needs an InBody file or weigh-ins.</p>
-        <p className="mt-1 text-sm text-muted-foreground">Add either from Body Comp, then come back here.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Add either under Body, then come back here.</p>
       </div>
     );
   }

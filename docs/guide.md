@@ -22,7 +22,7 @@ in which case your dashboard opens as usual.
 optional upload with its own view under **Body**. It expects InBody's own
 columns; only `date` and `Weight(lb)` are required, so a slimmer export works.
 It adds body-weight context to the Insights views. You can also enter weigh-ins
-by hand on the Body Comp view (pounds only, one per day, with an optional note);
+by hand on the Body composition page (pounds only, one per day, with an optional note);
 on a day with both, the scan is used.
 
 **Insights.** **Progress** gives each lift and named benchmark a verdict (Up,
@@ -75,11 +75,11 @@ page behind the button at the top right. **Back** returns you to where you were.
 **Updating your data.** A fresher export doesn't need a fresh start. In
 **Settings**, **Replace file** next to your workout log swaps in a new SugarWOD
 CSV, and the one next to body composition does the same for InBody (also on the
-Body Comp view). Each replaces only that dataset. When the stored log is more
+Body composition page). Each replaces only that dataset. When the stored log is more
 than 30 days old, Overview and the Insights views show a quiet line offering the
-same action, and the Body Comp view does the same once your InBody file is more
+same action, and the Body composition page does the same once your InBody file is more
 than 90 days old (scans come less often than workouts). **Remind me later** hides
-each for a while. Only an athlete sees these lines; a coach never does. **Remove** deletes just one dataset (InBody, weigh-ins or the
+each for a while. Only an athlete sees these lines; a coach never does. **Remove** deletes just one dataset (InBody, weigh-ins, the nutrition log or the
 timeline) after a confirmation; the workout log has no Remove, so **Start over**
 is how it goes. **Keep my data** asks your browser not to clear what is stored,
 which matters most in Safari.

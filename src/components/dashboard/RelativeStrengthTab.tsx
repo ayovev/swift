@@ -49,7 +49,7 @@ export function RelativeStrengthTab({ workouts, scans, weighIns = [] }: Relative
   if (result.status === "no-readings") {
     return (
       <p className="rounded-lg border border-border p-4 text-sm text-muted-foreground">
-        Relative strength needs a body weight to divide by. Add an InBody file or a weigh-in on Body Comp.
+        Relative strength needs a body weight to divide by. Add an InBody file or a weigh-in under Body.
       </p>
     );
   }
