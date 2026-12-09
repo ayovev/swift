@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChartViewToggle } from "./charts/ChartTable";
 import { BenchmarkCards } from "./charts/BenchmarkCards";
 import { LiftGrid, MIN_CHART_EFFORTS, type RepMaxHighlight } from "./charts/LiftChart";
@@ -91,7 +93,17 @@ export function LiftHistoryTab({
             marks a personal record. Lifts with fewer than {MIN_CHART_EFFORTS} efforts are listed under the charts. These are the
             loads as logged; Progress compares estimated one-rep maxes, so its numbers run higher for sets of more than one rep.
           </p>
-          <RepMaxPrTable lifts={dashboard.lifts} />
+          {/* The quick reference stays one click away rather than open above the charts: open, it put a second copy of the charts'
+              bests ahead of them and made this page four views of the same lifts. */}
+          <Collapsible className="mb-4">
+            <CollapsibleTrigger className="group flex items-center gap-1.5 text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+              Best load at each rep scheme
+              <ChevronDown className="size-3.5 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" />
+            </CollapsibleTrigger>
+            <CollapsibleContent className="pt-3">
+              <RepMaxPrTable lifts={dashboard.lifts} />
+            </CollapsibleContent>
+          </Collapsible>
           <HighlightControl value={highlight} onChange={setHighlight} />
           <LiftGrid lifts={dashboard.lifts} highlight={highlight} onOpenDay={onOpenWorkouts ? (date) => onOpenWorkouts(date, date) : undefined} onRangeSelect={onSelectRange} />
         </CardContent>

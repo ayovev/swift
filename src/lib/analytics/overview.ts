@@ -102,6 +102,14 @@ export function daysTrainedStat(rows: readonly ParsedRow[], today: string): Days
 export interface LatestPrStat {
   /** The workout title as logged, e.g. "Back Squat 3RM". */
   title: string;
+  /**
+   * What the headline names: the typed lift ("Back Squat") when there is one, else the title ("FRAN").
+   * A title such as "Clean & Jerk 7x1" set as the headline wrapped to two lines on a phone and read as
+   * a lift called "7x1"; the scheme belongs on the line under it.
+   */
+  name: string;
+  /** The rest of the title once the lift's name is taken off ("7x1", "3RM"), the whole title when it doesn't start with the lift, or null. */
+  scheme: string | null;
   /** The score as SugarWOD displays it; may be "". */
   display: string;
   /** SugarWOD's score type, for the unit (withScoreUnit). */
@@ -130,12 +138,23 @@ export function latestPrStat(rows: readonly ParsedRow[], today: string): LatestP
   const shown = sameDay[0]!;
   return {
     title: shown.raw.title,
+    ...prName(shown.raw.title, shown.raw.barbell_lift ?? ""),
     display: shown.raw.best_result_display ?? "",
     scoreType: shown.raw.score_type ?? "",
     date: latest,
     moreThatDay: sameDay.length - 1,
     recentCount: prs.filter((r) => iso(r) >= w.recentStart).length,
   };
+}
+
+/** Splits a PR's title into the lift it names and the scheme after it (see `LatestPrStat.name`). */
+export function prName(title: string, barbellLift: string): { name: string; scheme: string | null } {
+  const t = title.trim();
+  const lift = barbellLift.trim();
+  if (!lift) return { name: t, scheme: null };
+  if (t.toLowerCase() === lift.toLowerCase()) return { name: lift, scheme: null };
+  if (t.toLowerCase().startsWith(`${lift.toLowerCase()} `)) return { name: lift, scheme: t.slice(lift.length).trim() || null };
+  return { name: lift, scheme: t || null };
 }
 
 // ── Body weight ───────────────────────────────────────────────────────────

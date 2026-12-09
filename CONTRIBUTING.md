@@ -8,11 +8,10 @@ over.
 
 ```sh
 npm install
-cp .env.example .env   # leave the PostHog key empty
-npm run dev
+npm run dev            # no .env needed; analytics does nothing without a key
 ```
 
-Use **npm**. The lockfile is `package-lock.json`; do not add a yarn or pnpm one.
+Use Node 26 (`engines` in `package.json`, the version CI and Vercel use) and **npm**. The lockfile is `package-lock.json`; do not add a yarn or pnpm one.
 
 Before you open a pull request:
 

@@ -1,7 +1,7 @@
 import { findImplementWords, implementBefore } from "./implement";
 import { classifiableText, findAllMatches, findPercentBases, type MatchRange } from "./matcher";
-import { MOVEMENT_FAMILIES } from "./movementFamilies";
-import { LEXICON_BY_SPECIFICITY, type MovementEntry } from "./movementLexicon";
+import { familiesOf, MOVEMENT_FAMILIES } from "./movementFamilies";
+import { LEXICON_BY_SPECIFICITY, MOVEMENT_LEXICON, type MovementEntry } from "./movementLexicon";
 import { MODALITY_LIST } from "@/types/modality";
 import type {
   Modality,
@@ -37,6 +37,8 @@ function overlaps(start: number, end: number, claimed: readonly MatchRange[]): b
  */
 export function findMovements(text: string): MovementHit[] {
   const claimed: MatchRange[] = [];
+  /** Every mention, for finding choices ("row, bike, or ski"). */
+  const mentions: { start: number; end: number; id: string }[] = [];
   /** id -> hit, so two phrases for the same movement don't double-count. */
   const byId = new Map<string, { hit: MovementHit; at: number; entry: MovementEntry }>();
 
@@ -48,6 +50,7 @@ export function findMovements(text: string): MovementHit[] {
     for (const [start, end] of findAllMatches(text, entry, { skipPercentBases: true })) {
       if (overlaps(start, end, claimed)) continue;
       claimed.push([start, end]);
+      mentions.push({ start, end, id: entry.id });
 
       const existing = byId.get(entry.id);
       if (existing === undefined || start < existing.at) {
@@ -68,9 +71,55 @@ export function findMovements(text: string): MovementHit[] {
     if (implement !== undefined) v.hit.implement = implement;
   }
 
+  for (const [id, choiceOf] of findChoices(text, mentions)) {
+    const v = byId.get(id);
+    if (v !== undefined) v.hit.choiceOf = choiceOf;
+  }
+
   // Report in the order the movements appear in the workout text — that reads
   // as the workout was written, rather than as the lexicon happens to be sorted.
   return [...byId.values()].sort((a, b) => a.at - b.at).map((v) => v.hit);
+}
+
+/**
+ * What joins two mentions into a choice: a comma, "or", ", or" or "/", after an optional plural ending ("rows or bike").
+ * A chain is a choice only if one of its links is "or" or "/": "pull-ups, push-ups, and squats" is a list, and so is a
+ * comma alone. Anything else between the names (a number, a word, "and") ends the chain.
+ */
+const CHOICE_LINK = /^(?:e?s)?\s*(?:,\s*or|,|or|\/)\s*$/;
+const OR_LINK = /or|\//;
+
+/**
+ * Movements offered as alternatives: "32/40-cal row, bike, or ski", "pull-ups or ring rows". The athlete did one, so each
+ * counts 1/k of a movement in the split rather than one each (which read "Run, Sit, and Machine" as 80% monostructural).
+ * Returns id -> number of choices, only for ids never named outside a choice: a movement also prescribed outright counts whole.
+ */
+function findChoices(text: string, mentions: readonly { start: number; end: number; id: string }[]): Map<string, number> {
+  const sorted = [...mentions].sort((a, b) => a.start - b.start);
+  const inChoice = new Map<string, number>();
+  const outright = new Set<string>();
+  let chain: (typeof sorted)[number][] = [];
+  let hasOr = false;
+  const close = () => {
+    const ids = [...new Set(chain.map((m) => m.id))];
+    if (hasOr && ids.length > 1) for (const id of ids) inChoice.set(id, Math.max(inChoice.get(id) ?? 0, ids.length));
+    else for (const m of chain) outright.add(m.id);
+    chain = [];
+    hasOr = false;
+  };
+  for (const m of sorted) {
+    const prev = chain[chain.length - 1];
+    const link = prev === undefined ? null : text.slice(prev.end, m.start);
+    if (prev !== undefined && link !== null && CHOICE_LINK.test(link)) {
+      if (OR_LINK.test(link)) hasOr = true;
+    } else if (prev !== undefined) {
+      close();
+    }
+    chain.push(m);
+  }
+  if (chain.length > 0) close();
+  for (const id of outright) inChoice.delete(id);
+  return inChoice;
 }
 
 /**
@@ -99,7 +148,7 @@ export function findRowMovements(fields: {
   const typed = findMovements((fields.barbell_lift ?? "").toLowerCase()).map(
     (hit): MovementHit => ({ ...hit, source: "barbell_lift", implement: "barbell" })
   );
-  if (typed.length === 0) return fromText;
+  if (typed.length === 0) return readBareSquat(fromText, fields);
 
   const typedIds = new Set(typed.map((h) => h.id));
   const dropGeneric = new Set<string>();
@@ -109,7 +158,43 @@ export function findRowMovements(fields: {
       dropGeneric.add(family.generic);
     }
   }
-  return [...typed, ...fromText.filter((h) => !typedIds.has(h.id) && !dropGeneric.has(h.id))];
+  return readBareSquat([...typed, ...fromText.filter((h) => !typedIds.has(h.id) && !dropGeneric.has(h.id))], fields);
+}
+
+/** The squats a bare "squat" can be a second mention of: air squats and every named squat. */
+const NAMED_SQUATS = new Set(["air-squats", ...(MOVEMENT_FAMILIES.find((f) => f.id === "squat")?.members ?? [])].filter((id) => id !== "squat"));
+/** A load written into the workout: "95 lb", "(35/50)", "%", "RM", "heavy", "load", or sets such as "5x3". */
+const LOAD_WORDS = /\d\s*(lb|lbs|#|kg)\b|\(\s*\d+\s*\/\s*\d+|%|\brm\b|\bload|\bheavy|\d\s*x\s*\d/;
+/** An implement that makes a squat a loaded one. */
+const IMPLEMENT_WORDS = /\b(db|dbs|dumbbells?|kb|kbs|kettlebells?|barbell|bb|med\s?ball|medicine ball|wall[- ]?ball|sandbag|plate)/;
+const AIR_SQUAT = MOVEMENT_LEXICON.find((e) => e.id === "air-squats")!;
+
+/**
+ * What a bare "squat" is. The lexicon reads it as weightlifting by default; the workout decides otherwise in two cases, both
+ * measured on the sample export and checked row by row:
+ *
+ * - **A second mention of a named squat is dropped.** Murph's "300 air squats ... Partition the ... squats", or "50 overhead squats
+ *   ... split the rope climbs and squats": the bare word refers back, and counting it added a squat the workout does not have.
+ * - **A bodyweight workout's squat is an air squat.** Cindy's "15 squats" and Murph's "300 Squats" name no load. With no typed lift,
+ *   no load or implement in the text, and no snatch, clean or thruster (where "squat" names how the lift is caught), it is read as
+ *   air squats (gymnastics). A weight vest is not a load on the squat, so a clause naming one is ignored. The bare word stays
+ *   weightlifting otherwise: dumbbell squats, a Bulgarian split squat "w/ load", "Medball Squat and pass", "(full squat)" snatches.
+ *
+ * `fields` is the text the row was read from (an RX row's RX version, through `rowMovements`).
+ */
+function readBareSquat(hits: MovementHit[], fields: { title?: string | null; description?: string | null; barbell_lift?: string | null }): MovementHit[] {
+  const bare = hits.find((h) => h.id === "squat" && h.source === "text");
+  if (!bare) return hits;
+  if (hits.some((h) => NAMED_SQUATS.has(h.id))) return hits.filter((h) => h !== bare);
+  if ((fields.barbell_lift ?? "").trim() !== "") return hits;
+  const text = classifiableText({ title: fields.title ?? "", description: fields.description ?? "", barbell_lift: "" })
+    .split(/[.•\n]|- /)
+    .filter((clause) => !/\bvest\b/.test(clause))
+    .join(" ");
+  if (LOAD_WORDS.test(text) || IMPLEMENT_WORDS.test(text)) return hits;
+  if (hits.some((h) => h.id === "thruster" || familiesOf(h.id).some((f) => f === "snatch" || f === "clean"))) return hits;
+  const { id, label, modality } = AIR_SQUAT;
+  return hits.map((h) => (h === bare ? { ...h, id, label, modality } : h));
 }
 
 /**
@@ -158,6 +243,7 @@ export function sharesTo100(weights: Record<Modality, number>, total: number): M
  *
  * Each distinct movement contributes equal weight to its modality. A workout
  * naming a run, a kettlebell swing and a pull-up is 33.3 M / 33.3 W / 33.4 G.
+ * A movement offered as one of k choices (`MovementHit.choiceOf`) weighs 1/k.
  *
  * @param text lowercased title + description + barbell_lift.
  */
@@ -177,10 +263,16 @@ export function classifyMovements(movements: MovementHit[]): ModalityClassificat
   }
 
   const weights: Record<Modality, number> = { M: 0, W: 0, G: 0 };
-  for (const hit of movements) weights[hit.modality] += 1;
+  // A movement offered as one of k choices is 1/k of a movement (`choiceOf`).
+  let total = 0;
+  for (const hit of movements) {
+    const weight = 1 / (hit.choiceOf ?? 1);
+    weights[hit.modality] += weight;
+    total += weight;
+  }
 
   return {
-    split: sharesTo100(weights, movements.length),
+    split: sharesTo100(weights, total),
     movements,
     classified: true,
   };

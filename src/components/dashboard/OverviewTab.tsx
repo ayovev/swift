@@ -187,11 +187,11 @@ export function OverviewTab({
         />
         {pr ? (
           <Stat
-            value={pr.title || "Untitled"}
+            value={pr.name || "Untitled"}
             numeric={false}
             label="most recent PR"
             lines={[
-              [pr.display && withScoreUnit(pr.display, pr.scoreType), shortDate(pr.date, today)].filter(Boolean).join(" · ") +
+              [pr.display && withScoreUnit(pr.display, pr.scoreType), pr.scheme, shortDate(pr.date, today)].filter(Boolean).join(" · ") +
                 (pr.moreThatDay ? ` and ${pr.moreThatDay} more that day` : ""),
               pr.recentCount
                 ? `${pr.recentCount} ${pr.recentCount === 1 ? "PR" : "PRs"} in ${recent}`

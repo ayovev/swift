@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entryBodyWeightLine, entryFactsLine, entryLeftOut, entryShortfall, entrySummary, overlapsLine } from "@/lib/analytics/insights/entryDisplay";
+import { entryBodyWeightLine, entryFactsLine, entryLeftOut, entryShortfall, entryShortfallBrief, entrySummary, overlapsLine } from "@/lib/analytics/insights/entryDisplay";
 import { entryVerdict } from "@/lib/analytics/insights/entryVerdict";
 import type { ProgressSession, ProgressSubject } from "@/lib/analytics/insights/sessions";
 import type { TimelineEntry } from "@/types/timeline";
@@ -74,6 +74,11 @@ describe("the before and after of an entry the athlete changed (A1-TLN-32 to 40)
     expect(entryShortfall(v)).toBe(
       "Needs 3 lifts or benchmarks with at least 3 sessions during this entry and 3 before it, has 1. Closest: Fran, 1 more during."
     );
+    // The report's one line agrees in number: "1 ... has", "0 ... have".
+    expect(entryShortfallBrief(v)).toBe(
+      "No before and after yet: 1 of the 3 lifts or benchmarks it needs has enough sessions on both sides. The Timeline shows what is missing."
+    );
+    expect(entryShortfallBrief({ ...v, counted: 0 })).toContain("0 of the 3 lifts or benchmarks it needs have enough");
   });
 
   it("TLN-38 lists facts for subjects with a session on each side, no direction, most sessions during first", () => {

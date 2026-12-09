@@ -19,16 +19,18 @@ import { MODALITY_NAMES, type Modality, type ModalityData } from "@/types/modali
  * current one carries aria-current. Each also gives its then-to-now change in points (the same halves as "Then versus now"), as a
  * signed number in plain text: a two-tick mark on an 8px bar was too small to read, and an arrow colored by direction would put
  * status on color. A range too short to compare halves shows no change at all.
+ * Shares and changes are given to a tenth, as the view's own headline and "Then versus now" give them: whole numbers here put
+ * "83%" under "82.8%" and "−5 pts" above "−5.3 pts" on one page.
  */
 
 function changeText(delta: number, halves: TrendHalves | null): string | null {
   if (!halvesComparable(halves)) return null;
   if (Math.abs(delta) < MEANINGFUL_DELTA) return "no change";
-  return `${delta > 0 ? "+" : "−"}${Math.abs(delta).toFixed(0)} pts`;
+  return `${delta > 0 ? "+" : "−"}${Math.abs(delta).toFixed(1)} pts`;
 }
 
 const rowClass =
-  "group grid min-h-11 w-full grid-cols-[6.5rem_1fr_2.75rem] items-center gap-x-3 rounded-md px-1 text-left text-sm sm:min-h-8 sm:grid-cols-[7.5rem_1fr_2.75rem_4.5rem] hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring";
+  "group grid min-h-11 w-full grid-cols-[6.5rem_1fr_3.25rem] items-center gap-x-3 rounded-md px-1 text-left text-sm sm:min-h-8 sm:grid-cols-[7.5rem_1fr_3.25rem_4.5rem] hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring";
 
 export function DomainStrip({ data, current, onOpen }: { data: DashboardData; current: Domain; onOpen: (tab: string) => void }) {
   const rows = [...DOMAIN_LIST].sort((a, b) => data.overall[b].pct - data.overall[a].pct);
@@ -62,7 +64,7 @@ export function DomainStrip({ data, current, onOpen }: { data: DashboardData; cu
                     style={{ width: `${pct}%`, backgroundColor: on ? domainColor(d) : "var(--muted-foreground)", opacity: on ? 1 : 0.35 }}
                   />
                 </span>
-                <span className={cn("text-right tabular", on ? "font-medium" : "text-muted-foreground")}>{pct.toFixed(0)}%</span>
+                <span className={cn("text-right tabular", on ? "font-medium" : "text-muted-foreground")}>{pct.toFixed(1)}%</span>
                 {/* The change is a column only from sm: on a phone it would squeeze the bars, and the domain's own page has it. */}
                 <span className="hidden text-right text-xs text-muted-foreground tabular sm:block">{change ?? ""}</span>
                 <span className="sr-only">{change ? `, ${change === "no change" ? "no change" : `${change} since the first half`}` : ""}</span>
@@ -123,7 +125,7 @@ export function ModalityStrip({ data, current, onOpen }: { data: ModalityData; c
                 <span>
                   {m} · {MODALITY_NAMES[m]}
                 </span>
-                <span className="tabular">{share(m).toFixed(0)}%</span>
+                <span className="tabular">{share(m).toFixed(1)}%</span>
                 {change ? (
                   <Fragment>
                     <span className="text-xs font-normal text-muted-foreground tabular" aria-hidden="true">

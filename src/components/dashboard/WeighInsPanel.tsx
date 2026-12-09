@@ -36,13 +36,15 @@ const longDate = (iso: string): string => dayjs(iso).format("MMM D, YYYY");
 export function WeighInsPanel({ scans, weighIns, onSave, onDelete, today }: WeighInsPanelProps) {
   const todayIso = useMemo(() => today ?? dayjs().format("YYYY-MM-DD"), [today]);
   const [date, setDate] = useState(todayIso);
-  // null = untouched: the field shows the most recent weight (scan or weigh-in) as a starting point to adjust.
+  // null = untouched. The most recent weight (scan or weigh-in) is a placeholder, not a value: filled in, it looked like a weight
+  // already entered, and one click saved a copy of the last reading.
   const [typedWeight, setWeight] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
   const [all, setAll] = useState(false);
   const rows = useMemo(() => bodyWeightRows(scans, weighIns), [scans, weighIns]);
-  const weight = typedWeight ?? (rows[0] ? String(rows[0].weightLb) : "");
+  const weight = typedWeight ?? "";
+  const lastWeight = rows[0] ? `Last ${rows[0].weightLb}` : undefined;
   const shown = all ? rows : rows.slice(0, SHOWN);
   const [deleted, setDeleted] = useState<WeighIn | null>(null);
   useEffect(() => {
@@ -68,7 +70,8 @@ export function WeighInsPanel({ scans, weighIns, onSave, onDelete, today }: Weig
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-medium">Weigh-ins</CardTitle>
+        {/* The list below holds scans as well, so with an InBody file the title says so (Settings' "Weigh-ins" counts only what was typed). */}
+        <CardTitle className="text-sm font-medium">{scans.length ? "Weigh-ins and InBody scans" : "Weigh-ins"}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
@@ -93,6 +96,7 @@ export function WeighInsPanel({ scans, weighIns, onSave, onDelete, today }: Weig
               inputMode="decimal"
               step="0.1"
               value={weight}
+              placeholder={lastWeight}
               onChange={(e) => setWeight(e.target.value)}
               className="w-28 rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground"
             />

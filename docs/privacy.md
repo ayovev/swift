@@ -47,3 +47,8 @@ have open. Nothing you upload is sent anywhere.
   never workout text, filenames, row counts or any identifier. `SwiftEvent` in
   `src/lib/posthog.ts` types the whole surface narrowly, and
   `tests/analytics.test.ts` and `tests/syncAnalytics.test.ts` assert it.
+- **Which code is running.** Settings → Privacy names the commit the live app was
+  built from and links to it on GitHub, so everything above can be checked against
+  the source of the build you are using. Following the link is an ordinary visit to
+  GitHub; nothing is sent from the app. A copy built anywhere but the live site's
+  deploy says it records no commit.

@@ -35,4 +35,6 @@ used. You can expect a reply within a week.
 
 ## Supported versions
 
-Only the latest `main`, which is what the live site serves.
+Only the latest `main`, which is what the live site serves. Settings → Privacy in
+the app names the commit the running build came from, so a report can say which
+version it was found in.

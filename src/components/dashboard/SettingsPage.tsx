@@ -43,6 +43,7 @@ import { ACCENT_SWATCHES, accentRoles } from "@/lib/theme/palette";
 import { useTheme, type ModePreference } from "@/lib/theme/useTheme";
 import type { OutgoingDataset } from "@/lib/sync/syncSession";
 import { cn } from "@/lib/utils";
+import { currentBuildSource, SOURCE_URL } from "@/lib/buildInfo";
 import type { DataSource } from "@/App";
 import type { InBodyRow } from "@/types/inbody";
 import type { SugarWodRow } from "@/types/sugarwod";
@@ -249,6 +250,37 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: (nex
   );
 }
 
+/**
+ * Which commit this copy was built from (src/lib/buildInfo.ts), so the privacy claims above can be checked against
+ * the exact code that is running, not only against the repository's latest version.
+ */
+function BuildSourceLine() {
+  const build = currentBuildSource();
+  const link = "text-accent-link underline underline-offset-2";
+  return (
+    <p className="text-[13px] text-muted-foreground">
+      Swift is open source.{" "}
+      {build ? (
+        <>
+          This copy was built from commit{" "}
+          <a href={build.url} target="_blank" rel="noreferrer" className={cn(link, "font-mono")}>
+            {build.short}
+          </a>
+          , so you can read the exact code you're running.
+        </>
+      ) : (
+        <>
+          This copy doesn't record which commit it was built from. The code is on{" "}
+          <a href={SOURCE_URL} target="_blank" rel="noreferrer" className={link}>
+            GitHub
+          </a>
+          .
+        </>
+      )}
+    </p>
+  );
+}
+
 function DatasetRow({ title, detail, action }: { title: string; detail: string; action: ReactNode }) {
   return (
     <div className="flex items-center gap-4">
@@ -278,7 +310,8 @@ export function SettingsButton({ active, onOpen }: { active: boolean; onOpen: ()
       onClick={onOpen}
     >
       <SlidersHorizontal className="size-3.5" aria-hidden="true" />
-      <span className="hidden sm:inline">Settings</span>
+      {/* The word shows at every width: alone on a phone, the sliders glyph read as "filters" next to the view's scope controls. */}
+      <span>Settings</span>
     </Button>
   );
 }
@@ -664,6 +697,7 @@ export function SettingsPage(props: SettingsPageProps) {
             <p className="text-[13px] text-muted-foreground">Swift sends nothing from this browser.</p>
           )}
           <p className="text-[13px] text-muted-foreground">Applies to this browser only.</p>
+          <BuildSourceLine />
         </Section>
 
         <Section title="Appearance">
@@ -747,8 +781,11 @@ export function SettingsPage(props: SettingsPageProps) {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Switch to {otherAudience}?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    The upload page will use {otherAudience} wording from now on. Your data and the
-                    dashboard stay as they are.
+                    The upload page will use {otherAudience} wording from now on.{" "}
+                    {otherAudience === "coach"
+                      ? "Settings gains Branding for reports, and reminders about old files stop."
+                      : "Branding is kept but hidden from Settings and reports, and reminders about old files start."}{" "}
+                    Your data stays as it is.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -766,7 +803,11 @@ export function SettingsPage(props: SettingsPageProps) {
               </AlertDialogContent>
             </AlertDialog>
           </div>
-          <p className="text-[13px] text-muted-foreground">Sets the wording on the upload page.</p>
+          {/* Role does more than wording: it shows Branding (coach) and the stale-file reminders (athlete). Said here so the switch isn't a surprise. */}
+          <p className="text-[13px] text-muted-foreground">
+            Sets the wording on the upload page.{" "}
+            {audience === "coach" ? "As a coach you also get Branding for reports." : "As an athlete you also get a reminder when a file gets old."}
+          </p>
         </Section>
 
         <Section title="Start over">

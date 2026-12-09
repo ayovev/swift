@@ -33,7 +33,7 @@ function BenchmarkCard({ name, entries }: { name: string; entries: BenchmarkEntr
               key={`${entry.date}-${i}`}
               className="flex items-baseline justify-between gap-3 text-sm"
             >
-              <span className="text-muted-foreground">{formatDate(entry.date)}</span>
+              <span className="whitespace-nowrap text-muted-foreground">{formatDate(entry.date)}</span>
               <span className="flex items-center gap-2">
                 {entry.pr ? (
                   <Badge variant="secondary" className="h-5 px-1.5 text-[10px]/[1]">
@@ -69,7 +69,8 @@ export function BenchmarkCards({ benchmarks }: { benchmarks: Record<string, Benc
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    // Two columns at most: the section is two thirds of the page from lg up, and three columns there wrapped each date onto two lines.
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {names.map((name) => {
         const entries = benchmarks[name];
         return entries ? <BenchmarkCard key={name} name={name} entries={entries} /> : null;

@@ -4,7 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { readingsFromInBody, weightBandLb } from "@/lib/analytics/insights/bodyReadings";
 import { coverageParagraph, displayName, longDate, noHeadlineText } from "@/lib/analytics/insights/display";
-import { classifySubjects, headlineSentence, type ProgressGroup, type ProgressRow } from "@/lib/analytics/insights/headline";
+import { classifySubjects, headlineCounts, type ProgressGroup, type ProgressRow } from "@/lib/analytics/insights/headline";
 import { filterRowsByPeriod, periodRange, type PeriodPreset } from "@/lib/analytics/insights/period";
 import { buildProgressSubjects } from "@/lib/analytics/insights/sessions";
 import { parseWorkoutDate } from "@/lib/analytics/scanParsing";
@@ -91,7 +91,7 @@ export function ProgressView({ workouts, scans, weighIns = [], asOf, onSeeOnTime
         ) : headline.label ? (
           <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className={cn("text-lg font-semibold", headlineLabelClass(headline.label))}>{headline.label}</span>
-            <span className="text-sm">{headlineSentence(headline.label, headline.up, headline.down, headline.noClearChange)}</span>
+            <span className="text-sm">{headlineCounts(headline.label, headline.up, headline.down, headline.noClearChange)}</span>
           </p>
         ) : (
           <p className="text-sm">{noHeadlineText(headline)}</p>

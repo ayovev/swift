@@ -160,9 +160,9 @@ describe("body context lines (A1-BDY)", () => {
   });
 
   it("BDY-06 and BDY-07 name the best case and its reverse", () => {
-    expect(bodyContextLines(base, at(180, 176), 3)?.relation).toBe("Body weight fell 4 lb while the lift rose: relative to body weight, +11.2%.");
+    expect(bodyContextLines(base, at(180, 176), 3)?.relation).toBe("Relative to body weight, the lift rose 11.2%.");
     const down = { ...base, state: "down" as const, change: -6, bests: { previous: 200, recent: 188 } };
-    expect(bodyContextLines(down, at(180, 185), 3)?.relation).toBe("Body weight rose 5 lb while the lift fell: relative to body weight, −8.5%.");
+    expect(bodyContextLines(down, at(180, 185), 3)?.relation).toBe("Relative to body weight, the lift fell 8.5%.");
   });
 
   it("BDY-08 a change inside the band has no relating sentence; exactly the band is inside", () => {
@@ -184,7 +184,7 @@ describe("body context lines (A1-BDY)", () => {
       { date: "2024-04-08", weightLb: 178, leanLb: 150, fatLb: 20 },
       { date: "2026-03-30", weightLb: 184, leanLb: 152.4, fatLb: 23.6 },
     ];
-    expect(bodyContextLines(base, withComp, 3)?.first).toBe("Body weight +6 lb: lean +2.4 lb, fat +3.6 lb.");
+    expect(bodyContextLines(base, withComp, 3)?.first).toBe("Body weight 178 to 184 lb (+6 lb): lean +2.4 lb, fat +3.6 lb.");
     expect(bodyContextLines(base, [{ date: "2024-04-08", weightLb: 178 }], 3)?.first).toBe("No body weight within 21 days of Mar 2026.");
   });
 

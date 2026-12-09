@@ -152,6 +152,11 @@ allowed by hash; `tests/securityHeaders.test.ts` fails if the script changes wit
 third-party host or inline script needs the CSP updated in the same change. `posthog.ts` pins the PostHog host to the US endpoints the CSP allows, and pins PostHog's
 remote-config features (exception capture, dead clicks, heatmaps, surveys) off in code.
 
+**The build names its commit** (`src/lib/buildInfo.ts`): `vite.config.ts` bakes Vercel's `VERCEL_GIT_COMMIT_SHA` (and repository owner and name) in
+as `__SWIFT_BUILD__`, and Settings → Privacy links the short commit on GitHub, so the live app can be tied to the exact source behind the README's
+"check it yourself" claims. Outside Vercel there is no commit and Settings says so; it never guesses from a local working tree, which may hold
+uncommitted changes. The values are validated before they go into a URL, and the link is navigation, so the CSP needs nothing new.
+
 ## Architecture: the bundle split
 
 The production build used to be one 1.73 MB chunk that every visit paid for in full; it is now split along who needs what, and `tests/lazySplit.test.ts` fails if a static import
@@ -205,8 +210,8 @@ undoes any of it. The rules that hold everywhere (the full account, with the mea
 The **Movements** view (`MovementsTab.tsx`, under Training) lists what the lexicon can recognize: families
 (`movementFamilies.ts`, every variant counts) and single movements, picked by id. It reads
 `Insights.movements` (`buildMovementData.ts`), a thin reduction of the same `ParsedRow.movements`
-`buildModalityData` uses, so nothing is classified twice. The workout list shows the phrase that matched,
-because the matcher is a heuristic. Every such list (`WorkoutList.tsx`, also under each domain and modality chart) shows its first
+`buildModalityData` uses, so nothing is classified twice. Each row's Matched on column names the movement, and opening a row marks the
+matched phrase, because the matcher is a heuristic (no subtext beside the title: it repeated the column). Every such list (`WorkoutList.tsx`, also under each domain and modality chart) shows its first
 `INITIAL_ROWS` (10) without a click, and a row opens to the workout's description with the matched text in a `<mark>`; descriptions
 come from `all_workouts` by day and title (`Dashboard.tsx`'s `describe`), so `workout_lists` keeps the shape the parity test pins. Its analytics events are the value-free `movement_selected` and `implement_selected`.
 
@@ -261,7 +266,7 @@ Two things that look like the same idea but are not — don't unify them:
   domains. `stacked.bucket_shares` is the separate normalized view that divides by *total
   tags*, not total workouts, so it sums to 100.
 - **The 3 modalities are a proportional split of one workout, summing to 100.** Each distinct
-  movement contributes equal weight to its modality; `sharesTo100()` uses largest-remainder
+  movement contributes equal weight to its modality (one offered as one of k choices counts 1/k); `sharesTo100()` uses largest-remainder
   rounding so a three-way split reads 33.3 / 33.3 / 33.4 and a stacked chart sums to exactly
   100 (independently rounded thirds give 99.9, which looks broken). Shares are tenths-exact,
   so compare a rounded sum, never a raw float sum.
@@ -275,7 +280,7 @@ adding an entry never requires reordering anything else. A movement counts once 
 times it is named. Workouts where nothing is recognized are marked `classified: false` and
 **excluded from every average**, not counted as zeroes (otherwise a logged non-workout drags
 every modality's share down); the count is kept as `unclassified_count` (the page footer says
-how many; no chart prints a note about it).
+how many, on Overview and the Training views only, the views built from the classification; no chart prints a note about it).
 
 Movements have **stable ids**, not just labels (the full account of variants, families, the double-count audit, the `barbell_lift` column, implement labels and the measured effect of each rule on the
 sample is in `docs/movement-lexicon.md`; read it before changing `movementLexicon.ts`, `movementFamilies.ts` or `implement.ts`). The rules that apply everywhere:
@@ -287,6 +292,10 @@ sample is in `docs/movement-lexicon.md`; read it before changing `movementLexico
   silently join a family. The longer phrase wins the range, which also ends double counts; a variant phrase must carry any suffix a shorter phrase could claim.
 - **`barbell_lift` outranks the text**: `findRowMovements()` reads it first through the same lexicon, and a family's generic bare word ("squat", "clean") is dropped when the typed lift is a more
   specific member. A lift named only as the base of a percentage is not read as that movement.
+- **An RX workout's movements are its RX version's** (`rowMovements` in `buildDashboardData.ts`, over `rxVersion.ts`): a movement named only in an easier version was not done, and counting it gave one
+  benchmark several splits. A SCALED or unflagged row still reads every version. **The workout decides what a bare "squat" is** (`readBareSquat` in `classifyModality.ts`): beside a named squat it is
+  a second mention and is dropped; in a workout with no typed lift, load, implement, snatch, clean or thruster it is air squats; otherwise weightlifting. **A choice counts once**:
+  names joined by "or" or "/" ("row, bike, or ski") each count 1/k (`MovementHit.choiceOf`, `findChoices`), a comma or "and" alone is a list, and the Skills report never checks a choice. None of these touches the domain tags.
 - **A brand or a pace is not a movement** (`assault bike`, `echo bike` are aliases of `bike`; `sprint` of `run`). Bare equipment words (`db`, `kb`, `dumbbell`, `kettlebell`) are deliberately **not**
   lexicon entries, and dumbbell and kettlebell versions of lifts are not separate ids.
 - **Implement is a label on a movement, not a movement** (`MovementHit.implement`, read from the words directly before the first mention). It never adds a movement or moves a split.
@@ -395,6 +404,7 @@ persists. Read the file's header comment before changing it. The rules that appl
   reads the same way a rising one does (an earlier bar chained the parts from zero and hid a part under another when one took change back). Its scale is fitted to each card, not shared across lifts, because ratios compare within a lift and a
   shared scale would shrink a small change to a sliver, the two parts as sentences ("Heavier load raised the ratio 0.31×", "Heavier body weight lowered the ratio 0.09×", `partText`), and the plain from-to load and body weight. The words say what each side did and never why. The chart's
   "Load and body weight" mode indexes both to 100 so the ratio can be read as one line over the other.
+- **One table, rows that open.** Each lift is a row; a row opens that lift's card in place (the Progress pattern), and a lift with one quarter of sets says so in its row and opens nothing. The cards used to follow the table as a grid of every lift at once.
 - **It changes no verdict, count, gate or label**, and body composition still never feeds Progress. Its thresholds are `RS_*` in `insightConfig.ts`, and the lift and ratio are the only numbers; no tiers, standards or grades.
 - Value-free analytics only: the existing `tab_viewed`, and `chart_view_toggled` for the Chart / Table switch.
 
@@ -416,7 +426,7 @@ a received list (`validateEntryList`, shape only so another device's clock canno
   verdict, laid out as HTML by percentages (so text keeps its size on a phone), lanes packed by measured pixel width so labels never collide. A
   verdict row is words only for now: name, the verdict pill (as on Progress) and change, then "Compared Jan to Jun 2024 with Jul 2024 to Oct 2026" (the months of
   the two windows). Two drawings were tried and dropped (a line between the two bests read as the size of the change; windows as bands with a dot looked irregular). One
-  Selected panel, the entry form in a dialog, delete behind a confirmation. A row on Progress opens its lane through "See on timeline" under its
+  Selected panel, placed next to what was clicked (under the entries for an entry, inside the lane for a subject), the entry form in a dialog, delete behind a confirmation. A row on Progress opens its lane through "See on timeline" under its
   opened chart (not for a subject without a lane, nor a move up to RX).
 - **Storage and names.** Key `"timeline-entries"` (`storage/timelineStorage.ts`), persisted only when `source === "upload"`, wiped by Start over,
   synced and backed up as the `timeline` dataset. An older build rejects a manifest naming `timeline`, so both devices need the
@@ -613,7 +623,7 @@ computes (`src/components/reports/`), reached from the Reports section (one view
 - **The Body and training report shows body data beside training and never relates them** (`lib/analytics/bodyTraining.ts`): weight comes from the pooled series with its noise band, lean and fat mass from scans only
   (off by default), and the Progress headline is Progress as of the period's end, unchanged by any body reading (`tests/bodyTraining.test.ts`). It needs an InBody file or weigh-ins and says so when there are none.
 - **The Skills report counts only an RX workout** (`lib/analytics/skills.ts`, with the skills defined in `SKILLS` in `movementLexicon.ts` and carried on the entries as `MovementEntry.skill`, so there is no second list): a skill is done when the earliest workout flagged RX that includes one of its movement ids falls on or before the period's end; a SCALED or unflagged workout never counts,
-  an RX workout that spells out several versions is read for its RX version only (`lib/analytics/rxVersion.ts`; a movement named only in an easier version was not prescribed), and the check names the workout behind it. The levels are a judgment, not computed; `tests/skills.test.ts` pins that every alias of an id agrees, that a skill's movements share a modality, and that a movement in a family with a skill must decide (a skill, or `null`) so a new variant is never missed silently. It shows counts only, never a score, grade or badge.
+  an RX workout that spells out several versions is read for its RX version only (`ParsedRow.movements` already are, via `lib/analytics/rxVersion.ts`; a movement named only in an easier version was not prescribed), and the check names the workout behind it. The levels are a judgment, not computed; `tests/skills.test.ts` pins that every alias of an id agrees, that a skill's movements share a modality, and that a movement in a family with a skill must decide (a skill, or `null`) so a new variant is never missed silently. It shows counts only, never a score, grade or badge.
 - **A report reads the brand through `useBrand()`** and shows it only for the coach audience; the Swift mark is always there. The logo's plate is computed for the light page.
 - **Analytics** are `report_generated` with a fixed kind and the audience, nothing else (`tests/analytics.test.ts`, `tests/ReportsTab.test.tsx`).
 

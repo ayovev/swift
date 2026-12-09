@@ -4,6 +4,7 @@ import { findRowMovements } from "@/lib/classify/classifyModality";
 import { classifyWithReasons } from "@/lib/classify/domainKeywords";
 import { classifiableText } from "@/lib/classify/matcher";
 import { parseRepMax } from "./repMax";
+import { hasVersions, rxVersionText } from "./rxVersion";
 import { bucketKey, type Granularity } from "./granularity";
 import { DOMAIN_LIST } from "@/types/dashboard";
 import type { MovementHit } from "@/types/modality";
@@ -94,6 +95,20 @@ export function trendHalves(early: readonly ParsedRow[], late: readonly ParsedRo
   return early.length && late.length ? { early: span(early), late: span(late) } : null;
 }
 
+/**
+ * A row's movements, as the athlete did them. A workout flagged RX whose description spells out several versions (RX, Intermediate,
+ * Beginner) is read for its RX version only (`rxVersion.ts`): a movement named only in an easier version was not prescribed or done,
+ * and counting it gave one benchmark several splits (Murph's Beginner ring rows, Fran's). Measured on the sample export: 86 RX
+ * workouts' splits changed, the all-time average moved by under a point, and no RX workout lost every movement.
+ *
+ * A SCALED or unflagged row still reads every version, because the flag does not say which easier version was done. Only movements
+ * change: the domain classifier still reads the whole of `text`, which the parity fixture pins.
+ */
+export function rowMovements(raw: SugarWodRow): MovementHit[] {
+  if (raw.rx_or_scaled !== "RX" || !hasVersions(raw.description ?? "")) return findRowMovements(raw);
+  return findRowMovements({ title: raw.title, description: rxVersionText(raw.description), barbell_lift: raw.barbell_lift });
+}
+
 export function parseRows(rows: SugarWodRow[], granularity: Granularity = "monthly"): ParsedRow[] {
   const parsed: ParsedRow[] = [];
 
@@ -113,7 +128,7 @@ export function parseRows(rows: SugarWodRow[], granularity: Granularity = "month
       text,
       domainHits,
       domains: new Set(Object.keys(domainHits) as Domain[]),
-      movements: findRowMovements(raw),
+      movements: rowMovements(raw),
       bucket: bucketKey(dateParsed, granularity),
     });
   }

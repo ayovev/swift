@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildLiftSubjects, estimateOneRepMax } from "@/lib/analytics/liftSubjects";
-import { classifySubjects, findMoveUps, headlineSentence, labelOf } from "@/lib/analytics/insights/headline";
+import { classifySubjects, findMoveUps, headlineCounts, headlineSentence, labelOf } from "@/lib/analytics/insights/headline";
 import { buildProgressSubjects, type ProgressSession, type ProgressSubject } from "@/lib/analytics/insights/sessions";
 import { progressVerdict, roundHalfAway } from "@/lib/analytics/insights/verdict";
 import { parseWorkoutDate } from "@/lib/analytics/scanParsing";
@@ -296,6 +296,13 @@ describe("the headline (A1-HDL)", () => {
     expect(headlineSentence("Declining", 1, 4, 4)).toBe("Declining in 4 of 9 lifts and benchmarks (4 no clear change, 1 up).");
     expect(headlineSentence("Steady", 2, 0, 5)).toBe("Steady across 7 lifts and benchmarks (2 up, 5 no clear change).");
     expect(headlineSentence("Steady", 3, 2, 6)).toBe("Steady across 11 lifts and benchmarks (3 up, 6 no clear change, 2 down).");
+  });
+
+  it("gives the counts without the label where the label is already shown, in Overview's words", () => {
+    expect(headlineCounts("Improving", 8, 1, 5)).toBe("Up in 8 of 14 lifts and benchmarks (5 no clear change, 1 down).");
+    expect(headlineCounts("Improving", 4, 0, 0)).toBe("Up in 4 of 4 lifts and benchmarks.");
+    expect(headlineCounts("Declining", 1, 4, 4)).toBe("Down in 4 of 9 lifts and benchmarks (4 no clear change, 1 up).");
+    expect(headlineCounts("Steady", 3, 2, 6)).toBe("Across 11 lifts and benchmarks (3 up, 6 no clear change, 2 down).");
   });
 
   const eligible = (name: string, ...tail: ProgressSession[]) =>

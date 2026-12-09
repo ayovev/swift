@@ -58,9 +58,12 @@ A ruled row, as today, with four stats in this order. Each has a large figure an
       verdicts are unchanged. A PR is a logged fact in the sport's own words, not a verdict, so it does not compete
       with the Progress stat beside it.
     - The code carries a comment saying so.
-11. Large figure: the PR's workout title as logged (for example, "Back Squat 3RM").
+11. Large figure: the lift the PR names (its `barbell_lift`, for example "Back Squat"), or the workout title when no lift
+    is typed (a benchmark, "FRAN"). The whole title used to be the figure, and "Clean & Jerk 7x1" wrapped to two lines on a
+    phone and read as a lift called "7x1" (`prName` in `src/lib/analytics/overview.ts`).
 12. Under it: the score as SugarWOD displays it with its unit from `score_type` (`withScoreUnit`: lb, reps, cal, m, in,
-    pts; a time or rounds plus reps as logged), and the date (*"285 lb · Oct 28"*). Loads are always pounds: SugarWOD
+    pts; a time or rounds plus reps as logged), the rest of the title (the scheme, or the whole title when it doesn't start
+    with the lift's name, so nothing logged is dropped) and the date (*"285 lb · 3RM · Oct 28"*). Loads are always pounds: SugarWOD
     converts kilograms before export.
     - When several PRs share the latest date, show the first in log order and add *"and ⟨n⟩ more that day"*.
 13. Second line: *"⟨n⟩ PRs in the last 90 days"*, or *"None in the last 90 days"*.

@@ -89,7 +89,7 @@ describe("BodyCompTab — date range", () => {
       <BodyCompTab state={{ status: "ready", rows }} granularity="monthly" range={null} onFile={vi.fn()} dashboard={dashboard} weighIns={[]} onSaveWeighIn={vi.fn()} onDeleteWeighIn={vi.fn()} />
     );
     const trends = screen.getByText("Trends");
-    const weighIns = screen.getByText("Weigh-ins");
+    const weighIns = screen.getByText("Weigh-ins and InBody scans");
     expect(trends.compareDocumentPosition(weighIns) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
