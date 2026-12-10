@@ -15,14 +15,13 @@
  * like the site, with one exception: the decimal point is the mark's own point (a circle 8 units across, in the mark's LED
  * red), so the one dot in the figures is the logo's dot. It is the only red in the band, and the site itself still uses none.
  *
- * Two textures, both ink on the light side and white on the dark, and both in the app's own knurling (the landing page's athlete
- * half): two scattered hexagon segments in the empty top right, drawn with the digits' own hexagon (24 by 8 units) and filled
- * with the same 14px crossed-diagonal tile, and a halftone between the light and dark halves in place of a hard edge. The
- * halftone is one dot pattern across its whole height, ink dots growing on white until they are half the area (a diamond
- * checker) and then white dots shrinking into the dark, so nothing flips at the middle and no seam shows. It is centred on
- * the band's top edge and kept to TRANSITION_HEIGHT so the dark end stops well above the labels. The dark band below it is
- * left plain on purpose, so the digits keep their clock look. Neither texture colours anything: they are ink and white at
- * low strength, so the mark's red point stays the only colour on the card.
+ * One texture, between the light and dark halves in place of a hard edge: a halftone in the spirit of the app's knurling (the
+ * landing page's athlete half). It is one dot pattern across its whole height, ink dots growing on white until they are half the
+ * area (a diamond checker) and then white dots shrinking into the dark, so nothing flips at the middle and no seam shows. It is
+ * centred on the band's top edge and kept to TRANSITION_HEIGHT so the dark end stops well above the labels. The dark band below
+ * it is left plain on purpose, so the digits keep their clock look. Two scattered knurled hexagon segments in the top right were
+ * tried alongside it and dropped: next to the halftone they read as out of place. The texture is ink and white, so the mark's
+ * red point stays the only colour on the card.
  *
  * All three figures are what the app shows for the bundled sample in the README's screenshots (clock pinned to Nov 30,
  * 2026): days trained and body weight on Overview, the average counted day on Nutrition. The sample's body weight and
@@ -65,10 +64,6 @@ const DIGITS_HEIGHT = 84;
 const TRANSITION_HEIGHT = 60;
 /** The halftone's dot pitch in px: the period along each diagonal. */
 const TRANSITION_PITCH = 10;
-/** The app's knurl tile, as in the landing page's athlete half (Splash.tsx), here in ink on white. */
-const KNURL_TILE = 14;
-const KNURL_INK = "10 10 10";
-const KNURL_STRENGTH = 0.11;
 const BAND_INK = "#161413";
 
 const LIT = "#f5f5f4";
@@ -131,30 +126,6 @@ function segmentNumber(text: string, height: number): string {
 const dataUrl = (path: string, type: string) => `data:${type};base64,${readFileSync(here(path)).toString("base64")}`;
 const wordmark = dataUrl("../../src/assets/wordmark-dark.svg", "image/svg+xml");
 
-/** The mark's hexagon, as a clip path, for a horizontal (24 by 8) or vertical (8 by 24) segment. */
-const HEXAGON = {
-  horizontal: "polygon(0 50%, 16.7% 0, 83.3% 0, 100% 50%, 83.3% 100%, 16.7% 100%)",
-  vertical: "polygon(50% 0, 100% 16.7%, 100% 83.3%, 50% 100%, 0 83.3%, 0 16.7%)",
-} as const;
-
-/** Both diagonals drawn in one small square tile that repeats exactly, as Splash.tsx does, so every repeat lands on the pixel grid. */
-const knurl = [45, -45]
-  .map(
-    (deg) =>
-      `linear-gradient(${deg}deg, transparent calc(50% - 0.75px), rgb(${KNURL_INK} / ${KNURL_STRENGTH}) calc(50% - 0.75px) calc(50% + 0.75px), transparent calc(50% + 0.75px)) 0 0 / ${KNURL_TILE}px ${KNURL_TILE}px`,
-  )
-  .join(", ");
-
-/** Scattered pieces of a display, in the empty top right: clear of the wordmark above and the subtitle's last word to the left. */
-const SCATTERED_SEGMENTS = [
-  { shape: "horizontal", left: 830, top: 150, width: 150, height: 46 },
-  { shape: "vertical", left: 1062, top: 140, width: 46, height: 150 },
-] as const;
-const segmentPieces = SCATTERED_SEGMENTS.map(
-  (p) =>
-    `<div style="position:absolute;left:${p.left}px;top:${p.top}px;width:${p.width}px;height:${p.height}px;background:${knurl};clip-path:${HEXAGON[p.shape]}"></div>`,
-).join("");
-
 /**
  * The halftone, drawn on a canvas in the page: one spot function (two crossed cosines, so a diamond lattice) is compared with a
  * threshold that follows the tone ramp, so dark dots grow from nothing on white, pass through a diamond checker at the middle,
@@ -207,7 +178,6 @@ const html = `<!doctype html><html><head><style>
   .figure { margin-top: 20px; display: flex; align-items: flex-end; }
   .unit { margin: 0 0 4px 10px; font-size: 30px; font-weight: 500; letter-spacing: -0.01em; color: #d6d3d1; }
 </style></head><body>
-  ${segmentPieces}
   <h1>${TAGLINE.replace(", ", ",<br>")}</h1>
   <img class="mark" src="${wordmark}" alt="">
   <p class="lead">${LEAD}</p>
