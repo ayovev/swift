@@ -1,0 +1,26 @@
+---
+import SourceGlyph from "./SourceGlyph.astro";
+import TextLink from "./TextLink.astro";
+import { SOURCES } from "../sources";
+
+/**
+ * One line naming the apps whose files Swift reads, linking to the catalog on the Export page. Built from src/sources.ts, so a
+ * new app appears here, on the Export page and in the tests at once. Names in type with the app's own section glyphs, never
+ * logos, and "reads the files from", never "integrates with" (see src/sources.ts for why).
+ */
+---
+
+<div class="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm" data-works-with>
+  <p class="text-muted-foreground">Reads the files these apps already give you:</p>
+  <ul class="flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="Apps Swift reads">
+    {
+      SOURCES.map((s) => (
+        <li class="flex items-center gap-2 font-medium">
+          <SourceGlyph kind={s.kind} class="text-muted-foreground" />
+          {s.name}
+        </li>
+      ))
+    }
+  </ul>
+  <TextLink href="/export#apps" arrow>What each one adds</TextLink>
+</div>

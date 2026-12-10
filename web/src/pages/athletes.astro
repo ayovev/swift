@@ -6,6 +6,7 @@ import Screenshot from "../components/Screenshot.astro";
 import Section from "../components/Section.astro";
 import Statements from "../components/Statements.astro";
 import TextLink from "../components/TextLink.astro";
+import WorksWith from "../components/WorksWith.astro";
 import progressLight from "../../../docs/images/progress-light.png";
 import progressDark from "../../../docs/images/progress-dark.png";
 import { APP_URL, DEMO_URL } from "../site";
@@ -51,6 +52,8 @@ const questions = [
     title="Swift for athletes"
     lead="You've logged years of workouts in SugarWOD. Swift reads the export and answers the questions the log can't."
   />
+
+  <div class="mt-10"><WorksWith /></div>
 
   <div class="mt-20 sm:mt-28">
     <Screenshot

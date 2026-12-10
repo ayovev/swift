@@ -4,6 +4,7 @@ import ButtonLink from "../components/ButtonLink.astro";
 import Closing from "../components/Closing.astro";
 import Steps from "../components/Steps.astro";
 import TextLink from "../components/TextLink.astro";
+import WorksWith from "../components/WorksWith.astro";
 import overviewLight from "../../../docs/images/overview-light.png";
 import overviewDark from "../../../docs/images/overview-dark.png";
 import { APP_URL, DEMO_URL, TAGLINE } from "../site";
@@ -57,7 +58,8 @@ const steps = ["Export your log from SugarWOD", "Open the file in Swift", "See w
     <section aria-labelledby="start">
       <h2 id="start" class="text-sm font-medium text-muted-foreground">How to start</h2>
       <div class="mt-6"><Steps steps={steps} /></div>
-      <p class="mt-8 text-sm"><TextLink href="/export">Export guide</TextLink></p>
+      {/* Which apps' files Swift reads, linking to the catalog on the Export page (src/sources.ts). */}
+      <div class="mt-8"><WorksWith /></div>
     </section>
     <section aria-labelledby="privacy">
       <h2 id="privacy" class="text-sm font-medium text-muted-foreground">Privacy</h2>
