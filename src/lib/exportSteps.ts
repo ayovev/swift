@@ -20,7 +20,7 @@ export const INBODY_STEPS: readonly string[] = [
   "Open the InBody app and go to your result history.",
   "Tap Export or Share on a scan, and choose CSV.",
   "Include as many past scans as you want tracked.",
-  "That CSV goes on the Body Comp view, once you're in the dashboard.",
+  "Once you're in the dashboard, add that CSV under Body.",
 ];
 
 /** A step split into plain and bold runs, in order. */

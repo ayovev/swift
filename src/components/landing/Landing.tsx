@@ -20,6 +20,7 @@ import type { InBodyRow } from "@/types/inbody";
 import type { SugarWodRow } from "@/types/sugarwod";
 import type { TimelineEntry } from "@/types/timeline";
 import type { WeighIn } from "@/types/weighIn";
+import type { NutritionDay } from "@/types/nutrition";
 
 interface RevealSummary {
   workoutCount: number;
@@ -38,6 +39,7 @@ interface LandingProps {
   onSyncedBodyCompData: (rows: InBodyRow[]) => void;
   onSyncedTimeline: (entries: TimelineEntry[]) => void;
   onSyncedWeighIns: (weighIns: WeighIn[]) => void;
+  onSyncedNutrition: (days: NutritionDay[]) => void;
 }
 
 export function Landing({
@@ -51,6 +53,7 @@ export function Landing({
   onSyncedBodyCompData,
   onSyncedTimeline,
   onSyncedWeighIns,
+  onSyncedNutrition,
 }: LandingProps) {
   const busy = loading || reveal !== null;
   const [audience, setAudience] = useState<Audience | null>(readAudience);
@@ -61,12 +64,13 @@ export function Landing({
   const isCoach = audience === "coach";
   // Nothing is stored yet, so a backup restores without asking.
   const backupRestore = useBackupRestore({
-    existing: { workout: null, bodyComp: null, timeline: null, weighIns: null },
+    existing: { workout: null, bodyComp: null, timeline: null, weighIns: null, nutrition: null },
     handlers: {
       workout: onSyncedWorkoutData,
       bodyComp: onSyncedBodyCompData,
       timeline: onSyncedTimeline,
       weighIns: onSyncedWeighIns,
+      nutrition: onSyncedNutrition,
     },
   });
 
@@ -173,10 +177,12 @@ export function Landing({
                   existingBodyCompCount={null}
                   existingTimelineCount={null}
                   existingWeighInsCount={null}
+                  existingNutritionCount={null}
                   onSyncedWorkoutData={onSyncedWorkoutData}
                   onSyncedBodyCompData={onSyncedBodyCompData}
                   onSyncedTimeline={onSyncedTimeline}
                   onSyncedWeighIns={onSyncedWeighIns}
+                  onSyncedNutrition={onSyncedNutrition}
                   disabled={busy}
                   variant="ghost"
                   className="gap-2"

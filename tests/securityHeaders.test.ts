@@ -26,6 +26,14 @@ describe("deployment headers", () => {
     expect(script.filter((s) => !s.startsWith("'sha256-")).sort()).toEqual(["'self'", "https://us-assets.i.posthog.com"]);
   });
 
+  // pdf.js reads a Cal AI report in a web worker (lib/nutrition/readPdfText.ts). The worker is a file from our own origin, so
+  // `'self'` must stay in worker-src, and no other host belongs there: a worker from elsewhere would see the athlete's diary.
+  it("runs workers only from our own origin", () => {
+    const worker = /(?:^|; )worker-src ([^;]*)/.exec(csp)![1]!.split(" ");
+    expect(worker).toContain("'self'");
+    expect(worker.filter((w) => w !== "'self'" && w !== "blob:")).toEqual([]);
+  });
+
   it("limits where data can be sent", () => {
     expect(csp).toContain("default-src 'self'");
     const connect = /(?:^|; )connect-src ([^;]*)/.exec(csp)![1]!.split(" ").sort();

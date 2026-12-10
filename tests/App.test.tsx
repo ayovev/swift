@@ -6,11 +6,24 @@ import { loadBodyCompMeta, loadBodyCompRows, saveBodyCompMeta, saveBodyCompRows 
 import { scanRow } from "./fixtures/rows";
 import { idbClearAll } from "@/lib/storage/idbStore";
 import { loadWeighIns, saveWeighIns } from "@/lib/storage/weighInsStorage";
+import { loadNutritionDays, loadNutritionMeta, saveNutritionDays, saveNutritionMeta } from "@/lib/storage/nutritionStorage";
+import { nutritionCsv } from "./fixtures/nutritionCsv";
 import { loadTimeline } from "@/lib/storage/timelineStorage";
 import { loadViewPreferences, saveViewPreferences } from "@/lib/storage/viewPreferencesStorage";
 import { loadWorkoutMeta, loadWorkoutRows, saveWorkoutMeta, saveWorkoutRows } from "@/lib/storage/workoutStorage";
 import { loadSampleInBodyCsvText, loadSampleInBodyRows } from "./fixtures/sampleInBodyRows";
 import { loadSampleCsvText, loadSampleRows } from "./fixtures/sampleRows";
+
+// pdf.js needs a real browser worker; the Cal AI parser itself is tested over a real PDF in calAiReport.test.ts. Here only the
+// lines it would read are stubbed, so the app's handling of a PDF upload is what is tested.
+vi.mock("@/lib/nutrition/readPdfText", () => ({
+  readPdfLines: async () => [
+    "March 2, 2026",
+    "Foods Calories Protein Carbs Fat Fiber Sugar Sodium Time",
+    "Oatmeal 310 9g 54g 6g 4g 8g 0mg 7:05am",
+    "TOTAL Calories eaten: 310 Calories burned: 0 Net (eaten-burned): 310",
+  ],
+}));
 import { logRow } from "./fixtures/rows";
 
 /** A GRACE with a score; the App tests only need a dated, classifiable row. */
@@ -74,7 +87,7 @@ describe("App — local persistence", () => {
     await screen.findByRole("button", { name: /upload your sugarwod csv export/i });
   });
 
-  it("restores persisted workout and body comp rows on mount, skipping straight to the dashboard", async () => {
+  it("restores persisted workout and body composition rows on mount, skipping straight to the dashboard", async () => {
     const rows = (await loadSampleRows()).slice(0, 5);
     const bodyRows = await loadSampleInBodyRows();
     await saveWorkoutRows(rows);
@@ -212,7 +225,7 @@ describe("App — local persistence", () => {
     const before = Date.now();
     const { container } = renderApp();
     await openSettings();
-    // Settings' hidden file inputs, in page order: workout log, InBody, backup restore.
+    // Settings' hidden file inputs, in page order: workout log, InBody, nutrition, backup restore.
     const inputs = container.querySelectorAll('input[type="file"]');
     fireEvent.change(inputs[1]!, {
       target: { files: [new File([loadSampleInBodyCsvText()], "inbody.csv", { type: "text/csv" })] },
@@ -221,6 +234,81 @@ describe("App — local persistence", () => {
     const meta = (await loadBodyCompMeta())!;
     expect(Date.parse(meta.uploadedAt)).toBeGreaterThanOrEqual(before);
     expect(await loadBodyCompRows()).toBeDefined();
+  });
+
+  it("stores a MyFitnessPal file as daily totals only, restores it on reload, and Remove clears it alone", { timeout: 20000 }, async () => {
+    const rows = (await loadSampleRows()).slice(0, 5);
+    await saveWorkoutRows(rows);
+    await saveWeighIns([{ date: "2026-11-01", weightLb: 190, source: "manual" }]);
+    const { container, unmount } = renderApp();
+    await openSettings();
+    expect(await screen.findByText("No food diary yet")).toBeInTheDocument();
+    const inputs = container.querySelectorAll('input[type="file"]');
+    const csv = nutritionCsv([
+      { date: "2026-11-02", meal: "Breakfast", kcal: 600, fat: 20, carbs: 60, protein: 45, note: "private" },
+      { date: "2026-11-02", meal: "Pre-Workout", kcal: 420, fat: 17.5, carbs: 0, protein: 70 },
+      { date: "2026-11-03", meal: "Lunch", kcal: 900, fat: 30, carbs: 90, protein: 60 },
+    ]);
+    fireEvent.change(inputs[2]!, { target: { files: [new File([csv], "Nutrition-Summary.csv", { type: "text/csv" })] } });
+    await waitFor(async () => expect(await loadNutritionDays()).toHaveLength(2), { timeout: 8000 });
+    expect(await loadNutritionDays()).toEqual([
+      { date: "2026-11-02", kcal: 1020, proteinG: 115, carbsG: 60, fatG: 37.5 },
+      { date: "2026-11-03", kcal: 900, proteinG: 60, carbsG: 90, fatG: 30 },
+    ]);
+    expect(await loadNutritionMeta()).toBeDefined();
+    expect(await screen.findByRole("region", { name: "Your data" })).toHaveTextContent("MyFitnessPal · 2 days · last Nov 3, 2026");
+
+    unmount();
+    renderApp();
+    await openSettings();
+    expect(await screen.findByRole("region", { name: "Your data" })).toHaveTextContent("MyFitnessPal · 2 days");
+    fireEvent.click(screen.getByRole("button", { name: "Remove, nutrition log" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Remove nutrition log?" });
+    expect(dialog).toHaveTextContent("workout log, InBody scans, weigh-ins and timeline entries stay");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove nutrition log" }));
+    await waitFor(async () => expect(await loadNutritionDays()).toBeUndefined());
+    expect(await loadNutritionMeta()).toBeUndefined();
+    expect(await screen.findByText("No food diary yet")).toBeInTheDocument();
+    expect(await loadWorkoutRows()).toEqual(rows);
+    expect(await loadWeighIns()).toHaveLength(1);
+  });
+
+  it("reads a Cal AI report PDF into the same nutrition log, and names the app in Settings", { timeout: 20000 }, async () => {
+    await saveWorkoutRows((await loadSampleRows()).slice(0, 5));
+    const { container } = renderApp();
+    await openSettings();
+    expect(await screen.findByText("No food diary yet")).toBeInTheDocument();
+    const input = container.querySelectorAll('input[type="file"]')[2]!;
+    expect(input).toHaveAttribute("accept", ".csv,text/csv,.pdf,application/pdf");
+    fireEvent.change(input, { target: { files: [new File(["%PDF-1.7 ..."], "Cal AI Report.pdf", { type: "application/pdf" })] } });
+    await waitFor(async () => expect(await loadNutritionDays()).toHaveLength(1), { timeout: 8000 });
+    expect(await loadNutritionDays()).toEqual([{ date: "2026-03-02", kcal: 310, proteinG: 9, carbsG: 54, fatG: 6 }]);
+    expect((await loadNutritionMeta())?.source).toBe("cal-ai");
+    expect(await screen.findByRole("region", { name: "Your data" })).toHaveTextContent("Cal AI · 1 day · last Mar 2, 2026");
+  });
+
+  it("says plainly why a nutrition file was refused, and stores nothing", { timeout: 20000 }, async () => {
+    await saveWorkoutRows((await loadSampleRows()).slice(0, 5));
+    const { container } = renderApp();
+    await openSettings();
+    const inputs = container.querySelectorAll('input[type="file"]');
+    fireEvent.change(inputs[2]!, { target: { files: [new File([loadSampleCsvText()], "export.csv", { type: "text/csv" })] } });
+    expect(await screen.findByRole("alert", {}, { timeout: 8000 })).toHaveTextContent(/doesn't look like a MyFitnessPal Nutrition Summary/);
+    expect(await loadNutritionDays()).toBeUndefined();
+  });
+
+  it("'Start over' clears the nutrition log with everything else", async () => {
+    await saveWorkoutRows((await loadSampleRows()).slice(0, 5));
+    await saveNutritionDays([{ date: "2026-11-02", kcal: 2500, proteinG: 180, carbsG: 250, fatG: 80 }]);
+    await saveNutritionMeta({ uploadedAt: "2026-11-02T12:00:00.000Z" });
+    renderApp();
+    await openSettings();
+    fireEvent.click(await screen.findByRole("button", { name: /start over/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^reset$/i }));
+    await waitFor(async () => {
+      expect(await loadNutritionDays()).toBeUndefined();
+      expect(await loadNutritionMeta()).toBeUndefined();
+    });
   });
 
   it("Settings is a view: it marks no section, and Back returns to the view it was opened from", async () => {
@@ -234,7 +322,7 @@ describe("App — local persistence", () => {
     await screen.findByRole("heading", { level: 1, name: "Settings" });
     expect(settings).toHaveAttribute("aria-current", "page");
     const sections = within(screen.getByRole("navigation", { name: "Sections" }));
-    for (const name of ["Overview", "Training", "Body", "Insights", "Reports"]) {
+    for (const name of ["Overview", "Training", "Nutrition", "Body", "Insights", "Reports"]) {
       expect(sections.getByRole("button", { name })).not.toHaveAttribute("aria-current");
     }
 
@@ -357,6 +445,11 @@ describe("App — local persistence", () => {
         expect(window.location.search).toBe("");
         // Sample mode stores nothing, so the link leaves nothing behind.
         expect(await loadWorkoutRows()).toBeUndefined();
+        // Its generated nutrition log is shown in Settings, in memory only.
+        await openSettings();
+        expect(await screen.findByRole("region", { name: "Your data" })).toHaveTextContent(/Food diary · [\d,]+ days/);
+        expect(within(screen.getByRole("region", { name: "Your data" })).queryByRole("button", { name: "Remove, nutrition log" })).toBeNull();
+        expect(await loadNutritionDays()).toBeUndefined();
       } finally {
         vi.unstubAllGlobals();
         window.history.replaceState(null, "", "/");
@@ -460,8 +553,9 @@ describe("App — local persistence", () => {
 
 describe("App — page footer", () => {
   // The classification note explains views built from classified workouts (Training, and Overview's M/W/G chart);
-  // on Body, Insights, Reports and Settings it was noise on every page. The privacy line stays everywhere.
-  it("shows the classification note on Overview and Training only, and the privacy line everywhere", async () => {
+  // on Body, Insights, Reports and Settings it was noise on every page. There is no footer privacy line: the scope row's
+  // "Stored in this browser only" says it on every view.
+  it("shows the classification note on Overview and Training only, and no footer elsewhere", async () => {
     await saveWorkoutRows((await loadSampleRows()).slice(0, 5));
     renderApp();
     await findDashboard();
@@ -469,15 +563,16 @@ describe("App — page footer", () => {
     expect(note()).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Training" }));
     expect(note()).toBeInTheDocument();
-    for (const section of ["Body", "Insights", "Reports"]) {
+    for (const section of ["Nutrition", "Body", "Insights", "Reports"]) {
       fireEvent.click(screen.getByRole("button", { name: section }));
       await screen.findByRole("heading", { level: 1 });
       expect(note()).not.toBeInTheDocument();
-      expect(screen.getByText("Your files never left this browser.")).toBeInTheDocument();
+      expect(screen.queryByText(/never left this browser/)).not.toBeInTheDocument();
+      expect(screen.getByText("Stored in this browser only")).toBeInTheDocument();
     }
     await openSettings();
     expect(note()).not.toBeInTheDocument();
-    expect(screen.getByText("Your files never left this browser.")).toBeInTheDocument();
+    expect(screen.queryByText(/never left this browser/)).not.toBeInTheDocument();
   });
 });
 
@@ -658,7 +753,7 @@ describe("App — stale nudges are for the athlete role", () => {
     expect(workoutLine()).not.toBeNull();
   });
 
-  it("shows the InBody line on Body Comp only, once the upload is 90 days old", async () => {
+  it("shows the InBody line on Body composition only, once the upload is 90 days old", async () => {
     await seed(95, 1);
     renderApp();
     await findDashboard();

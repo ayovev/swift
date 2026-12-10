@@ -35,7 +35,7 @@ const groups: { title: string; items: Item[] }[] = [
         id: "other-apps",
         question: "Does it work with apps other than SugarWOD?",
         answer:
-          "Not today. Swift reads SugarWOD's workout export, and InBody's export for body composition. You can also log weigh-ins by hand.",
+          "For your workouts, not today: Swift reads SugarWOD's export. Beside it, Swift reads InBody's export for body composition and MyFitnessPal's export or Cal AI's PDF report for what you ate, and you can log weigh-ins by hand.",
       },
       {
         id: "phone",
@@ -79,13 +79,13 @@ const groups: { title: string; items: Item[] }[] = [
         id: "new-workouts",
         question: "How do I add new workouts?",
         answer:
-          "Export again from SugarWOD and choose Replace file in Settings. It replaces only the workout log; your weigh-ins, timeline and body composition stay. Swift reminds you when your file is a month old.",
+          "Export again from SugarWOD and choose Replace file in Settings. It replaces only the workout log; your weigh-ins, timeline, body composition and nutrition log stay. Swift reminds you when your file is a month old.",
       },
       {
         id: "delete",
         question: "How do I delete everything?",
         answer:
-          "Start over in Settings deletes all of it from that browser at once. Remove next to body composition, weigh-ins or the timeline deletes just that one.",
+          "Start over in Settings deletes all of it from that browser at once. Remove next to body composition, weigh-ins, the timeline or the nutrition log deletes just that one.",
       },
       {
         id: "analytics",
@@ -119,6 +119,18 @@ const groups: { title: string; items: Item[] }[] = [
         id: "units",
         question: "Can I see kilograms?",
         answer: "No. SugarWOD exports every load in pounds, and Swift shows them as exported.",
+      },
+      {
+        id: "myfitnesspal",
+        question: "What does Swift read from MyFitnessPal or Cal AI?",
+        answer:
+          "Each day's total calories, protein, carbohydrate and fat, and nothing else: no foods, meal names, times or notes, and none of the personal details on a Cal AI report's first pages. A Cal AI report is a PDF, and Swift reads it in your browser like any other file: it isn't uploaded, and no AI service sees it. A day that looks only partly logged, or far bigger than your usual day, is left out of the averages and listed, so you can see which and why.",
+      },
+      {
+        id: "protein-target",
+        question: "Will Swift tell me how much to eat?",
+        answer:
+          "No. It shows protein per pound of body weight and your average logged day, and sets no target. Intake and body weight are shown on the same months, and Swift never says one caused the other: it doesn't know what you burned, and a food diary misses days.",
       },
     ],
   },

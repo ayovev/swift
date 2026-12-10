@@ -117,7 +117,7 @@ export function staleBodyCompSentence(s: BodyCompStaleness, today: string): stri
   return `InBody file uploaded ${s.days} days ago (${shortDate(s.uploadedOn, today)}). Upload a newer export.`;
 }
 
-/** The same quiet line for the InBody file, on the Body Comp view. */
+/** The same quiet line for the InBody file, on the Body composition view. */
 export function StaleBodyCompNudge({
   staleness,
   today,

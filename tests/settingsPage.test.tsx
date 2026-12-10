@@ -39,6 +39,11 @@ function renderSheet(source: DataSource, onReset = vi.fn(), extra: Partial<Compo
         onSyncedBodyCompData={vi.fn()}
         onSyncedTimeline={vi.fn()}
         onSyncedWeighIns={vi.fn()}
+        nutrition={{ status: "idle" }}
+        onNutritionFile={vi.fn()}
+        onSyncedNutrition={vi.fn()}
+        nutritionUploadedAt={null}
+        nutritionSource={null}
         onReset={onReset}
         onRemoveDataset={vi.fn()}
         uploadedAt={null}
@@ -231,7 +236,7 @@ describe("SettingsPage", () => {
       fireEvent.click(await screen.findByRole("button", { name: "Remove, weigh-ins" }));
       const dialog = await screen.findByRole("alertdialog", { name: "Remove weigh-ins?" });
       expect(dialog).toHaveTextContent("deletes your 2 weigh-ins");
-      expect(dialog).toHaveTextContent("workout log, InBody scans and timeline entries stay");
+      expect(dialog).toHaveTextContent("workout log, InBody scans, timeline entries and nutrition log stay");
       expect(dialog).toHaveTextContent("A backup you saved earlier is not changed");
       fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
       expect(onRemoveDataset).not.toHaveBeenCalled();

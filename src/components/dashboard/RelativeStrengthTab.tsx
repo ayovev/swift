@@ -26,6 +26,7 @@ import type { WeighIn } from "@/types/weighIn";
 import { AXIS_PROPS, NUM_AXIS_WIDTH, TIME_AXIS_PROPS, formatDate, niceAxisTicks } from "./charts/chartUtils";
 import { ChartViewToggle, DataTable, seriesSummary, useChartView } from "./charts/ChartTable";
 import { SegmentedControl } from "./SegmentedControl";
+import { NeedsBodyWeight } from "./EmptyState";
 
 interface RelativeStrengthTabProps {
   workouts: readonly SugarWodRow[];
@@ -33,6 +34,10 @@ interface RelativeStrengthTabProps {
   scans: readonly InBodyRow[];
   /** Manual weigh-ins, pooled with the scans for body weight at a date. */
   weighIns?: readonly WeighIn[];
+  /** Adds an InBody file, offered when there is no body weight. */
+  onBodyCompFile?: ((file: File) => void) | undefined;
+  /** Opens the Body composition page, where weigh-ins are logged. */
+  onOpenBody?: (() => void) | undefined;
 }
 
 /**
@@ -40,7 +45,7 @@ interface RelativeStrengthTabProps {
  * (load or body weight). The rules, and why the load is a logged fact and not an estimate, are in
  * `lib/analytics/insights/relativeStrength.ts`. Nothing here changes a verdict, a count or a label, and no sentence says why a number moved.
  */
-export function RelativeStrengthTab({ workouts, scans, weighIns = [] }: RelativeStrengthTabProps) {
+export function RelativeStrengthTab({ workouts, scans, weighIns = [], onBodyCompFile, onOpenBody }: RelativeStrengthTabProps) {
   const subjects = useMemo(() => buildProgressSubjects(workouts).subjects, [workouts]);
   const readings = useMemo(() => pooledReadings(readingsFromInBody(scans), weighIns), [scans, weighIns]);
   const band = useMemo(() => weightBandLb(pooledScanRows(scans, weighIns)), [scans, weighIns]);
@@ -48,9 +53,9 @@ export function RelativeStrengthTab({ workouts, scans, weighIns = [] }: Relative
 
   if (result.status === "no-readings") {
     return (
-      <p className="rounded-lg border border-border p-4 text-sm text-muted-foreground">
-        Relative strength needs a body weight to divide by. Add an InBody file or a weigh-in on Body Comp.
-      </p>
+      <NeedsBodyWeight title="Relative strength needs a body weight" onBodyCompFile={onBodyCompFile} onOpenBody={onOpenBody}>
+        It divides each lift by your body weight on the day you lifted it. Add an InBody file or log a weigh-in.
+      </NeedsBodyWeight>
     );
   }
   if (result.lifts.length === 0) {

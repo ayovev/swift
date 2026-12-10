@@ -43,7 +43,7 @@ describe("SyncSession", () => {
     expect(received).toEqual([{ dataset: "workout", json: workoutJson }]);
   });
 
-  it("transfers workout, body comp, and timeline, in order, when the host offers all three", async () => {
+  it("transfers workout, body composition, and timeline, in order, when the host offers all three", async () => {
     const { hostFactory, joinerFactory } = createFakeConnectionFactoryPair();
     const received: Array<{ dataset: string; json: string }> = [];
 

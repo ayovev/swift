@@ -7,9 +7,9 @@
  * here — so the framing logic is unit-testable without a real connection.
  */
 
-export type SyncDataset = "workout" | "bodyComp" | "weighIns" | "timeline";
+export type SyncDataset = "workout" | "bodyComp" | "weighIns" | "timeline" | "nutrition";
 
-const SYNC_DATASETS: readonly SyncDataset[] = ["workout", "bodyComp", "weighIns", "timeline"];
+const SYNC_DATASETS: readonly SyncDataset[] = ["workout", "bodyComp", "weighIns", "timeline", "nutrition"];
 
 /**
  * Ceiling on a single dataset's declared size. A real workout log is a few MB;

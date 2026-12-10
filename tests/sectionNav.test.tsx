@@ -15,6 +15,7 @@ import {
   LIFT_HISTORY_TAB,
   LIFTS_TAB,
   MOVEMENTS_TAB,
+  NUTRITION_TAB,
   OVERVIEW_TAB,
   REPORTS_TAB,
   SKILLS_REPORT_TAB,
@@ -30,8 +31,8 @@ const strengthTab = ALL_TABS.find((t) => t.group === "Domains" && t.label === "S
 const gymnasticsTab = ALL_TABS.find((t) => t.group === "Modalities" && t.label === "Gymnastics")!;
 
 describe("ALL_TABS", () => {
-  it("has one entry per Overview, Workouts, Lifts, GPP domain, modality, Movements, Body Comp, Progress, Timeline, Relative strength and the four reports", () => {
-    expect(ALL_TABS).toHaveLength(1 + 1 + 1 + DOMAIN_LIST.length + MODALITY_LIST.length + 1 + 1 + 1 + 1 + 1 + 4);
+  it("has one entry per Overview, Workouts, Lifts, GPP domain, modality, Movements, Nutrition, Body composition, Progress, Timeline, Relative strength, Protein, Intake and weight and the four reports", () => {
+    expect(ALL_TABS).toHaveLength(1 + 1 + 1 + DOMAIN_LIST.length + MODALITY_LIST.length + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 4);
   });
 
   it("never gives two tabs in one group the same label", () => {
@@ -72,6 +73,7 @@ describe("SECTIONS", () => {
     expect(sectionOf(gymnasticsTab.value)).toBe("Training");
     expect(sectionOf(MOVEMENTS_TAB)).toBe("Training");
     expect(sectionOf("not-a-tab")).toBe("Overview");
+    expect(sectionOf(NUTRITION_TAB)).toBe("Nutrition");
     expect(sectionOf(BODY_COMP_TAB)).toBe("Body");
     expect(sectionOf(LIFTS_TAB)).toBe("Insights");
     expect(sectionOf(TIMELINE_TAB)).toBe("Insights");
@@ -105,6 +107,7 @@ describe("SectionLinks", () => {
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
       "Overview",
       "Training",
+      "Nutrition",
       "Body",
       "Insights",
       "Reports",
@@ -119,6 +122,8 @@ describe("SectionLinks", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Insights" }));
     expect(onValueChange).toHaveBeenCalledWith(LIFTS_TAB);
+    fireEvent.click(screen.getByRole("button", { name: "Nutrition" }));
+    expect(onValueChange).toHaveBeenCalledWith(NUTRITION_TAB);
     fireEvent.click(screen.getByRole("button", { name: "Body" }));
     expect(onValueChange).toHaveBeenCalledWith(BODY_COMP_TAB);
     fireEvent.click(screen.getByRole("button", { name: "Reports" }));
@@ -127,7 +132,7 @@ describe("SectionLinks", () => {
 
   it("draws one decorative icon per section without changing its accessible name", () => {
     render(<SectionLinks value={OVERVIEW_TAB} onValueChange={vi.fn()} />);
-    for (const name of ["Overview", "Training", "Body", "Insights", "Reports"]) {
+    for (const name of ["Overview", "Training", "Nutrition", "Body", "Insights", "Reports"]) {
       const button = screen.getByRole("button", { name });
       const icons = button.querySelectorAll("svg");
       expect(icons).toHaveLength(1);
@@ -177,6 +182,8 @@ describe("SubNav", () => {
       "Progress",
       "Timeline",
       "Relative strength",
+      "Protein",
+      "Intake and weight",
     ]);
   });
 

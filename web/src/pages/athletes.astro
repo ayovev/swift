@@ -6,6 +6,7 @@ import Screenshot from "../components/Screenshot.astro";
 import Section from "../components/Section.astro";
 import Statements from "../components/Statements.astro";
 import TextLink from "../components/TextLink.astro";
+import WorksWith from "../components/WorksWith.astro";
 import progressLight from "../../../docs/images/progress-light.png";
 import progressDark from "../../../docs/images/progress-dark.png";
 import { APP_URL, DEMO_URL } from "../site";
@@ -32,17 +33,27 @@ const questions = [
   },
   { term: "Which movements do I do?", line: "Every movement Swift recognizes, with the words it matched on." },
   { term: "Did that change work?", line: "Mark a new program or an injury, and compare before and after." },
+  {
+    term: "Am I eating enough protein?",
+    line: "Grams per pound of body weight, from your MyFitnessPal or Cal AI log. Swift shows the number and sets no target.",
+  },
+  {
+    term: "Does what I eat explain my weight?",
+    line: "Your average logged day beside your weight change, month by month. Swift shows both and draws no conclusion.",
+  },
 ];
 ---
 
 <Base
   title="For athletes"
-  description="What Swift shows you from your SugarWOD export: consistency, lifts and PRs, progress verdicts, the ten physical skills, your movement mix and body composition. In your browser, with no account."
+  description="What Swift shows you from your SugarWOD export: consistency, lifts and PRs, progress verdicts, the ten physical skills, your movement mix, body composition and nutrition. In your browser, with no account."
 >
   <PageHeading
     title="Swift for athletes"
     lead="You've logged years of workouts in SugarWOD. Swift reads the export and answers the questions the log can't."
   />
+
+  <div class="mt-10"><WorksWith /></div>
 
   <div class="mt-20 sm:mt-28">
     <Screenshot
@@ -58,13 +69,14 @@ const questions = [
   </Section>
 
   <div class="mt-24 grid gap-16 sm:mt-32 md:grid-cols-2 md:gap-12">
-    <Section label="Your body" id="body" class="mt-0!">
+    <Section label="Body and food" id="body" class="mt-0!">
       <p class="text-xl leading-snug tracking-tight">
-        Add an InBody export or your weigh-ins to see body weight, and each lift relative to it.
+        Add an InBody export or your weigh-ins to see body weight, and each lift relative to it. Add a MyFitnessPal export or a Cal AI report
+        to see what you ate beside it.
       </p>
       <p class="mt-4 text-pretty leading-relaxed text-muted-foreground">
-        A change no bigger than your normal swing between readings is called that, not a gain or a loss. Body data sits
-        beside your training and never changes a verdict.
+        A change no bigger than your normal swing between readings is called that, not a gain or a loss. Intake and weight
+        share a calendar and nothing more: Swift never says one caused the other, and neither changes a verdict.
       </p>
     </Section>
     <Section label="Your data" id="data" class="mt-0!">

@@ -1,7 +1,8 @@
 import { useMemo, useRef } from "react";
 import inbodyLogo from "@/assets/inbody-logo.png";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { InBodyUploadPrompt } from "./InBodyUploadPrompt";
+import { FileEmptyState } from "./EmptyState";
+import { INBODY_STEPS } from "@/lib/exportSteps";
 import { BodyCompLineChart } from "./charts/BodyCompLineChart";
 import { ConsistencyChart } from "./charts/ConsistencyChart";
 import { RangeStrip, useRangeDrag } from "./charts/RangeDrag";
@@ -111,12 +112,26 @@ export function BodyCompTab({ state, granularity, range, coverage, onSelectRange
   if (!data) {
     return (
       <div className="flex flex-col gap-6">
-        <InBodyUploadPrompt state={state} onFile={onFile}
-          header={<InBodySourceMark />}>
-          Add your InBody export to see weight, body fat, and skeletal muscle mass trends
-              alongside your training. This is entirely separate from your SugarWOD log — nothing
-              is matched between the two files, they just share the same kind of timeline.
-        </InBodyUploadPrompt>
+        <FileEmptyState
+          state={state}
+          onFile={onFile}
+          eyebrow={<InBodySourceMark />}
+          title="Weight, body fat and muscle over time"
+          points={[
+            "Weight, body fat and skeletal muscle mass, scan by scan",
+            "Days trained over the same months, beside your scans",
+            "Weigh-ins you log by hand, counted with your scans",
+          ]}
+          buttonLabel="Add your InBody file"
+          loadingLabel="Reading your scans…"
+          which="The .csv file the InBody app gives you from Export."
+          // The last step says where the file goes in the dashboard, which is here.
+          steps={INBODY_STEPS.slice(0, -1)}
+          preview="body"
+        >
+          Add your InBody export to see your scans as trends. It stays separate from your SugarWOD log: nothing is matched between the two
+          files, they share a timeline.
+        </FileEmptyState>
         {weighInsPanel}
       </div>
     );

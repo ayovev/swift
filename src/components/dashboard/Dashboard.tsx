@@ -9,7 +9,7 @@ import { SectionLinks, SubNav, pageSubtitleOf, pageTitleOf, sectionOf } from "./
 import { SettingsButton, SettingsPage, type RemovableDataset } from "./SettingsPage";
 import type { BodyCompState } from "./BodyCompTab";
 import { OverviewTab } from "./OverviewTab";
-import { BodyCompTab, BodyTrainingTab, DomainTab, LiftHistoryTab, LiftsTab, ModalityTab, MovementsTab, RelativeStrengthTab, ReportsTab, SkillsTab, TimelineTab, TrainingMixTab, WorkoutsTab, preloadViews } from "./lazyViews";
+import { BodyCompTab, BodyTrainingTab, DomainTab, LiftHistoryTab, LiftsTab, ModalityTab, MovementsTab, NutritionTab, ProteinTab, IntakeWeightTab, RelativeStrengthTab, ReportsTab, SkillsTab, TimelineTab, TrainingMixTab, WorkoutsTab, preloadViews } from "./lazyViews";
 import { LazyView } from "@/components/ui/LazyView";
 import { capturePick } from "./charts/ChartPick";
 import { StaleBodyCompNudge, StaleLogNudge } from "./StaleLogNudge";
@@ -19,6 +19,7 @@ import {
   ALL_TABS,
   BODY_COMP_TAB,
   MOVEMENTS_TAB,
+  NUTRITION_TAB,
   OVERVIEW_TAB,
   REPORTS_TAB,
   TRAINING_MIX_REPORT_TAB,
@@ -28,6 +29,8 @@ import {
   LIFTS_TAB,
   TIMELINE_TAB,
   RELATIVE_STRENGTH_TAB,
+  PROTEIN_TAB,
+  INTAKE_WEIGHT_TAB,
   SETTINGS_TAB,
   WORKOUTS_TAB,
 } from "./tabs";
@@ -45,6 +48,8 @@ import { MODALITY_LIST, type Modality } from "@/types/modality";
 import type { Insights } from "@/lib/analytics/buildInsights";
 import type { TimelineEntry } from "@/types/timeline";
 import type { WeighIn } from "@/types/weighIn";
+import type { NutritionDay, NutritionState } from "@/types/nutrition";
+import type { NutritionMeta } from "@/lib/storage/nutritionStorage";
 import type { InBodyRow } from "@/types/inbody";
 import type { SugarWodRow } from "@/types/sugarwod";
 import type { DataSource } from "@/App";
@@ -86,6 +91,11 @@ interface DashboardProps {
   onSyncedBodyCompData: (rows: InBodyRow[]) => void;
   onSyncedTimeline: (entries: TimelineEntry[]) => void;
   onSyncedWeighIns: (weighIns: WeighIn[]) => void;
+  onSyncedNutrition: (days: NutritionDay[]) => void;
+  /** The MyFitnessPal file's daily totals (docs/nutrition.md): the Nutrition view, the Protein and Intake and weight views, and its row in Settings. */
+  nutrition: NutritionState;
+  nutritionMeta: NutritionMeta | null;
+  onNutritionFile: (file: File) => void;
   weighIns: WeighIn[];
   onSaveWeighIn: (weighIn: WeighIn) => void;
   onDeleteWeighIn: (date: string) => void;
@@ -117,6 +127,10 @@ export function Dashboard({
   onSyncedBodyCompData,
   onSyncedTimeline,
   onSyncedWeighIns,
+  onSyncedNutrition,
+  nutrition,
+  nutritionMeta,
+  onNutritionFile,
   weighIns,
   onSaveWeighIn,
   onDeleteWeighIn,
@@ -159,7 +173,7 @@ export function Dashboard({
         })
       : null;
 
-  // The InBody file's line is on the Body Comp view, where that file is read and its own "Replace file" already is.
+  // The InBody file's line is on the Body composition view, where that file is read and its own "Replace file" already is.
   const bodyCompStale =
     source === "upload" && athlete && tab === BODY_COMP_TAB && bodyComp.status === "ready"
       ? bodyCompStaleness({
@@ -179,7 +193,7 @@ export function Dashboard({
   const coverage = effectiveRange ? { start: effectiveRange.start.format("YYYY-MM-DD"), end: effectiveRange.end.format("YYYY-MM-DD") } : undefined;
 
   // Built once per data change, not on every render — JSON.stringify-ing the
-  // full unfiltered workout log (and body comp, if present) is real work at
+  // full unfiltered workout log (and body composition, if present) is real work at
   // ~1,200 rows. Only used if "Send to a device" (Settings) actually starts a
   // host session (see SyncDialog). Data only: nothing about how the app looks
   // or is configured is ever offered.
@@ -194,8 +208,11 @@ export function Dashboard({
     if (timeline.length > 0) {
       outgoing.push({ dataset: "timeline", json: JSON.stringify(timeline) });
     }
+    if (nutrition.status === "ready") {
+      outgoing.push({ dataset: "nutrition", json: JSON.stringify(nutrition.days) });
+    }
     return outgoing;
-  }, [workoutRows, bodyComp, weighIns, timeline]);
+  }, [workoutRows, bodyComp, weighIns, timeline, nutrition]);
 
   // The other views are separate chunks. Once Overview has rendered they are fetched in idle time, so by the time one is
   // opened it is already here and opens as fast as it did before they were split (see lazyViews.ts).
@@ -370,7 +387,12 @@ export function Dashboard({
               // from the full, unfiltered history as of today — saying so
               // beats showing a date control that silently does nothing here.
               <p className="text-base text-muted-foreground">
-                {tab === RELATIVE_STRENGTH_TAB ? "Uses your full history." : "Verdicts use your full history, as of today."} The Training date range doesn't apply here.
+                {tab === RELATIVE_STRENGTH_TAB
+                  ? "Uses your full history."
+                  : tab === PROTEIN_TAB || tab === INTAKE_WEIGHT_TAB
+                    ? "Choose a period below."
+                    : "Verdicts use your full history, as of today."}{" "}
+                The Training date range doesn't apply here.
               </p>
             )}
             {/* Sample mode already says so in the strip above the header. */}
@@ -450,6 +472,19 @@ export function Dashboard({
             </LazyView>
           </ViewPanel>
 
+          <ViewPanel value={NUTRITION_TAB}>
+            <LazyView>
+              <NutritionTab
+                state={nutrition}
+                granularity={granularity}
+                range={range}
+                coverage={coverage}
+                onSelectRange={selectRange}
+                onFile={onNutritionFile}
+              />
+            </LazyView>
+          </ViewPanel>
+
           <ViewPanel value={BODY_COMP_TAB}>
             <LazyView>
               <BodyCompTab
@@ -487,6 +522,11 @@ export function Dashboard({
               onSyncedBodyCompData={onSyncedBodyCompData}
               onSyncedTimeline={onSyncedTimeline}
               onSyncedWeighIns={onSyncedWeighIns}
+              nutrition={nutrition}
+              onNutritionFile={onNutritionFile}
+              onSyncedNutrition={onSyncedNutrition}
+              nutritionUploadedAt={nutritionMeta?.uploadedAt ?? null}
+              nutritionSource={nutritionMeta?.source ?? null}
               onReset={onReset}
               onRemoveDataset={onRemoveDataset}
               uploadedAt={workoutMeta?.uploadedAt ?? null}
@@ -510,7 +550,7 @@ export function Dashboard({
 
           <ViewPanel value={BODY_TRAINING_REPORT_TAB}>
             <LazyView>
-              <BodyTrainingTab parsedRows={insights.allRows} scans={bodyComp.status === "ready" ? bodyComp.rows : NO_SCANS} weighIns={weighIns} timeline={timeline} />
+              <BodyTrainingTab parsedRows={insights.allRows} scans={bodyComp.status === "ready" ? bodyComp.rows : NO_SCANS} weighIns={weighIns} timeline={timeline} onBodyCompFile={onBodyCompFile} onOpenBody={() => onTabChange(BODY_COMP_TAB)} />
             </LazyView>
           </ViewPanel>
 
@@ -522,7 +562,19 @@ export function Dashboard({
 
           <ViewPanel value={RELATIVE_STRENGTH_TAB}>
             <LazyView>
-              <RelativeStrengthTab workouts={workoutRows} scans={bodyComp.status === "ready" ? bodyComp.rows : []} weighIns={weighIns} />
+              <RelativeStrengthTab workouts={workoutRows} scans={bodyComp.status === "ready" ? bodyComp.rows : []} weighIns={weighIns} onBodyCompFile={onBodyCompFile} onOpenBody={() => onTabChange(BODY_COMP_TAB)} />
+            </LazyView>
+          </ViewPanel>
+
+          <ViewPanel value={PROTEIN_TAB}>
+            <LazyView>
+              <ProteinTab nutrition={nutrition} onNutritionFile={onNutritionFile} scans={bodyComp.status === "ready" ? bodyComp.rows : NO_SCANS} weighIns={weighIns} onBodyCompFile={onBodyCompFile} onOpenBody={() => onTabChange(BODY_COMP_TAB)} />
+            </LazyView>
+          </ViewPanel>
+
+          <ViewPanel value={INTAKE_WEIGHT_TAB}>
+            <LazyView>
+              <IntakeWeightTab nutrition={nutrition} onNutritionFile={onNutritionFile} scans={bodyComp.status === "ready" ? bodyComp.rows : NO_SCANS} weighIns={weighIns} />
             </LazyView>
           </ViewPanel>
 
@@ -543,8 +595,10 @@ export function Dashboard({
           </ViewPanel>
         </Tabs>
 
+        {/* Only the classification note lives here. A privacy line used to close every page; the scope row's "Stored in this
+            browser only" already says it on every view (and Settings in its own words), and in sample mode it was not true. */}
+        {showsClassificationNote ? (
         <footer className={cn("mt-12 border-t border-border pt-6 text-xs leading-relaxed text-muted-foreground", reportPage && "print:hidden")}>
-          {showsClassificationNote ? (
             <p className="max-w-3xl">
               Workouts are classified automatically from their names and descriptions, so a workout
               can land somewhere surprising if your gym names things unusually — every tab shows its
@@ -559,9 +613,8 @@ export function Dashboard({
                 </>
               ) : null}
             </p>
-          ) : null}
-          <p className={cn(showsClassificationNote && "mt-3")}>Your files never left this browser.</p>
         </footer>
+        ) : null}
       </main>
     </div>
   );

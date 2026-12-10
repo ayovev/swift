@@ -10,7 +10,7 @@ needs what, and `tests/lazySplit.test.ts` fails if a static import undoes any of
   there is a log, a first-time visitor in idle time on the landing page, an upload or the sample the moment it begins (so the parse and the
   download overlap).
 - **Overview is in the Dashboard chunk; the other views are their own chunks** (`dashboard/lazyViews.ts`: Workouts, Lifts, the domain and modality
-  pages, Movements, Body Comp, Progress, Timeline, Relative strength). `preloadViews()` fetches them in idle time once the dashboard has mounted, so by the time one is
+  pages, Movements, Body composition, Progress, Timeline, Relative strength). `preloadViews()` fetches them in idle time once the dashboard has mounted, so by the time one is
   opened it is already here. Add a new view to `lazyViews.ts` and render it inside `<LazyView>`, never as a static import in `Dashboard.tsx`.
 - **`lazyComponent()` (`components/ui/lazyComponent.tsx`) is used instead of bare `React.lazy` on purpose.** `React.lazy` always suspends on its
   first render, even for a chunk the browser already has, and React then holds the real content back for ~300ms after committing the fallback.
@@ -39,4 +39,8 @@ needs what, and `tests/lazySplit.test.ts` fails if a static import undoes any of
   reachable. That chain was real once: `weighIns` -> `bodyContext` -> `display` -> `sessions` -> `liftSubjects` -> `buildDashboardData` -> the lexicon,
   broken by moving `REPS_PER_ROUND` and `parseRoundsReps` into `insights/roundsReps.ts`. Keep that file, and anything the upload screen imports, free of
   imports from the pipeline.
+- **The food diary's parsers are fetched on first use, and pdf.js only for a PDF.** `App.tsx` imports `lib/nutrition/readNutritionFile.ts`
+  on demand, and it imports the MyFitnessPal CSV parser or the Cal AI reader by what the file is. pdf.js (`lib/nutrition/readPdfText.ts`, about
+  445 kB, plus a worker of about 1.3 MB) is the largest download in the app and no visit pays for it unless a PDF is picked. Its worker is served
+  from our own origin, which the CSP's `worker-src 'self'` already allows. `tests/lazySplit.test.ts` pins both seams.
 - **Not split, left for later:** `react-day-picker` and `date-fns` ride in the Dashboard chunk with the Settings page and date picker.

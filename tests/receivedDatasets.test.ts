@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { planReceived, type ExistingCounts, type ReceivedHandlers } from "@/lib/sync/receivedDatasets";
 
-const none: ExistingCounts = { workout: null, bodyComp: null, timeline: null, weighIns: null };
+const none: ExistingCounts = { workout: null, bodyComp: null, timeline: null, weighIns: null, nutrition: null };
 import { scanRow, workoutRow } from "./fixtures/rows";
 
 const wRow = workoutRow({ date: "03/05/2024", title: "FRAN" });
@@ -15,6 +15,7 @@ function handlers() {
     bodyComp: vi.fn(() => void calls.push("bodyComp")),
     timeline: vi.fn(() => void calls.push("timeline")),
     weighIns: vi.fn(() => void calls.push("weighIns")),
+    nutrition: vi.fn(() => void calls.push("nutrition")),
   };
   return { h, calls };
 }
@@ -31,7 +32,7 @@ describe("planReceived", () => {
     const { h, calls } = handlers();
     const plan = planReceived(
       { workout: [wRow, wRow], bodyComp: [bRow], timeline: [entry] },
-      { workout: 10, bodyComp: null, timeline: 2, weighIns: null },
+      { workout: 10, bodyComp: null, timeline: 2, weighIns: null, nutrition: null },
       h
     );
     expect(calls).toEqual(["bodyComp"]);

@@ -39,16 +39,16 @@ Run tests from the repo root: `tests/fixtures/sampleRows.ts` resolves the sample
    own origin, not an upload of anyone's log.
 
    The one deliberate exception to "nothing persists" is still local-only: an athlete's uploaded
-   rows (SugarWOD and, separately, InBody) are cached in the browser's own IndexedDB
+   rows (SugarWOD and, separately, InBody and the food diary's daily totals from MyFitnessPal or Cal AI) are cached in the browser's own IndexedDB
    (`src/lib/storage/`) purely so a reload doesn't force a re-upload. It doesn't relax the rule
    above — the data still never leaves the browser, and there is still no backend or account
    behind it. "Start over" (in the dashboard's Settings page, calling `App.tsx`'s `reset()`)
    wipes it via `idbClearAll()` — gated behind a confirmation dialog whenever real data is
    loaded, since it's the one control that clears everything at once (see "Architecture: app
    state and local persistence" below) — and the bundled sample file is deliberately never
-   written to this store, so demo mode never leaves anything behind. Two narrower controls —
-   "Replace file" for the workout log and for InBody, both on the dashboard's Settings page
-   (the InBody one also on the Body Comp view) — let an athlete bring in a fresh CSV without
+   written to this store, so demo mode never leaves anything behind. Narrower controls —
+   "Replace file" for the workout log, InBody and the food diary, all on the dashboard's Settings page
+   (InBody's also on the Body composition view, the food diary's on Nutrition) — let an athlete bring in a fresh file without
    wiping anything else. They call the exact same upload handlers a first upload uses, so only
    the one dataset being replaced changes. Backup download/restore (Settings; restore also on the
    landing page) is the same stance: Download saves a file to the athlete's own disk and Restore
@@ -68,7 +68,7 @@ Run tests from the repo root: `tests/fixtures/sampleRows.ts` resolves the sample
    the change is wrong, not the test.
 3. **The whole codebase is TypeScript.** No `.js`/`.jsx` source anywhere, config included
    (`vite.config.ts`, `tsconfig.*.json`). The one exception is `scripts/generate_parity_fixture.py`,
-   a dev-only run-once script that is not application code and is never bundled.
+   a dev-only run-once script that is not application code and is never bundled. (`scripts/generate-cal-ai-fixture.ts`, which prints the invented Cal AI report fixture, is TypeScript run by Node directly.)
 4. **The classifier is validated against a golden fixture.** `tests/fixtures/python_reference_output.json`
    was generated from the Python reference implementation in the Stride PoC over the
    sample export. Any change to the GPP keyword lists, the exclusion list, or the
@@ -140,7 +140,7 @@ app's install, build and suite never see it. It imports the app's `src/index.css
 README's screenshots, so a change to any of those reaches both sites (the app's own tests still govern them); how to
 re-shoot them, with the clock pinned to a month's last day, is in `web/README.md`. It is monotone on purpose: buttons, links and the focus outline are ink (`--foreground`), never the accent, and it loads no
 accent stylesheet; the accent belongs to the athlete's app. Its CSP allows nothing but its own origin and one hashed inline script; a
-form host or embed goes in that policy, never in the app's. It uses TypeScript 6 only because `astro check` does not
+form host or embed goes in that policy, never in the app's. The apps whose files Swift reads are one list, `web/src/sources.ts`, which builds the Export page's catalog and the "Reads the files" line on the home and Athletes pages: names in type with the app's own section glyphs, never the companies' logos, and "reads the files from", never "integrates with". An app joins it only once the app can read its file, and `web/tests/sources.test.ts` fails until the footer's not-affiliated line, the FAQ and the Export page name it too. It uses TypeScript 6 only because `astro check` does not
 support 7 yet.
 
 ## Deployment headers
@@ -194,11 +194,11 @@ undoes any of it. The rules that hold everywhere (the full account, with the mea
   buckets are more numerous still).
 - **components**: `Dashboard.tsx` renders every view (`tabs.ts` → `ALL_TABS`): Overview,
   Workouts, Lifts (`LiftHistoryTab.tsx`, tab id `lift-history`: the lift, benchmark and PR cards,
-  for the selected range), the ten GPP domains, the three modalities, Movements, Body Comp, and the Insights views
-  (Progress, Timeline, Relative strength), grouped for navigation into
-  five sections (see "Architecture: dashboard layout" below). A
+  for the selected range), the ten GPP domains, the three modalities, Movements, Nutrition, Body composition, and the Insights views
+  (Progress, Timeline, Relative strength, Protein, Intake and weight), grouped for navigation into
+  six sections (see "Architecture: dashboard layout" below). A
   single `DomainTab` drives all ten domain tabs and a single `ModalityTab` all three modality
-  tabs — they differ in data, not structure. Body Comp is its own component (`BodyCompTab.tsx`),
+  tabs — they differ in data, not structure. Body composition is its own component (`BodyCompTab.tsx`),
   always present in the nav even before any InBody data is loaded, and Progress and Timeline follow
   the same always-present treatment (they need only the SugarWOD log). Relative strength is always present too, but shows what it needs (a body weight) until an InBody file or a weigh-in exists.
   `buildModalityData`'s output shape deliberately mirrors `buildDashboardData`'s so those two
@@ -228,14 +228,14 @@ were measured in Chromium with touch; Recharts' own `onClick` reports no point f
 `chart_point_opened`, value-free.
 
 **Drag across a chart to set the date range** (`charts/RangeDrag.tsx`, on `ShareAreaChart` via `onRangeSelect`, so the domain, modality and
-Movements charts, on `LiftChart`/`LiftGrid`, so the Lifts view, and on Body Comp's `ConsistencyChart`, `BodyCompLineChart` and one strip in `BodyCompTab`). It sets the same custom range the date picker sets, through `Dashboard.tsx`'s `selectRange` (no change of view), so the scope line
+Movements charts, on `LiftChart`/`LiftGrid`, so the Lifts view, and on Body composition's `ConsistencyChart`, `BodyCompLineChart` and one strip in `BodyCompTab`). It sets the same custom range the date picker sets, through `Dashboard.tsx`'s `selectRange` (no change of view), so the scope line
 says what is showing and the picker undoes it. A mouse or pen drags on the chart (after 6px, so a click that does not move still picks a point, and the
 release of a drag is never also a pick); a finger drags on a strip under the chart that only a coarse pointer shows (`pointer-coarse:`), because a drag
 on the chart itself is how a phone scrolls. The lift charts are small multiples on one shared date domain and plot width, so a touch screen gets one strip
 above the whole grid (not one per chart), measured from the grid and drawing its band in itself. One gesture core (`useRangeGesture`) serves both mappings: a share
 chart's points are buckets spaced evenly (`useRangeDrag`, whole buckets), a lift chart's x axis is a continuous date scale (`useTimeRangeDrag`, any two
 days). A bucket mapping has a layout: share and line charts draw buckets as points spaced evenly (a line chart's x axis padding insets them, 12px
-on Body Comp), a bar chart as equal slices of the plot (`BucketLayout`, `indexAt`, `bucketBand`). Body Comp's line charts draw only the buckets a scan
+on Body composition), a bar chart as equal slices of the plot (`BucketLayout`, `indexAt`, `bucketBand`). Body composition's line charts draw only the buckets a scan
 measured, so each maps a drag over its own rows; its strip stands for the bar chart (every bucket with a scan). Positions map from the plot area measured off the chart's grid lines when a drag starts. On a share chart the range runs from the
 first bucket's first day to the last bucket's last day, held inside the days the chart covers; on a lift chart it is the two days under the pointer
 (logged dates are UTC midnight, so UTC is the day). Escape abandons a drag. A drag is never the only way (WCAG 2.5.7): the picker sets the same range by keyboard. Measured in Chromium
@@ -370,7 +370,7 @@ body fat have no band, because nothing compares them.
 - **Weigh-in delete has no confirmation; it has Undo** for ten seconds (`WeighInsPanel.tsx`, `weigh_in_delete_undone`). An entry delete
   has a confirmation.
 - **Entries reach a before and after rarely on sparse logs** (3 of 8 demo entries on the sample), so the facts lines carry weight.
-- **Period bands (Compare) are still gone.** Drag-to-select is built for every chart the date range scopes (share, lift and Body Comp); Overview and Progress use the full history.
+- **Period bands (Compare) are still gone.** Drag-to-select is built for every chart the date range scopes (share, lift and Body composition); Overview and Progress use the full history.
 - **Design decisions kept for now, by the owner** (from the 2026 design critique, since deleted; its reasons now live next to the code):
   the fixed M/W/G colors stay red, green and blue (red sits beside green on the Workouts bars; a color-blind-safe set such as blue,
   orange and a dark neutral is the alternative, and `tests/modalityColors.test.ts` pins the one pair below target); Training keeps
@@ -441,12 +441,49 @@ day, so saving a date that has one replaces it. It is a persisted athlete datase
 written only when the data source is an upload (sample mode keeps it in memory, like timeline entries), wiped by Start over, and carried by sync and backup as
 the `weighIns` dataset (validated all-or-nothing by `validateWeighInList`, which checks shape only, so another device's clock cannot make a good list
 unreadable; the form alone refuses a date after today). An older build rejects a manifest naming `weighIns`, so both devices need the current build.
-The entry panel is on the Body Comp view (`WeighInsPanel.tsx`), which lists InBody scans (read-only) and weigh-ins together.
+The entry panel is on the Body composition view (`WeighInsPanel.tsx`), which lists InBody scans (read-only) and weigh-ins together.
 
 `lib/analytics/weighIns.ts` pools weigh-ins with InBody scans into one body-weight series: on a day with both, the scan is used and the weigh-in is kept,
 listed as "Not used: an InBody scan the same day". Lean and fat mass come from scans only. The noise band is measured from the pooled series (as scan
 rows carrying only a weight, `pooledScanRows`), so frequent weigh-ins reach a measured band where scans months apart fell to the 3 lb default. No
 smoothing. Analytics: `weigh_in_saved`, `weigh_in_deleted` and `weigh_in_delete_undone`, value-free like every other interaction. A delete has ten seconds of Undo rather than a confirmation.
+
+## Architecture: nutrition
+
+`docs/nutrition.md` is the requirements document and its "Build status" says what is built; read it before changing anything here. An athlete can add a
+food diary (a MyFitnessPal Nutrition Summary CSV or a Cal AI report PDF), a third upload beside SugarWOD and InBody with its own state (`NutritionState`, `types/nutrition.ts`) and parser,
+never joined to either. Step 1 (the file, the day rules, storage, sync and backup, and its row in Settings) and step 2 (the Nutrition section, one view,
+`NutritionTab.tsx`, tab id `nutrition`, from `buildNutritionData`) and step 3 (Insights → Protein and Intake and weight, `NutritionInsightsTab.tsx`, tab ids
+`protein` and `intake-weight`, from `insights/nutritionInsights.ts`; read its header comment) are built. The rules that apply everywhere:
+
+- **Two apps, one dataset.** The food diary is a MyFitnessPal Nutrition Summary CSV or a Cal AI report PDF; `lib/nutrition/readNutritionFile.ts` tells them apart by
+  the file's first bytes and both become the same `NutritionDay[]`, so nothing after the parser knows which app it was (only the per-device `NutritionMeta.source`,
+  which names it in Settings). The Cal AI PDF is read in the browser by pdf.js (`lib/nutrition/readPdfText.ts`, the only file that imports it, fetched only for a
+  PDF; `tests/lazySplit.test.ts` pins that) into lines (`pdfLines.ts`) and day blocks (`calAiReport.ts`, read its header comment). Each day's rows must add up to its
+  "Calories eaten" line or the whole file is refused. Never an AI step: that would send a diary to a third party. No real report is committed; the fixture is invented.
+- **Daily totals only.** `parseNutritionCsv` (`lib/csv/parseNutritionCsv.ts`, fetched on first use) totals the export's rows (one per meal slot per
+  logging session) into one `NutritionDay` per date: calories, protein, carbohydrate, fat. Meal names, log times, every other nutrient and the Note
+  column are discarded on read, so they are never stored, synced, backed up or shown. Meal names are the athlete's own; nothing may assume
+  Breakfast, Lunch and Dinner. Time is when an entry was logged, not eaten, and is never read.
+- **Units.** Loads elsewhere are pounds, but the Calories header has no unit: a file whose calories sit near 4.184 times the 4/4/9 energy of its
+  macros is read as kilojoules and converted. No kilojoule export has been seen.
+- **Which days count is decided on read** (`judgeNutritionDays`, `lib/analytics/nutrition.ts`), never stored: a day under `NUTRITION_PARTIAL_DAY_SHARE` of
+  the athlete's own median logged day is partly logged, one over `NUTRITION_IMPLAUSIBLE_DAY_MULTIPLE` of it is implausible, and both are left out of every
+  average and listed, never hidden. An unlogged day is not a zero. Both thresholds were measured on one real export and are pinned in `tests/nutrition.test.ts`.
+- **Beside, not because.** Nothing relates intake to training, body weight or a verdict in a sentence; Intake and weight shows them on the same
+  periods, in two charts on one x axis (not one chart with two y axes, which invites reading one line as tracking the other), and its weight change is
+  first reading to last inside a period, with the noise band, never interpolated to a period's edges. No surplus, deficit or expenditure. No protein
+  target, built in or athlete-set, in the first version (an athlete-set one is a future improvement in the doc).
+- **Protein is per pound of body weight on the day**, through Relative strength's ladder (`bodyWeightAt`): a day whose weight is from a reading far away
+  is counted and marked approximate, never dropped. Days are judged as on the Nutrition page, against the whole history.
+- **The two Insights views take their own period** (the report's `PeriodControl` and `useReportPeriod`, the app's one set of presets), defaulting to
+  the last six months, not full history: intake over years is not a useful window. A period of `NUTRITION_INSIGHT_WEEKLY_MAX_DAYS` or less is grouped by
+  week, a longer one by month. The period is state in the view, never stored. No new analytics event: `tab_viewed` covers them.
+- **A dataset like the others**: key `"nutrition-days"` and `"nutrition-meta"` (`uploadedAt`, stamped on arrival), persisted only for an upload, removed
+  by Settings' Remove (`dataset_removed`) and by Start over, and carried by sync and backup as `nutrition`. Sample mode generates a diary in memory
+  (`generateSampleNutrition`) with the real export's gaps, light weekends, partly logged days and implausible start. An older build rejects a manifest
+  naming `nutrition`, so both devices need the current build. No real export is committed; tests build CSV text from `tests/fixtures/nutritionCsv.ts`.
+- **Athletes only for now.** Nothing about it is in Reports or Overview yet.
 
 ## Architecture: cross-device sync
 
@@ -457,7 +494,7 @@ that apply everywhere:
 
 - **One WebRTC seam.** `webrtcTransport.ts` is the only file that touches real WebRTC, and `components/sync/QrDisplay.tsx` and `QrScanner.tsx` are the only files that import `qrcode`/`jsqr` or call
   `getUserMedia`, so the engine is unit-tested with fakes. Real two-device negotiation and camera scanning are not automated; they are checked by hand across two devices before a change here ships.
-- **What syncs is the athlete's data, and only that**: `SyncDataset` is exactly `workout`, `bodyComp`, `weighIns` and `timeline`, and `decodeHeader` rejects any other name. Theme, grouping, date range,
+- **What syncs is the athlete's data, and only that**: `SyncDataset` is exactly `workout`, `bodyComp`, `weighIns`, `timeline` and `nutrition`, and `decodeHeader` rejects any other name. Theme, grouping, date range,
   branding and PostHog's id never sync. **A new persisted dataset that is the athlete's data must be added to sync in the same change** (a `SyncDataset`, an outgoing entry in `Dashboard.tsx`, a case in
   `planReceived`, an `onSynced*` handler in `App.tsx`), which also adds it to backup; a new preference or setting must not.
 - **A sync is all or nothing.** Everything that arrives is validated before anything is written (`validateReceived.ts`, `validateWeighIns`, `validateEntryList`); one bad row rejects its dataset with a
@@ -472,7 +509,7 @@ that apply everywhere:
 `src/lib/backup/` and `src/components/backup/` let an athlete download everything they have as one JSON file and restore it later, in another browser or after clearing site data. It reuses sync's
 validators and `planTransfer()` rather than growing its own. The format, the encryption design and the wiring are in `docs/backup.md`; read it before changing any of them. The rules that apply everywhere:
 
-- **Athlete data only**: the same four datasets sync carries (never theme, grouping, date range or branding). Empty datasets are omitted, so a backup only ever replaces. A newer `version` or unknown
+- **Athlete data only**: the same five datasets sync carries (never theme, grouping, date range or branding). Empty datasets are omitted, so a backup only ever replaces. A newer `version` or unknown
   `encoding` is refused.
 - **Restore replaces per dataset, never merges**, and a missing dataset leaves the local copy alone. A backup must contain a workout log, so a half-restored state cannot happen.
 - **Nothing is written until the whole file is usable**: the same all-or-nothing plan as sync (workout log applied last), one confirmation through `ReplaceConfirmDialog`, and an encrypted file asks for its
@@ -490,12 +527,13 @@ validators and `planTransfer()` rather than growing its own. The format, the enc
 The dashboard's controls are sorted by how often an athlete touches them, and each tier has one
 home. Read the header comments of the files named here before moving anything between tiers.
 
-- **Navigate** (every visit) — `SectionNav.tsx`. Five sections in the page header, at its true
+- **Navigate** (every visit) — `SectionNav.tsx`. Six sections in the page header, at its true
   center from `lg` up (a three-column grid with equal outer tracks; narrower screens wrap them
-  onto their own row). Overview (the front page, on its own), Training (Workouts, Lifts and Movements, then the ten GPP
+  onto their own row, which scrolls sideways under `sm` with a fade at an edge that has more, and the selected section scrolled
+  into view: six did not fit at phone width). Overview (the front page, on its own), Training (Workouts, Lifts and Movements, then the ten GPP
   domains and three modalities — a classification of those same workouts, not separate
-  data, which is what their group headers are there to say), Body (Body Comp) and Insights
-  (Progress, Timeline, Relative strength) and Reports (the Progress report, a printable page; see "Architecture: reports"). Each section
+  data, which is what their group headers are there to say), Nutrition (one view: the food diary's daily totals, from MyFitnessPal or Cal AI), Body (Body composition) and Insights
+  (Progress, Timeline, Relative strength, Protein, Intake and weight) and Reports (the Progress report, a printable page; see "Architecture: reports"). Each section
   link carries a decorative lucide icon (`SECTION_ICONS` in `SectionNav.tsx`, `aria-hidden`, shown from `sm` up so the phone row is unchanged), as
   Settings does. Sections only, on purpose: the Training row has no width to spare, and sixteen look-alike icons would not tell the ten domains apart. The
   glyphs were picked from three candidates each at 14px; avoid ones that suggest a direction or a judgment (a trend arrow, a scale). The views
@@ -538,7 +576,7 @@ home. Read the header comments of the files named here before moving anything be
   this browser only" on the right, for uploaded data), so the heading block (title and, on
   domain pages, CrossFit's definition) ends visibly before the view controls begin. Insights
   views show a plain sentence instead ("Verdicts use your full history, as of today. The Training date range doesn't apply here."), because `App.tsx` computes them
-  from the whole unfiltered log as of today — a date control there would silently do nothing.
+  from the whole unfiltered log as of today — a date control there would silently do nothing. Protein and Intake and weight say "Choose a period below." instead, since each has its own.
   Overview does the same, adding the last logged date ("Uses your full history, as of today. Last
   workout logged Nov 6."), so an old export explains its own low recent numbers.
 - **Manage** and **Preferences** (monthly at most / once) — `SettingsPage.tsx`, a view of its own
@@ -557,6 +595,13 @@ use and always on a coarse pointer, where a tap chooses at once. The hover/touch
 takes no clicks, and it is hidden in forced colors. It is drawn as a small repeating tile because long repeating diagonals at a non-integer pixel spacing anti-alias unevenly. It is
 dimmed behind the text block, which is measured on mount, resize, pointer and focus, not on pointer events alone (a cursor already resting over a half sends none). Its copy is pinned
 in `tests/landingSplash.test.tsx`.
+
+**A view waiting on something shows an empty state, not a bare dropzone** (`dashboard/EmptyState.tsx`). Body composition and Nutrition, before their file, show
+`FileEmptyState`: the source, a title saying what the view shows, the points it shows once the file is in (only what the page really has), one filled button that
+opens the picker, which file to choose, the export steps where they are verified (InBody yes; MyFitnessPal and Cal AI no, see `web/src/pages/export.astro`) and a gray sketch of the
+view, which is decoration (`aria-hidden`, no numbers, never focusable, hidden on a phone and in forced colors). The sketch rehearses the real charts' two gestures, without numbers: a hover moves a crosshair and a tooltip of gray bars, a mouse or pen drag shades a band (a finger only hovers, so it never steals a scroll), the Body composition rows share one pointer, and a line under it says what the gestures do once a file is in. The whole card also takes a dropped file, never the only way. Protein and
+Intake and weight without the file, and Relative strength, Protein and the Body and training report without a body weight, use the compact form (`CompactEmptyState`,
+`NeedsBodyWeight`), whose actions are the same handlers Settings uses: the InBody upload, and "Log a weigh-in", which opens the Body composition page.
 
 Sample mode is announced exactly once, by the full-width strip above the header — never by a
 chip in the header or a second note on the page; `tests/App.test.tsx` checks there's one and
@@ -645,7 +690,7 @@ saved before `uploadedAt` existed falls back to the last workout's age. `today` 
   score, so an edited score counts as new) and says "No new workouts" when none; a first upload has no such line.
 - Per-device, so it does not sync or back up. Analytics: `stale_log_replace_clicked` and `stale_log_snoozed`, value-free.
 
-**The InBody file has its own line** (`StaleBodyCompNudge`, on the Body Comp view only, so Overview never shows two), from `bodyCompStaleness` in `staleness.ts`. It runs on the same
+**The InBody file has its own line** (`StaleBodyCompNudge`, on the Body composition view only, so Overview never shows two), from `bodyCompStaleness` in `staleness.ts`. It runs on the same
 rule with different numbers, all in `insightConfig.ts`: stale at `STALE_BODY_COMP_DAYS` (90) from `BodyCompMeta.uploadedAt`, snoozed for `STALE_BODY_COMP_SNOOZE_DAYS` (30). It is 90 and not 30 because
 scans are far less frequent than workouts (the bundled sample, which is synthetic, is quarterly), so a 30-day line would nudge a quarterly scanner about two months in three with nothing new to add;
 the snooze is longer so a 90-day line does not return weekly. **A cache with no upload date is never nudged**: unlike the workout log there is no fallback to the newest record, because a last-scan
@@ -654,10 +699,10 @@ age would nag a quarterly scanner forever. The snooze lives in `body-comp-meta` 
 
 ## Architecture: app state and local persistence
 
-`src/App.tsx` owns two independent state machines — `AppState` (SugarWOD rows) and
-`BodyCompState` (InBody rows, from `BodyCompTab.tsx`) — that are deliberately never joined as
+`src/App.tsx` owns three independent state machines — `AppState` (SugarWOD rows),
+`BodyCompState` (InBody rows, from `BodyCompTab.tsx`) and `NutritionState` (the food diary's days) — that are deliberately never joined as
 one row shape (see the comment above `handleBodyCompFile`). The Insights views
-do read both together, but as separate inputs to pure functions, never merged into one row. Both now sit on top of a browser-local persistence layer, `src/lib/storage/`,
+do read them together, but as separate inputs to pure functions, never merged into one row. All three sit on top of a browser-local persistence layer, `src/lib/storage/`,
 added after the app initially held everything in memory only.
 
 - **`idbStore.ts`** is the only file that touches `indexedDB` directly: one database
@@ -669,11 +714,11 @@ added after the app initially held everything in memory only.
   never a requirement, so a blocked or disabled database must not break the app.
 - **`workoutStorage.ts`** / **`bodyCompStorage.ts`** / **`viewPreferencesStorage.ts`** /
   are thin typed wrappers, one key each (`"workout-rows"`, `"body-comp-rows"`, `"view-preferences"`,
-  `timelineStorage.ts` with `"timeline-entries"`, `weighInsStorage.ts` with `"weigh-ins"`). Nothing outside `src/lib/storage/` calls `idbGet`/`idbSet`
+  `timelineStorage.ts` with `"timeline-entries"`, `weighInsStorage.ts` with `"weigh-ins"`, `nutritionStorage.ts` with `"nutrition-days"`). Nothing outside `src/lib/storage/` calls `idbGet`/`idbSet`
   directly — a new dataset gets its own wrapper file, not a call site that reaches past it.
 - **Restore-on-mount**: `App.tsx` starts in `{ status: "loading" }` (reusing `Landing`'s
-  existing loading UI — no new component) and a mount-only effect loads all five datasets
-  (workout rows, body-comp rows, view preferences, timeline entries, weigh-ins) from storage in parallel before
+  existing loading UI — no new component) and a mount-only effect loads every stored dataset
+  (workout rows, body-comp rows, view preferences, timeline entries, weigh-ins, nutrition days) from storage in parallel before
   deciding whether to show the dashboard or the upload screen. With no stored log, the demo link (`?demo`,
   `src/lib/demoLink.ts`, the marketing site's call to action) opens sample mode instead of the upload screen; over a
   stored log it is ignored, because sample mode's "Use your own" is an unconfirmed Start over and would put a one-click
@@ -696,19 +741,19 @@ added after the app initially held everything in memory only.
   its own reset to `monthly`/`all_time` for the same reason a fresh upload persists its rows —
   otherwise a reload right after would restore the *previous* file's leftover view prefs over
   the new file's fresh state.
-- **Removing one dataset**: Settings' "Your data" has a Remove (always behind a confirmation that says what stays and that an earlier backup is unchanged) for InBody, weigh-ins and the timeline, through `App.tsx`'s `handleRemoveDataset`, which drops that one dataset from memory and from IndexedDB (`clear*` in each storage wrapper, over `idbDelete`) and touches nothing else. It is an unconditional writer like the `handleSynced*` ones and never looks at `state`, and the controls exist only for an upload. **The workout log has no Remove**: the dashboard needs it and a backup must contain it, so Start over is the way out. Its analytics event is the value-free `dataset_removed`, which does not say which dataset.
+- **Removing one dataset**: Settings' "Your data" has a Remove (always behind a confirmation that says what stays and that an earlier backup is unchanged) for InBody, weigh-ins, the timeline and the nutrition log, through `App.tsx`'s `handleRemoveDataset`, which drops that one dataset from memory and from IndexedDB (`clear*` in each storage wrapper, over `idbDelete`) and touches nothing else. It is an unconditional writer like the `handleSynced*` ones and never looks at `state`, and the controls exist only for an upload. **The workout log has no Remove**: the dashboard needs it and a backup must contain it, so Start over is the way out. Its analytics event is the value-free `dataset_removed`, which does not say which dataset.
 - **The InBody file is dated like the workout log** (`body-comp-meta` in `bodyCompStorage.ts`: `uploadedAt`, a separate key so sync and backup keep validating bare rows). It is stamped when a file, a sync or a restore arrives, so an old backup can look fresher than it is; cleared with the rows by Remove and Start over; per-device. It exists for a future InBody nudge, which needs the upload's age (a last scan date cannot say it). Settings shows "added" for both files to an athlete only, since a coach is never nudged.
 - **Keep my data** (`lib/storage/persistence.ts`, shown in Settings for uploads only): asks the browser for persistent storage, because a browser can clear IndexedDB under pressure and Safari clears it after about a week without a visit, and with no accounts the cache and a backup file are the only copies. It reads and requests `navigator.storage` and nothing else, hides itself where the API is missing, and says so plainly when the browser refuses.
-- **Updating in place**: two controls let an athlete bring in a fresh CSV without touching
+- **Updating in place**: these controls let an athlete bring in a fresh file without touching
   anything else. "Replace file" for each dataset on the Settings page (`SettingsPage.tsx`),
-  plus the InBody one repeated on `BodyCompTab.tsx`'s ready state, are all `FilePickerButton`
+  plus the InBody one repeated on `BodyCompTab.tsx`'s ready state and the food diary's on `NutritionTab.tsx`, are all `FilePickerButton`
   (`src/components/dashboard/FilePickerButton.tsx`) — a plain click-to-browse trigger using the
   same hidden-`<input>` mechanics as `UploadDropzone` (including resetting the input's value so
   picking the same file twice still fires a change event), but without `UploadDropzone`'s
   drag-and-drop box, since this is a small utility action rather than the first-upload call to
-  action. Both call the exact same `handleFile`/`handleBodyCompFile` handlers a first upload
-  uses, so a re-upload fully replaces only its own dataset — the timeline and the other dataset
-  are untouched, exactly as they already were before these controls existed; no new
+  action. Each calls the exact same `handleFile`/`handleBodyCompFile`/`handleNutritionFile` handler a first upload
+  uses, so a re-upload fully replaces only its own dataset — the timeline and the other datasets
+  are untouched (a Cal AI PDF replaces a MyFitnessPal diary, and the other way round: one food diary at a time), exactly as they already were before these controls existed; no new
   data-merging logic needed.
 - **What's actually stored isn't the date range** — it's the *preset id* (`DateRangePreset`,
   `dateRange.ts`) plus concrete dates only for the `"custom"` case. Presets are anchored to
@@ -728,7 +773,7 @@ added after the app initially held everything in memory only.
   calls it (on the Settings page) is now gated behind a confirmation `AlertDialog`
   (`src/components/ui/alert-dialog.tsx`) whenever `source === "upload"` — sample mode still
   resets in one click, since nothing persisted is at risk there. The dialog's copy names exactly
-  what gets deleted (workout log, body composition history, weigh-ins, timeline entries) so this is the one
+  what gets deleted (workout log, body composition history, weigh-ins, nutrition log, timeline entries) so this is the one
   place all of them are named together.
 - The theme preference remains on its own `localStorage` key (see Theming below), not this
   layer — it needs to be read synchronously before first paint to avoid a flash of the wrong
@@ -786,7 +831,7 @@ and Recharts series pick it up with no per-component wiring.
 
 Measured with axe-core (WCAG 2.2 AA and best-practice rules) in Chromium over every view, the landing and role-split screens, the Settings page (with
 Branding, with data loaded, the Remove dialog and the Privacy switch off) and the entry dialog, in light, dark and emulated forced colors, with a coach brand set, and at 375px wide, plus the states that render different markup: charts
-as tables, an expanded workout row, an opened Progress row, a selected Timeline entry, Body Comp with data and the stale-file line, a picked chart point and a hovered button. All clean. Scan those
+as tables, an expanded workout row, an opened Progress row, a selected Timeline entry, Body composition with data and the stale-file line, a picked chart point and a hovered button. All clean. Scan those
 states, not only each view's default, because the defaults missed real findings. Keep it that way:
 
 - **The accessible name contains the visible text** (WCAG 2.5.3, axe `label-content-name-mismatch`). A button's `aria-label` starts with its visible word ("Replace file,
@@ -809,7 +854,7 @@ states, not only each view's default, because the defaults missed real findings.
   destructive carry a `ButtonText` border, because a fill alone is just text there; ghost and link stay text on purpose).
   `tests/forcedColors.test.ts` pins them; jsdom cannot render the mode, so a change here is checked in Chromium with `forcedColors: "active"`. The Settings switch keeps a `ButtonText` border and a system-colored knob (on and off differ by position), and the checkbox is a bordered box with a tick whose focus outline is the global one on its 24px root (the box's ring is a box-shadow, which the mode drops); both were checked that way.
 - **A view's panel is named by the page heading** (`ViewPanel` in `Dashboard.tsx`: `aria-labelledby` the `h1`, `id="view-title"`). Radix points a panel at its tab trigger, but the navigation is `SectionNav`, not `TabsTrigger`, so that id never existed and every panel was unnamed; `tests/App.test.tsx` checks each panel's `aria-labelledby` resolves to the heading. A panel that does have real triggers (`ExportGuide`) keeps Radix's own wiring.
-- **The checkbox is a 24 by 24 target drawing a 16 by 16 box** (`ui/checkbox.tsx`: the root is the target and takes the extra back with `-m-1`, the box is a child styled through `group-*`). Sizes are measured in Chromium and pinned as classes in `tests/checkbox.test.tsx`, since jsdom has no layout. What axe still lists as `target-size` "incomplete" on Overview and Body Comp is inline links inside a sentence, which WCAG 2.5.8 exempts and axe cannot tell apart.
+- **The checkbox is a 24 by 24 target drawing a 16 by 16 box** (`ui/checkbox.tsx`: the root is the target and takes the extra back with `-m-1`, the box is a child styled through `group-*`). Sizes are measured in Chromium and pinned as classes in `tests/checkbox.test.tsx`, since jsdom has no layout. What axe still lists as `target-size` "incomplete" on Overview and Body composition is inline links inside a sentence, which WCAG 2.5.8 exempts and axe cannot tell apart.
 - Still decorative in forced colors, and safe because the value is also text: the M/W/G bars on Workouts rows, the verdict pills' tint and Relative strength's split bar (its tinted halves and colored fills; every part is also a sentence with its figure).
 
 ## Voice & personality
