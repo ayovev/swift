@@ -22,7 +22,7 @@ export interface ProgressSections {
 }
 
 /** A ceiling on the PR list, so a long run of PRs does not take the page; "and N more" says what was left off. */
-export const PRS_SHOWN = 20;
+const PRS_SHOWN = 20;
 
 const STATE_WORD: Record<string, string> = { up: "Up", down: "Down", "not-tested-since": "Not tested since", "no-clear-change": "No clear change" };
 

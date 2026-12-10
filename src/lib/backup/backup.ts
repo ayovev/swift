@@ -21,8 +21,8 @@
 import type { SyncDataset } from "@/lib/sync/chunking";
 import { cryptoAvailable, decryptText, encryptText, type EncryptedPayload } from "./encryption";
 
-export const BACKUP_FORMAT = "swift-backup";
-export const BACKUP_VERSION = 1;
+const BACKUP_FORMAT = "swift-backup";
+const BACKUP_VERSION = 1;
 
 /** Each key holds the raw array sync would put on the wire for that dataset. */
 export type BackupDatasets = Partial<Record<SyncDataset, unknown[]>>;
@@ -33,7 +33,7 @@ interface BackupEnvelope {
   exportedAt: string;
 }
 
-export interface PlainBackupFile extends BackupEnvelope {
+interface PlainBackupFile extends BackupEnvelope {
   encoding: "plain";
   datasets: BackupDatasets;
 }
@@ -42,7 +42,7 @@ export interface EncryptedBackupFile extends BackupEnvelope, EncryptedPayload {
   encoding: typeof ENCRYPTED_ENCODING;
 }
 
-export const ENCRYPTED_ENCODING = "aes-256-gcm";
+const ENCRYPTED_ENCODING = "aes-256-gcm";
 
 export type ReadBackupResult =
   | { status: "ok"; datasets: BackupDatasets; exportedAt: string }

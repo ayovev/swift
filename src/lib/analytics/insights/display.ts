@@ -11,7 +11,7 @@
 import { PV_LONG_GAP_DAYS, PV_MIN_SESSIONS_PER_SIDE } from "../insightConfig";
 import type { MoveUp, ProgressHeadline } from "./headline";
 import type { ProgressSession, ProgressSubject } from "./sessions";
-import { REPS_PER_ROUND, parseRoundsReps } from "./roundsReps";
+import { REPS_PER_ROUND } from "./roundsReps";
 import { roundHalfAway, type ProgressVerdict } from "./verdict";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
@@ -59,7 +59,7 @@ export function formatSession(subject: ProgressSubject, session: ProgressSession
 }
 
 /** What follows a lift's pounds: the value is an estimate, and the words never let it read as a load that was lifted. */
-export const EST_1RM = "est. 1RM";
+const EST_1RM = "est. 1RM";
 
 /** "225 × 5", the logged set behind a lift session's estimate, or null for a benchmark. */
 export function loggedSetText(session: ProgressSession): string | null {
@@ -163,7 +163,7 @@ export function factsLine(subject: ProgressSubject): string {
 }
 
 /** Used by tests and the view to read a Rounds + Reps display. */
-export { parseRoundsReps, roundsReps };
+export { roundsReps };
 
 // ── The headline's words ────────────────────────────────────────────────────
 

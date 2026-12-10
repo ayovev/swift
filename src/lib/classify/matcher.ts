@@ -57,7 +57,7 @@
  * ---------------------------------------------------------------------------
  */
 
-export type MatchMode = "substring" | "token";
+type MatchMode = "substring" | "token";
 
 export interface MatchRule {
   /** The phrase to look for. MUST be lowercase; `text` is lowercased too. */

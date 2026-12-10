@@ -172,7 +172,7 @@ export interface ModalityBucketShare {
   G: number;
 }
 
-export interface ModalityStacked {
+interface ModalityStacked {
   modality_names: readonly Modality[];
   bucket_shares: ModalityBucketShare[];
 }

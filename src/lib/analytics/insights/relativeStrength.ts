@@ -26,7 +26,7 @@ import { valueAt, type BodyReading } from "./bodyContext";
 import type { ProgressSubject } from "./sessions";
 import { dayNumber, roundHalfAway } from "./verdict";
 
-export type WeightSource = "exact" | "interpolated" | "nearby" | "distant";
+type WeightSource = "exact" | "interpolated" | "nearby" | "distant";
 
 export interface BodyWeightAt {
   weightLb: number;

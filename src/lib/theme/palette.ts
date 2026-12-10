@@ -70,7 +70,7 @@ export function getSwatch(id: AccentId): AccentSwatch {
 }
 
 export const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
-export type Shade = (typeof SHADES)[number];
+type Shade = (typeof SHADES)[number];
 
 /**
  * Perceptual lightness per shade. Evenly spaced in OKLCH, so the ramp reads as

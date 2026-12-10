@@ -282,5 +282,3 @@ export function classifyMovements(movements: MovementHit[]): ModalityClassificat
 export function movementsFor(movements: readonly MovementHit[], modality: Modality): string[] {
   return movements.filter((m) => m.modality === modality).map((m) => m.label);
 }
-
-export type { MovementEntry };

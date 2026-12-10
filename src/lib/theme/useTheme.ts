@@ -19,7 +19,7 @@ import {
 } from "./palette";
 
 /** A stock swatch, or the coach's brand color (only while one is set). */
-export type AccentChoice = AccentId | typeof BRAND_ACCENT_ID;
+type AccentChoice = AccentId | typeof BRAND_ACCENT_ID;
 
 /** What the user picked. "system" follows the OS, and keeps following it. */
 export type ModePreference = ThemeMode | "system";

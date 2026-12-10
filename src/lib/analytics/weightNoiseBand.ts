@@ -42,7 +42,7 @@ import type { InBodyRow } from "@/types/inbody";
  * Pure: raw scans in, a value out. No athlete identity, no state.
  */
 
-export type NoiseMethod = "paired-scans" | "residual" | "default";
+type NoiseMethod = "paired-scans" | "residual" | "default";
 
 export interface WeightNoiseBand {
   status: "ok" | "insufficient";

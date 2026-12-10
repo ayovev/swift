@@ -28,7 +28,7 @@ export interface PrItem {
   display: string;
 }
 
-export interface ChangeItem {
+interface ChangeItem {
   entry: TimelineEntry;
   /** The before and after for an entry the athlete changed; null for something that happened, which gets no comparison. */
   verdict: EntryVerdict | null;
