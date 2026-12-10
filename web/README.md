@@ -52,7 +52,7 @@ npm run trace:wordmark  # re-trace the wordmark in each page's HTML source (src/
   above the Intake card to the foot of the Month by month card, with no scrolling (the page is shorter than the window, so a
   scroll would clamp and shift the cut). Then check
   the home page's phone crop of Overview (the comment above it in `src/pages/index.astro` gives the region), and render
-  the link-preview image again (`npm run render:og`), which crops Overview's totals row.
+  the link-preview image again (`npm run render:og`) only if the figures in its dark band (`FIGURES` in `scripts/renderOgImage.ts`) no longer match what the app shows for the sample.
 - **TypeScript 6, not 7.** `astro check` doesn't support TypeScript 7 yet. The app at the root stays on 7.
 
 ## Before tryswift.io serves this site

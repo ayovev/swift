@@ -65,7 +65,9 @@ function buildScan(date: Dayjs, firstDate: Dayjs, spanDays: number): InBodyRow {
   const noise = (purpose: string, amplitude: number) =>
     (rngFor(dateKey, purpose)() - 0.5) * 2 * amplitude;
 
-  const weight = clamp(lerp(198, 182, trend) + noise("weight", 1.5), 120, 320);
+  // The 183 end point puts the last scan near 182 lb, which is the figure in the site's link-preview image
+  // (`web/scripts/renderOgImage.ts`): re-render it if this changes.
+  const weight = clamp(lerp(198, 183, trend) + noise("weight", 1.5), 120, 320);
   const bodyFatPct = clamp(lerp(24, 15, trend) + noise("bf-pct", 0.6), 6, 40);
   const skeletalMuscleMass = clamp(lerp(74, 82, trend) + noise("smm", 0.8), 40, 140);
   const softLeanMass = clamp(lerp(128, 140, trend) + noise("slm", 1), 60, 220);
