@@ -39,4 +39,8 @@ needs what, and `tests/lazySplit.test.ts` fails if a static import undoes any of
   reachable. That chain was real once: `weighIns` -> `bodyContext` -> `display` -> `sessions` -> `liftSubjects` -> `buildDashboardData` -> the lexicon,
   broken by moving `REPS_PER_ROUND` and `parseRoundsReps` into `insights/roundsReps.ts`. Keep that file, and anything the upload screen imports, free of
   imports from the pipeline.
+- **The food diary's parsers are fetched on first use, and pdf.js only for a PDF.** `App.tsx` imports `lib/nutrition/readNutritionFile.ts`
+  on demand, and it imports the MyFitnessPal CSV parser or the Cal AI reader by what the file is. pdf.js (`lib/nutrition/readPdfText.ts`, about
+  445 kB, plus a worker of about 1.3 MB) is the largest download in the app and no visit pays for it unless a PDF is picked. Its worker is served
+  from our own origin, which the CSP's `worker-src 'self'` already allows. `tests/lazySplit.test.ts` pins both seams.
 - **Not split, left for later:** `react-day-picker` and `date-fns` ride in the Dashboard chunk with the Settings page and date picker.

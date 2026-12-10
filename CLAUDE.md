@@ -39,16 +39,16 @@ Run tests from the repo root: `tests/fixtures/sampleRows.ts` resolves the sample
    own origin, not an upload of anyone's log.
 
    The one deliberate exception to "nothing persists" is still local-only: an athlete's uploaded
-   rows (SugarWOD and, separately, InBody and the MyFitnessPal daily totals) are cached in the browser's own IndexedDB
+   rows (SugarWOD and, separately, InBody and the food diary's daily totals from MyFitnessPal or Cal AI) are cached in the browser's own IndexedDB
    (`src/lib/storage/`) purely so a reload doesn't force a re-upload. It doesn't relax the rule
    above — the data still never leaves the browser, and there is still no backend or account
    behind it. "Start over" (in the dashboard's Settings page, calling `App.tsx`'s `reset()`)
    wipes it via `idbClearAll()` — gated behind a confirmation dialog whenever real data is
    loaded, since it's the one control that clears everything at once (see "Architecture: app
    state and local persistence" below) — and the bundled sample file is deliberately never
-   written to this store, so demo mode never leaves anything behind. Two narrower controls —
-   "Replace file" for the workout log and for InBody, both on the dashboard's Settings page
-   (the InBody one also on the Body composition view) — let an athlete bring in a fresh CSV without
+   written to this store, so demo mode never leaves anything behind. Narrower controls —
+   "Replace file" for the workout log, InBody and the food diary, all on the dashboard's Settings page
+   (InBody's also on the Body composition view, the food diary's on Nutrition) — let an athlete bring in a fresh file without
    wiping anything else. They call the exact same upload handlers a first upload uses, so only
    the one dataset being replaced changes. Backup download/restore (Settings; restore also on the
    landing page) is the same stance: Download saves a file to the athlete's own disk and Restore
@@ -451,7 +451,7 @@ smoothing. Analytics: `weigh_in_saved`, `weigh_in_deleted` and `weigh_in_delete_
 ## Architecture: nutrition
 
 `docs/nutrition.md` is the requirements document and its "Build status" says what is built; read it before changing anything here. An athlete can add a
-MyFitnessPal Nutrition Summary export, a third upload beside SugarWOD and InBody with its own state (`NutritionState`, `types/nutrition.ts`) and parser,
+food diary (a MyFitnessPal Nutrition Summary CSV or a Cal AI report PDF), a third upload beside SugarWOD and InBody with its own state (`NutritionState`, `types/nutrition.ts`) and parser,
 never joined to either. Step 1 (the file, the day rules, storage, sync and backup, and its row in Settings) and step 2 (the Nutrition section, one view,
 `NutritionTab.tsx`, tab id `nutrition`, from `buildNutritionData`) and step 3 (Insights → Protein and Intake and weight, `NutritionInsightsTab.tsx`, tab ids
 `protein` and `intake-weight`, from `insights/nutritionInsights.ts`; read its header comment) are built. The rules that apply everywhere:
@@ -532,7 +532,7 @@ home. Read the header comments of the files named here before moving anything be
   onto their own row, which scrolls sideways under `sm` with a fade at an edge that has more, and the selected section scrolled
   into view: six did not fit at phone width). Overview (the front page, on its own), Training (Workouts, Lifts and Movements, then the ten GPP
   domains and three modalities — a classification of those same workouts, not separate
-  data, which is what their group headers are there to say), Nutrition (one view: the daily totals from MyFitnessPal), Body (Body composition) and Insights
+  data, which is what their group headers are there to say), Nutrition (one view: the food diary's daily totals, from MyFitnessPal or Cal AI), Body (Body composition) and Insights
   (Progress, Timeline, Relative strength, Protein, Intake and weight) and Reports (the Progress report, a printable page; see "Architecture: reports"). Each section
   link carries a decorative lucide icon (`SECTION_ICONS` in `SectionNav.tsx`, `aria-hidden`, shown from `sm` up so the phone row is unchanged), as
   Settings does. Sections only, on purpose: the Training row has no width to spare, and sixteen look-alike icons would not tell the ten domains apart. The
@@ -598,7 +598,7 @@ in `tests/landingSplash.test.tsx`.
 
 **A view waiting on something shows an empty state, not a bare dropzone** (`dashboard/EmptyState.tsx`). Body composition and Nutrition, before their file, show
 `FileEmptyState`: the source, a title saying what the view shows, the points it shows once the file is in (only what the page really has), one filled button that
-opens the picker, which file to choose, the export steps where they are verified (InBody yes; MyFitnessPal no, see `web/src/pages/export.astro`) and a gray sketch of the
+opens the picker, which file to choose, the export steps where they are verified (InBody yes; MyFitnessPal and Cal AI no, see `web/src/pages/export.astro`) and a gray sketch of the
 view, which is decoration (`aria-hidden`, no numbers, never focusable, hidden on a phone and in forced colors). The sketch rehearses the real charts' two gestures, without numbers: a hover moves a crosshair and a tooltip of gray bars, a mouse or pen drag shades a band (a finger only hovers, so it never steals a scroll), the Body composition rows share one pointer, and a line under it says what the gestures do once a file is in. The whole card also takes a dropped file, never the only way. Protein and
 Intake and weight without the file, and Relative strength, Protein and the Body and training report without a body weight, use the compact form (`CompactEmptyState`,
 `NeedsBodyWeight`), whose actions are the same handlers Settings uses: the InBody upload, and "Log a weigh-in", which opens the Body composition page.
@@ -699,10 +699,10 @@ age would nag a quarterly scanner forever. The snooze lives in `body-comp-meta` 
 
 ## Architecture: app state and local persistence
 
-`src/App.tsx` owns two independent state machines — `AppState` (SugarWOD rows) and
-`BodyCompState` (InBody rows, from `BodyCompTab.tsx`) — that are deliberately never joined as
+`src/App.tsx` owns three independent state machines — `AppState` (SugarWOD rows),
+`BodyCompState` (InBody rows, from `BodyCompTab.tsx`) and `NutritionState` (the food diary's days) — that are deliberately never joined as
 one row shape (see the comment above `handleBodyCompFile`). The Insights views
-do read both together, but as separate inputs to pure functions, never merged into one row. Both now sit on top of a browser-local persistence layer, `src/lib/storage/`,
+do read them together, but as separate inputs to pure functions, never merged into one row. All three sit on top of a browser-local persistence layer, `src/lib/storage/`,
 added after the app initially held everything in memory only.
 
 - **`idbStore.ts`** is the only file that touches `indexedDB` directly: one database
@@ -744,16 +744,16 @@ added after the app initially held everything in memory only.
 - **Removing one dataset**: Settings' "Your data" has a Remove (always behind a confirmation that says what stays and that an earlier backup is unchanged) for InBody, weigh-ins, the timeline and the nutrition log, through `App.tsx`'s `handleRemoveDataset`, which drops that one dataset from memory and from IndexedDB (`clear*` in each storage wrapper, over `idbDelete`) and touches nothing else. It is an unconditional writer like the `handleSynced*` ones and never looks at `state`, and the controls exist only for an upload. **The workout log has no Remove**: the dashboard needs it and a backup must contain it, so Start over is the way out. Its analytics event is the value-free `dataset_removed`, which does not say which dataset.
 - **The InBody file is dated like the workout log** (`body-comp-meta` in `bodyCompStorage.ts`: `uploadedAt`, a separate key so sync and backup keep validating bare rows). It is stamped when a file, a sync or a restore arrives, so an old backup can look fresher than it is; cleared with the rows by Remove and Start over; per-device. It exists for a future InBody nudge, which needs the upload's age (a last scan date cannot say it). Settings shows "added" for both files to an athlete only, since a coach is never nudged.
 - **Keep my data** (`lib/storage/persistence.ts`, shown in Settings for uploads only): asks the browser for persistent storage, because a browser can clear IndexedDB under pressure and Safari clears it after about a week without a visit, and with no accounts the cache and a backup file are the only copies. It reads and requests `navigator.storage` and nothing else, hides itself where the API is missing, and says so plainly when the browser refuses.
-- **Updating in place**: two controls let an athlete bring in a fresh CSV without touching
+- **Updating in place**: these controls let an athlete bring in a fresh file without touching
   anything else. "Replace file" for each dataset on the Settings page (`SettingsPage.tsx`),
-  plus the InBody one repeated on `BodyCompTab.tsx`'s ready state, are all `FilePickerButton`
+  plus the InBody one repeated on `BodyCompTab.tsx`'s ready state and the food diary's on `NutritionTab.tsx`, are all `FilePickerButton`
   (`src/components/dashboard/FilePickerButton.tsx`) — a plain click-to-browse trigger using the
   same hidden-`<input>` mechanics as `UploadDropzone` (including resetting the input's value so
   picking the same file twice still fires a change event), but without `UploadDropzone`'s
   drag-and-drop box, since this is a small utility action rather than the first-upload call to
-  action. Both call the exact same `handleFile`/`handleBodyCompFile` handlers a first upload
-  uses, so a re-upload fully replaces only its own dataset — the timeline and the other dataset
-  are untouched, exactly as they already were before these controls existed; no new
+  action. Each calls the exact same `handleFile`/`handleBodyCompFile`/`handleNutritionFile` handler a first upload
+  uses, so a re-upload fully replaces only its own dataset — the timeline and the other datasets
+  are untouched (a Cal AI PDF replaces a MyFitnessPal diary, and the other way round: one food diary at a time), exactly as they already were before these controls existed; no new
   data-merging logic needed.
 - **What's actually stored isn't the date range** — it's the *preset id* (`DateRangePreset`,
   `dateRange.ts`) plus concrete dates only for the `"custom"` case. Presets are anchored to
