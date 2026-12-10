@@ -20,7 +20,7 @@ import { findMoveUps, labelOf, type HeadlineLabel, type MoveUp } from "./headlin
 import type { ProgressSession, ProgressSubject } from "./sessions";
 import { judgeWindows, type ProgressVerdict } from "./verdict";
 
-export interface EntrySubjectResult {
+interface EntrySubjectResult {
   subject: ProgressSubject;
   /** Sessions on each side of the entry's start, before the window is cut. */
   during: number;
@@ -29,7 +29,7 @@ export interface EntrySubjectResult {
   verdict: ProgressVerdict | null;
 }
 
-export interface EntryMoveUp {
+interface EntryMoveUp {
   subject: ProgressSubject;
   moveUp: MoveUp;
 }

@@ -31,7 +31,7 @@ const BENCHMARK_SCORE_DIRECTION: Record<(typeof NAMED_BENCHMARKS)[number], Score
 };
 
 /** Which lift or benchmark an entry list is for. */
-export interface LiftSubject {
+interface LiftSubject {
   type: "lift" | "benchmark_wod";
   /** Display name, e.g. "Back Squat", "Grace". */
   name: string;
@@ -40,7 +40,7 @@ export interface LiftSubject {
 
 type ScoreDirection = "lower_better" | "higher_better";
 
-export interface DatedValue {
+interface DatedValue {
   date: Dayjs;
   value: number;
 }

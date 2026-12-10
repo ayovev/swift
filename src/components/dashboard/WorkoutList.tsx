@@ -24,7 +24,7 @@ const PAGE_SIZE = 50;
  * `text` with every case-insensitive occurrence of each phrase wrapped in <mark>. Plain substring search, like the classifier's own
  * engine (matcher.ts), so glued text such as "21-15-9DeadliftsPull-ups" still marks "deadlift".
  */
-export function Highlighted({ text, phrases }: { text: string; phrases: readonly string[] }) {
+function Highlighted({ text, phrases }: { text: string; phrases: readonly string[] }) {
   const lower = text.toLowerCase();
   const hits: [number, number][] = [];
   for (const p of phrases) {

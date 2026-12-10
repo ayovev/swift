@@ -55,7 +55,7 @@ export function ModalityBar({ split, classified }: { split: ModalitySplit; class
 }
 
 /** A modality's color as a small dot, for a label that sits next to a bar of that color. Decorative: the letter beside it carries the meaning. */
-export function ModalityDot({ m, className }: { m: Modality; className?: string }) {
+function ModalityDot({ m, className }: { m: Modality; className?: string }) {
   return <span className={cn("inline-block size-2 shrink-0 rounded-full", className)} style={{ backgroundColor: FIXED_MODALITY_COLORS[m] }} aria-hidden="true" />;
 }
 

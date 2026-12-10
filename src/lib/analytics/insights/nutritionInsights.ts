@@ -28,7 +28,7 @@ import { weightChange, type WeightChange } from "../overview";
 import type { BodyReading } from "./bodyContext";
 import { bodyWeightAt, type WeightSource } from "./relativeStrength";
 
-export type InsightGrouping = Extract<Granularity, "weekly" | "monthly">;
+type InsightGrouping = Extract<Granularity, "weekly" | "monthly">;
 
 /** A concrete period, both ends YYYY-MM-DD and inclusive. */
 export interface NutritionPeriod {
@@ -78,7 +78,7 @@ const mean = (xs: readonly number[]): number | null => (xs.length === 0 ? null :
 
 // ── Protein ──────────────────────────────────────────────────────────────
 
-export interface ProteinDay {
+interface ProteinDay {
   date: string;
   proteinG: number;
   weightLb: number;
@@ -89,7 +89,7 @@ export interface ProteinDay {
   approximate: boolean;
 }
 
-export interface ProteinBucket {
+interface ProteinBucket {
   bucket: string;
   countedDays: number;
   /** Mean over the bucket's counted days; null with none. */

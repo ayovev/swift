@@ -94,7 +94,7 @@ export interface NutritionAverages {
   fatG: number;
 }
 
-export interface NutritionBucket {
+interface NutritionBucket {
   bucket: string;
   /** Every day logged in the bucket, counted or not. */
   loggedDays: number;

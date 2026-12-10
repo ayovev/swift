@@ -12,7 +12,6 @@ import type {
   ModalityTrendPoint,
   ModalityWorkoutEntry,
 } from "@/types/modality";
-import type { SugarWodRow } from "@/types/sugarwod";
 
 /** Round to one decimal. */
 const r1 = (n: number): number => Math.round(n * 10) / 10;
@@ -152,5 +151,3 @@ export function buildModalityData(parsedRows: readonly ParsedRow[]): ModalityDat
     classified_count: classified.length,
   };
 }
-
-export type { SugarWodRow };

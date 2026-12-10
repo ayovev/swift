@@ -3,7 +3,7 @@ import { CsvValidationError } from "@/lib/csv/parseCsv";
 import { NUTRITION_COLUMNS, NUTRITION_REQUIRED_COLUMNS, type NutritionDay } from "@/types/nutrition";
 
 /** MyFitnessPal writes dates as YYYY-MM-DD. Cheap shape check only. */
-export const DATE_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
+const DATE_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
 
 const EMPTY_MESSAGE = "That file is empty — there's nothing in it to read.";
 
@@ -67,7 +67,7 @@ export function looksLikeKilojoules(days: readonly NutritionDay[]): boolean {
  * unreadable date or amount is dropped, as the other parsers drop unreadable rows; only the five columns in
  * `NUTRITION_COLUMNS` are read, so nothing else in the row survives this function.
  */
-export function totalByDay(rows: readonly Record<string, string | undefined>[]): NutritionDay[] {
+function totalByDay(rows: readonly Record<string, string | undefined>[]): NutritionDay[] {
   const byDate = new Map<string, NutritionDay>();
   for (const row of rows) {
     const date = (row[NUTRITION_COLUMNS.date] ?? "").trim();

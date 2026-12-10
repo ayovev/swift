@@ -16,7 +16,7 @@ const KEY = "swift.analytics";
 export type AnalyticsChoice = "on" | "off";
 
 /** Why analytics is on or off: what Settings says next to the switch. */
-export type AnalyticsReason = "choice" | "browser-signal" | "default";
+type AnalyticsReason = "choice" | "browser-signal" | "default";
 
 export interface AnalyticsPreference {
   enabled: boolean;
@@ -36,7 +36,7 @@ function readChoice(): AnalyticsChoice | null {
 }
 
 /** True when the browser asks sites not to track it. `doNotTrack` is "1" in most browsers, "yes" in some older ones. */
-export function browserPrivacySignal(): boolean {
+function browserPrivacySignal(): boolean {
   if (typeof navigator === "undefined") return false;
   const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
   const dnt = nav.doNotTrack;

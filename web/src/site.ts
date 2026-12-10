@@ -15,7 +15,7 @@ export const DEMO_URL = `${APP_URL}/?demo`;
 /** Where pilot gyms and visitors write to: the Contact page and the privacy policy. */
 export const CONTACT_EMAIL = "team@tryswift.io";
 
-export const GITHUB_URL = "https://github.com/ayovev/swift";
+const GITHUB_URL = "https://github.com/ayovev/swift";
 
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
 

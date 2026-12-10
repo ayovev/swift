@@ -20,7 +20,7 @@ import { REPS_PER_ROUND, parseRoundsReps } from "./roundsReps";
 import { parseNumericField, parseWorkoutDate } from "../scanParsing";
 import type { SugarWodRow } from "@/types/sugarwod";
 
-export type SubjectStatus = "RX" | "SCALED";
+type SubjectStatus = "RX" | "SCALED";
 
 export interface ProgressSession {
   /** YYYY-MM-DD */
@@ -78,7 +78,7 @@ const EXPLICIT_RM = /(\d+)\s*-?\s*rm\b/i;
 const LADDER = /\d+(?:-\d+){2,}/;
 
 /** A session whose text names an explicit rep max or a rep ladder (not the "5x3" shorthand `parseRepMax` also reads). */
-export function isMaxEffort(text: string): boolean {
+function isMaxEffort(text: string): boolean {
   return EXPLICIT_RM.test(text) || LADDER.test(text);
 }
 

@@ -362,7 +362,7 @@ function slotAt(e: React.PointerEvent<Element>, count: number, layout: "bars" | 
   return Math.min(count - 1, Math.max(0, i));
 }
 
-export function useSketchPointer(count: number, layout: "bars" | "points"): SketchPointer {
+function useSketchPointer(count: number, layout: "bars" | "points"): SketchPointer {
   const [hover, setHover] = useState<number | null>(null);
   const [band, setBand] = useState<readonly [number, number] | null>(null);
   const anchor = useRef<number | null>(null);

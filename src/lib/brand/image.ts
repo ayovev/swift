@@ -12,8 +12,8 @@ import { dominantColors } from "./color";
 
 export type LogoType = "image/png" | "image/jpeg" | "image/webp";
 
-export const MAX_INPUT_BYTES = 5 * 1024 * 1024;
-export const MAX_EDGE = 512;
+const MAX_INPUT_BYTES = 5 * 1024 * 1024;
+const MAX_EDGE = 512;
 /** The stored data URL is held under this, in characters, so localStorage stays small. */
 export const MAX_STORED_CHARS = 150_000;
 
@@ -27,7 +27,7 @@ export class LogoError extends Error {
   }
 }
 
-export function logoErrorMessage(reason: LogoErrorReason): string {
+function logoErrorMessage(reason: LogoErrorReason): string {
   switch (reason) {
     case "not_an_image":
       return "That file isn't a PNG, JPEG or WebP image.";
