@@ -863,7 +863,7 @@ The copy in this app reads like a training partner who's good with data, not a c
 to motivate you. That's a deliberate stance, not an accident: the person exporting a SugarWOD
 CSV already tracks their own training and doesn't need to be sold on why it matters, so the
 UI never performs enthusiasm on their behalf. The landing page's own tagline (the Swift Design System's positioning line) says it
-in one line: "Training insights, no strings attached."
+in one line: "Athlete insights, no strings attached." (it was "Training insights" until the app also read body and food files; `web/src/site.ts` has the note on reverting)
 
 - **State what's true; don't cheer for it.** `OverviewTab.tsx`'s stat labels ("days
   trained", "most recent PR") and `HowItWorks.tsx`'s steps describe what happened in plain

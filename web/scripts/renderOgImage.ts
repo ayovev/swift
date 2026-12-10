@@ -21,7 +21,7 @@ const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright") as typeof import("playwright");
 
-const TAGLINE = "Training insights, no strings attached.";
+const TAGLINE = "Athlete insights, no strings attached."; // keep in step with TAGLINE in src/site.ts
 const WIDTH = 1200;
 const HEIGHT = 630;
 const PAD = 72;

@@ -19,7 +19,15 @@ const GITHUB_URL = "https://github.com/ayovev/swift";
 
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
 
-export const TAGLINE = "Training insights, no strings attached.";
+/**
+ * The positioning line, repeated in the app (index.html, Landing.tsx, Splash.tsx's screen-reader heading, public/manifest.webmanifest),
+ * the README and the link-preview image (scripts/renderOgImage.ts). Change them together, then run `npm run render:og`.
+ *
+ * It was "Training insights, no strings attached." until the app also read body scans and a food diary beside the log. "Training"
+ * named only the log; "athlete" names the person all three files describe, and implies no cause between them. To go back, restore
+ * that wording in each place above.
+ */
+export const TAGLINE = "Athlete insights, no strings attached.";
 
 /**
  * The header's links. Every page in src/pages that a visitor should find is reachable from here or the footer.

@@ -118,12 +118,12 @@ export function Landing({
       <main className="mx-auto w-full max-w-5xl px-5 pb-24">
         <section className="mx-auto max-w-2xl pt-12 text-center sm:pt-20">
           <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
-            Training insights, no strings attached.
+            Athlete insights, no strings attached.
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground">
             {isCoach
-              ? "Upload the SugarWOD export an athlete sends you and see what their workouts add up to — how often they showed up, what got heavier, and which of the ten physical skills their training has been building."
-              : "Upload your SugarWOD export and see what years of workouts add up to — how often you showed up, what got heavier, and which of the ten physical skills your training has actually been building."}
+              ? "Upload the SugarWOD export an athlete sends you and see what their workouts add up to — how often they showed up, what got heavier, and which of the ten physical skills their training has been building. An InBody file or a food diary can be added once it's open."
+              : "Upload your SugarWOD export and see what years of workouts add up to — how often you showed up, what got heavier, and which of the ten physical skills your training has actually been building. An InBody file or a food diary can be added once you're in."}
           </p>
 
           <div className="mt-9">

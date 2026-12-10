@@ -1,6 +1,8 @@
 # Swift
 
-*Training insights, no strings attached.*
+*Athlete insights, no strings attached.*
+
+<!-- The tagline was "Training insights, no strings attached." until body scans and a food diary joined the log. The reason and every place to restore it are in the comment above TAGLINE in web/src/site.ts. -->
 
 [![CI](https://github.com/ayovev/swift/actions/workflows/ci.yml/badge.svg)](https://github.com/ayovev/swift/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)

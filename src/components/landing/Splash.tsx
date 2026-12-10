@@ -151,7 +151,7 @@ export function Splash({ onChoose }: SplashProps) {
       aria-label="Choose how you'll use Swift"
       className="flex min-h-svh flex-col overflow-hidden md:flex-row"
     >
-      <h1 className="sr-only">Swift. Training insights, no strings attached.</h1>
+      <h1 className="sr-only">Swift. Athlete insights, no strings attached.</h1>
       {SIDES.map((side) => {
         const dismissed = chosen !== null && chosen !== side.audience;
         return (
