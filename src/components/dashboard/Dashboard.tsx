@@ -595,8 +595,10 @@ export function Dashboard({
           </ViewPanel>
         </Tabs>
 
+        {/* Only the classification note lives here. A privacy line used to close every page; the scope row's "Stored in this
+            browser only" already says it on every view (and Settings in its own words), and in sample mode it was not true. */}
+        {showsClassificationNote ? (
         <footer className={cn("mt-12 border-t border-border pt-6 text-xs leading-relaxed text-muted-foreground", reportPage && "print:hidden")}>
-          {showsClassificationNote ? (
             <p className="max-w-3xl">
               Workouts are classified automatically from their names and descriptions, so a workout
               can land somewhere surprising if your gym names things unusually — every tab shows its
@@ -611,9 +613,8 @@ export function Dashboard({
                 </>
               ) : null}
             </p>
-          ) : null}
-          <p className={cn(showsClassificationNote && "mt-3")}>Your files never left this browser.</p>
         </footer>
+        ) : null}
       </main>
     </div>
   );

@@ -553,8 +553,9 @@ describe("App — local persistence", () => {
 
 describe("App — page footer", () => {
   // The classification note explains views built from classified workouts (Training, and Overview's M/W/G chart);
-  // on Body, Insights, Reports and Settings it was noise on every page. The privacy line stays everywhere.
-  it("shows the classification note on Overview and Training only, and the privacy line everywhere", async () => {
+  // on Body, Insights, Reports and Settings it was noise on every page. There is no footer privacy line: the scope row's
+  // "Stored in this browser only" says it on every view.
+  it("shows the classification note on Overview and Training only, and no footer elsewhere", async () => {
     await saveWorkoutRows((await loadSampleRows()).slice(0, 5));
     renderApp();
     await findDashboard();
@@ -566,11 +567,12 @@ describe("App — page footer", () => {
       fireEvent.click(screen.getByRole("button", { name: section }));
       await screen.findByRole("heading", { level: 1 });
       expect(note()).not.toBeInTheDocument();
-      expect(screen.getByText("Your files never left this browser.")).toBeInTheDocument();
+      expect(screen.queryByText(/never left this browser/)).not.toBeInTheDocument();
+      expect(screen.getByText("Stored in this browser only")).toBeInTheDocument();
     }
     await openSettings();
     expect(note()).not.toBeInTheDocument();
-    expect(screen.getByText("Your files never left this browser.")).toBeInTheDocument();
+    expect(screen.queryByText(/never left this browser/)).not.toBeInTheDocument();
   });
 });
 
