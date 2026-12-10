@@ -443,17 +443,17 @@ export default function App() {
     void saveBodyCompMeta(meta);
   }, []);
 
-  // The MyFitnessPal file: a third upload, independent of the other two, with its own state and parser (fetched on first use,
-  // since only this handler needs it). Only the daily totals survive the parse (types/nutrition.ts). Persisted only when the
+  // The food diary (a MyFitnessPal CSV or a Cal AI PDF): a third upload, independent of the other two, with its own state and
+  // parsers (fetched on first use, since only this handler needs them). Only the daily totals survive the parse (types/nutrition.ts). Persisted only when the
   // workout log is a real upload, for the reason handleBodyCompFile gives.
   const handleNutritionFile = useCallback((file: File) => {
     setNutrition({ status: "loading" });
     void (async () => {
       try {
-        const { parseNutritionCsv } = await import("@/lib/csv/parseNutritionCsv");
-        const days = await parseNutritionCsv(file);
+        const { readNutritionFile } = await import("@/lib/nutrition/readNutritionFile");
+        const { days, source } = await readNutritionFile(file);
         setNutrition({ status: "ready", days });
-        const meta: NutritionMeta = { uploadedAt: new Date().toISOString() };
+        const meta: NutritionMeta = { uploadedAt: new Date().toISOString(), source };
         setNutritionMeta(meta);
         if (state.status === "ready" && state.source === "upload") {
           void saveNutritionDays(days);

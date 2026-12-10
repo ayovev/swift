@@ -43,6 +43,7 @@ function renderSheet(source: DataSource, onReset = vi.fn(), extra: Partial<Compo
         onNutritionFile={vi.fn()}
         onSyncedNutrition={vi.fn()}
         nutritionUploadedAt={null}
+        nutritionSource={null}
         onReset={onReset}
         onRemoveDataset={vi.fn()}
         uploadedAt={null}

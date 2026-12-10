@@ -47,6 +47,19 @@ Measured on one real export (another athlete's, used to learn the format and not
 - A few days hold one meal only, far below a normal day.
 - The first few days of the log are several times a normal day (the athlete learning portion sizes, probably). They would dominate any average.
 
+## The Cal AI report
+
+Cal AI exports a PDF report, not a CSV. Measured on one real report (another person's, used to learn the format and not committed to this repository; `tests/fixtures/cal-ai-report-synthetic.pdf` is an invented report in the same layout, made by `scripts/generate-cal-ai-fixture.ts`).
+
+- **A real text layer.** Cal AI prints the report from a web page, so every number is text and pdf.js reads it in the browser. No AI step and no upload: an athlete adds the PDF the way they add a CSV.
+- **Summary pages first**: the person's name, birth date, gender, height and weights, a weight history, and weekly sums over irregular spans. None of it is read.
+- **Then a block per logged day**: the date on its own line ("May 8, 2025"), a header row (Foods, Calories, Protein, Carbs, Fat, Fiber, Sugar, Sodium, Time), one row per food, and a closing line ("TOTAL Calories eaten: N Calories burned: N Net (eaten-burned): N"). A day can run onto the next page, where the header row repeats; a long food name wraps onto lines of its own.
+- **Every day checks itself.** In the report measured the food rows add up exactly to calories eaten on every day, and the macros account for the calories (4/4/9) to within one percent. Swift refuses the whole file if any day's rows do not add up, because a row it failed to read would otherwise be a quietly wrong day.
+- **Calories eaten is the day's figure.** Burned and net are not read (no expenditure, as for MyFitnessPal).
+- **Only the four totals are kept.** Food names, times, fiber, sugar and sodium are discarded on read, as MyFitnessPal's extra columns are. The days are the same `NutritionDay` either file gives, so every rule and view below applies unchanged.
+- **One report seen**, in English, with US dates, grams and calories. A report laid out otherwise is refused with a plain sentence, never guessed at. A kilojoule report would be converted by the same check as the CSV.
+- **pdf.js is the largest download in the app** and is fetched only when a PDF is picked; its worker is served from our own origin, which the CSP already allows.
+
 ## What the data can support
 
 | Question | What Swift shows | What it does not claim |
@@ -115,4 +128,5 @@ Measured on one real export (another athlete's, used to learn the format and not
 - Step 1: built. N1 to N9 and N16. The parser, the day rules, storage, sync, backup, Remove, Start over and the Settings row with Add or Replace file. The thresholds are checked on one athlete's export only. A kilojoule export has not been seen, so N4 rests on the arithmetic alone.
 - Step 2: built. N10 to N12. The view (`src/components/dashboard/NutritionTab.tsx`, from `buildNutritionData`) shows the file's facts, the average counted day, days logged and counted per bucket, the four daily averages per bucket as charts or a table, and the days left out with their reason. Days are judged against the whole history, so a date range never changes which days count. A thin bucket (few counted days) has no special mark yet, unlike the share charts. The section row now scrolls sideways under 640px, since six sections do not fit at phone width.
 - Step 3: built. N13 to N15. Protein and Intake and weight are `src/components/dashboard/NutritionInsightsTab.tsx`, from `src/lib/analytics/insights/nutritionInsights.ts`. Each takes its own period from the app's presets, the last six months by default, grouped by week for three months or less and by month otherwise. Protein divides each counted day's protein by body weight that day through Relative strength's ladder, and marks a day whose weight comes from a distant reading as approximate. Intake and weight draws calories and body weight as two charts on one x axis, not one chart with two y axes, and states the weight change as first reading to last inside each period, with the noise band. Neither view relates the two in a sentence.
+- Cal AI: built. The nutrition picker takes a MyFitnessPal CSV or a Cal AI PDF, told apart by the file's first bytes (`src/lib/nutrition/readNutritionFile.ts`), and both become the same days. Settings names the app when this browser read the file, and says "Food diary" after a sync or restore, which carry no app. The views and copy say "food diary" where either app is meant. Export steps are not written for either app.
 - Marketing site: done. For athletes asks the two questions (protein, and intake beside weight); the FAQ says what is read from the file and that there is no target; the export guide names the Nutrition-Summary file without numbered steps, since no one behind Swift has walked MyFitnessPal's export menus; Pricing, Privacy and the Trust page list the dataset. Coaches and the home page say nothing about it, as athletes only and the home page's own rule require.

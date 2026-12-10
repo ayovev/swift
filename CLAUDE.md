@@ -68,7 +68,7 @@ Run tests from the repo root: `tests/fixtures/sampleRows.ts` resolves the sample
    the change is wrong, not the test.
 3. **The whole codebase is TypeScript.** No `.js`/`.jsx` source anywhere, config included
    (`vite.config.ts`, `tsconfig.*.json`). The one exception is `scripts/generate_parity_fixture.py`,
-   a dev-only run-once script that is not application code and is never bundled.
+   a dev-only run-once script that is not application code and is never bundled. (`scripts/generate-cal-ai-fixture.ts`, which prints the invented Cal AI report fixture, is TypeScript run by Node directly.)
 4. **The classifier is validated against a golden fixture.** `tests/fixtures/python_reference_output.json`
    was generated from the Python reference implementation in the Stride PoC over the
    sample export. Any change to the GPP keyword lists, the exclusion list, or the
@@ -456,6 +456,11 @@ never joined to either. Step 1 (the file, the day rules, storage, sync and backu
 `NutritionTab.tsx`, tab id `nutrition`, from `buildNutritionData`) and step 3 (Insights → Protein and Intake and weight, `NutritionInsightsTab.tsx`, tab ids
 `protein` and `intake-weight`, from `insights/nutritionInsights.ts`; read its header comment) are built. The rules that apply everywhere:
 
+- **Two apps, one dataset.** The food diary is a MyFitnessPal Nutrition Summary CSV or a Cal AI report PDF; `lib/nutrition/readNutritionFile.ts` tells them apart by
+  the file's first bytes and both become the same `NutritionDay[]`, so nothing after the parser knows which app it was (only the per-device `NutritionMeta.source`,
+  which names it in Settings). The Cal AI PDF is read in the browser by pdf.js (`lib/nutrition/readPdfText.ts`, the only file that imports it, fetched only for a
+  PDF; `tests/lazySplit.test.ts` pins that) into lines (`pdfLines.ts`) and day blocks (`calAiReport.ts`, read its header comment). Each day's rows must add up to its
+  "Calories eaten" line or the whole file is refused. Never an AI step: that would send a diary to a third party. No real report is committed; the fixture is invented.
 - **Daily totals only.** `parseNutritionCsv` (`lib/csv/parseNutritionCsv.ts`, fetched on first use) totals the export's rows (one per meal slot per
   logging session) into one `NutritionDay` per date: calories, protein, carbohydrate, fat. Meal names, log times, every other nutrient and the Note
   column are discarded on read, so they are never stored, synced, backed up or shown. Meal names are the athlete's own; nothing may assume

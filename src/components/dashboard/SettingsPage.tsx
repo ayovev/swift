@@ -49,7 +49,7 @@ import type { InBodyRow } from "@/types/inbody";
 import type { SugarWodRow } from "@/types/sugarwod";
 import type { TimelineEntry } from "@/types/timeline";
 import type { WeighIn } from "@/types/weighIn";
-import type { NutritionDay, NutritionState } from "@/types/nutrition";
+import { NUTRITION_FILE_ACCEPT, NUTRITION_SOURCE_NAMES, type NutritionDay, type NutritionSource, type NutritionState } from "@/types/nutrition";
 
 const MODES: { value: ModePreference; label: string; Icon: typeof Sun }[] = [
   { value: "light", label: "Light", Icon: Sun },
@@ -80,6 +80,8 @@ interface SettingsPageProps {
   onSyncedNutrition: (days: NutritionDay[]) => void;
   /** When the nutrition file was added (ISO), shown to an athlete like the other two files' dates. */
   nutritionUploadedAt: string | null;
+  /** Which app the stored food diary came from, when this browser read it (absent after a sync or restore). */
+  nutritionSource: NutritionSource | null;
   onReset: () => void;
   /** Drops one dataset from memory and storage (InBody, weigh-ins, timeline or nutrition), leaving the rest. */
   onRemoveDataset: (dataset: RemovableDataset) => void;
@@ -485,19 +487,20 @@ export function SettingsPage(props: SettingsPageProps) {
             detail={
               props.nutrition.status === "ready"
                 ? joinDetail([
-                    `MyFitnessPal · ${props.nutrition.days.length.toLocaleString()} ${props.nutrition.days.length === 1 ? "day" : "days"}`,
+                    `${props.nutritionSource ? NUTRITION_SOURCE_NAMES[props.nutritionSource] : "Food diary"} · ${props.nutrition.days.length.toLocaleString()} ${props.nutrition.days.length === 1 ? "day" : "days"}`,
                     `last ${formatDate(props.nutrition.days[props.nutrition.days.length - 1]!.date)}`,
                     showAdded && dayLabel(props.nutritionUploadedAt) ? `added ${dayLabel(props.nutritionUploadedAt)}` : null,
                   ])
                 : props.nutrition.status === "loading"
                   ? "Reading the file…"
-                  : "No MyFitnessPal file yet"
+                  : "No food diary yet"
             }
             action={
               <div className="flex items-center gap-2">
                 <FilePickerButton
                   onFile={props.onNutritionFile}
-                  ariaLabel={props.nutrition.status === "ready" ? "Replace file, MyFitnessPal" : "Add file, MyFitnessPal"}
+                  ariaLabel={props.nutrition.status === "ready" ? "Replace file, food diary" : "Add file, food diary"}
+                  accept={NUTRITION_FILE_ACCEPT}
                   className="h-8"
                 >
                   {props.nutrition.status === "ready" ? "Replace file" : "Add file"}

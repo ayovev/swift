@@ -32,10 +32,13 @@ describe("NutritionTab — no file", () => {
     const onFile = vi.fn();
     render(<NutritionTab state={{ status: "idle" }} granularity="monthly" range={null} onFile={onFile} />);
     const card = screen.getByRole("region", { name: "What you ate, day by day" });
-    expect(card).toHaveTextContent("no meal names, times or notes");
+    expect(card).toHaveTextContent("no foods, meal names, times or notes");
     expect(card).toHaveTextContent("Nutrition-Summary");
-    expect(screen.getByRole("button", { name: "Add your MyFitnessPal file" })).toBeInTheDocument();
-    // No export steps: nobody behind Swift has walked MyFitnessPal's export menus (web/src/pages/export.astro).
+    expect(card).toHaveTextContent("From Cal AI, the report PDF.");
+    expect(screen.getByRole("button", { name: "Add your food diary" })).toBeInTheDocument();
+    // The picker offers both apps' files; which one it is is read from the file itself (readNutritionFile.ts).
+    expect(card.querySelector('input[type="file"]')).toHaveAttribute("accept", ".csv,text/csv,.pdf,application/pdf");
+    // No export steps: nobody behind Swift has walked MyFitnessPal's or Cal AI's export menus (web/src/pages/export.astro).
     expect(screen.queryByRole("button", { name: "How to export" })).not.toBeInTheDocument();
     const file = new File(["Date,Calories\n"], "Nutrition-Summary.csv", { type: "text/csv" });
     fireEvent.drop(card, { dataTransfer: { files: [file], types: ["Files"] } });
@@ -105,7 +108,7 @@ describe("NutritionTab — a file", () => {
 
   it("forwards a replacement file", () => {
     const { onFile } = renderTab();
-    expect(screen.getByRole("button", { name: "Replace file, MyFitnessPal" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Replace file, food diary" })).toBeInTheDocument();
     const input = document.querySelector('input[type="file"]');
     if (!input) throw new Error("expected the replace control's file input");
     const file = new File(["Date,Calories\n"], "Nutrition-Summary.csv", { type: "text/csv" });

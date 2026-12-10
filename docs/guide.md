@@ -44,7 +44,7 @@ heavier load raised the ratio by and what a lower body weight raised it by ("Hea
 0.31×, lighter body weight raised the ratio 0.08×"; they add up to the rise, and a heavier
 body weight lowers it), beside the plain load and body weight, as numbers
 and never as a reason. **Protein** and **Intake and weight** need a MyFitnessPal
-export. Protein divides each counted day's protein by your body weight that day,
+export or a Cal AI report. Protein divides each counted day's protein by your body weight that day,
 as grams per pound. Intake and weight shows your average logged day beside the
 change in body weight from the first reading to the last, month by month (week
 by week for three months or less), on the same calendar and with no sentence
@@ -59,7 +59,7 @@ holds your workout list, Lifts (every lift, benchmark and PR), the ten GPP
 domains, the three modalities and a Movements view, where you can pick one
 movement or a whole family, such as every kind of clean, and narrow it to
 dumbbell, kettlebell or barbell when your workouts say which. **Nutrition** is
-your MyFitnessPal log, day by day. **Body** is body composition. **Insights** is
+your food diary (from MyFitnessPal or Cal AI), day by day. **Body** is body composition. **Insights** is
 Progress, Timeline, Relative strength, Protein and Intake and weight. **Reports**
 are printable pages. The date range and grouping
 sit under each page's title as a sentence you can click: "Showing all time,

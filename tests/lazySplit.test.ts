@@ -54,6 +54,15 @@ describe("the bundle split", () => {
     expect(staticImporters("useSyncSession")).toEqual(["components/sync/SyncDialog.tsx"]);
   });
 
+  it("loads pdf.js only when a Cal AI PDF is picked", () => {
+    // pdf.js and its worker are the largest download in the app; only a PDF needs them (lib/nutrition/readNutritionFile.ts).
+    const importers = sources.filter((s) => /from\s+["']pdfjs-dist[^"']*["']/.test(s.text)).map((s) => s.file);
+    expect(importers).toEqual(["lib/nutrition/readPdfText.ts"]);
+    expect(staticImporters("readPdfText")).toEqual([]);
+    expect(staticImporters("readNutritionFile")).toEqual([]);
+    expect(sources.find((s) => s.file === "lib/nutrition/readNutritionFile.ts")!.text).toMatch(/import\("\.\/readPdfText"\)/);
+  });
+
   it("loads PostHog after the first paint, never with the page", () => {
     const importers = sources.filter((s) => /^\s*import\s+(?!type\b)[^;]*?from\s+["']posthog-js["']/m.test(s.text)).map((s) => s.file);
     expect(importers).toEqual([]);

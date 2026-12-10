@@ -35,7 +35,7 @@ const groups: { title: string; items: Item[] }[] = [
         id: "other-apps",
         question: "Does it work with apps other than SugarWOD?",
         answer:
-          "For your workouts, not today: Swift reads SugarWOD's export. Beside it, Swift reads InBody's export for body composition and MyFitnessPal's for what you ate, and you can log weigh-ins by hand.",
+          "For your workouts, not today: Swift reads SugarWOD's export. Beside it, Swift reads InBody's export for body composition and MyFitnessPal's export or Cal AI's PDF report for what you ate, and you can log weigh-ins by hand.",
       },
       {
         id: "phone",
@@ -122,9 +122,9 @@ const groups: { title: string; items: Item[] }[] = [
       },
       {
         id: "myfitnesspal",
-        question: "What does Swift read from MyFitnessPal?",
+        question: "What does Swift read from MyFitnessPal or Cal AI?",
         answer:
-          "Each day's total calories, protein, carbohydrate and fat, and nothing else: no foods, meal names, times or notes. A day that looks only partly logged, or far bigger than your usual day, is left out of the averages and listed, so you can see which and why.",
+          "Each day's total calories, protein, carbohydrate and fat, and nothing else: no foods, meal names, times or notes, and none of the personal details on a Cal AI report's first pages. A Cal AI report is a PDF, and Swift reads it in your browser like any other file: it isn't uploaded, and no AI service sees it. A day that looks only partly logged, or far bigger than your usual day, is left out of the averages and listed, so you can see which and why.",
       },
       {
         id: "protein-target",

@@ -36,9 +36,10 @@ describe("both views without a file", () => {
     ] as const) {
       const onNutritionFile = vi.fn();
       const { container } = render(<View {...props({ nutrition: { status: "idle" }, onNutritionFile })} />);
-      expect(screen.getByRole("heading", { name: `${name} needs your MyFitnessPal file` })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: `${name} needs your food diary` })).toBeInTheDocument();
       expect(container).toHaveTextContent("Nutrition-Summary");
-      expect(screen.getByRole("button", { name: "Add your MyFitnessPal file" })).toBeInTheDocument();
+      expect(container).toHaveTextContent("your Cal AI report");
+      expect(screen.getByRole("button", { name: "Add your food diary" })).toBeInTheDocument();
       cleanup();
     }
   });

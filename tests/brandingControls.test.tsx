@@ -50,6 +50,7 @@ function renderSheet() {
         onNutritionFile={vi.fn()}
         onSyncedNutrition={vi.fn()}
         nutritionUploadedAt={null}
+        nutritionSource={null}
         onReset={vi.fn()}
         onRemoveDataset={vi.fn()}
         uploadedAt={null}

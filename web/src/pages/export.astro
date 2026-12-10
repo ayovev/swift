@@ -143,6 +143,22 @@ const videoClass = "mx-auto h-auto w-full max-w-sm rounded-2xl ring-1 ring-borde
     </div>
   </section>
 
+  {/*
+    Cal AI exports a PDF report, which the app reads in the browser (src/lib/nutrition/calAiReport.ts at the repo root). No
+    numbered steps, for the same reason as MyFitnessPal: nobody behind Swift has walked Cal AI's export menus yet.
+  */}
+  <section class="mt-24 grid gap-12 sm:mt-32 md:grid-cols-5 md:gap-12" aria-labelledby="cal-ai">
+    <div class="md:col-span-3">
+      <h2 id="cal-ai" class="text-sm font-medium text-muted-foreground">Cal AI: your food diary (optional)</h2>
+      <p class="mt-6 text-xl leading-snug tracking-tight">Adds each day's calories, protein, carbohydrate and fat.</p>
+      <p class="mt-4 text-pretty leading-relaxed text-muted-foreground">
+        Export your report from Cal AI. It is a PDF with a page for each day you logged food; add it to Swift as it is, with no
+        converting. Swift reads it in your browser and keeps only each day's totals from it. Use MyFitnessPal or Cal AI, not
+        both: a new file replaces the food diary you added before.
+      </p>
+    </div>
+  </section>
+
   <Section label="Once you have the file" id="after">
     <p class="max-w-2xl leading-relaxed text-muted-foreground">
       Open Swift and drop the CSV on the upload area. If something about the file is off (missing columns, no readable

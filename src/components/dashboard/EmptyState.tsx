@@ -31,6 +31,7 @@ export function FileEmptyState({
   which,
   steps,
   preview,
+  accept,
   children,
 }: {
   state: UploadPromptState;
@@ -47,6 +48,8 @@ export function FileEmptyState({
   /** How to get the file, opened from "How to export" when given. */
   steps?: readonly string[] | undefined;
   preview: "body" | "nutrition";
+  /** The file types the picker offers; a CSV when not given. */
+  accept?: string | undefined;
   /** One or two sentences under the title. */
   children: ReactNode;
 }) {
@@ -90,7 +93,7 @@ export function FileEmptyState({
 
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <FileButton onFile={onFile} loading={loading} label={buttonLabel} loadingLabel={loadingLabel} size="lg" />
+              <FileButton onFile={onFile} loading={loading} label={buttonLabel} loadingLabel={loadingLabel} size="lg" accept={accept} />
               <span className="hidden text-sm text-muted-foreground pointer-fine:inline">or drop it anywhere on this card</span>
             </div>
             <p className="text-xs text-muted-foreground">{which}</p>
@@ -203,12 +206,14 @@ export function FileButton({
   label,
   loadingLabel,
   size = "default",
+  accept = ".csv,text/csv",
 }: {
   onFile: (file: File) => void;
   loading?: boolean;
   label: string;
   loadingLabel: string;
   size?: "default" | "lg";
+  accept?: string | undefined;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   return (
@@ -220,7 +225,7 @@ export function FileButton({
       <input
         ref={inputRef}
         type="file"
-        accept=".csv,text/csv"
+        accept={accept}
         className="sr-only"
         tabIndex={-1}
         // The button is the control; this input is only what it clicks (as in FilePickerButton).

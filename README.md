@@ -36,7 +36,7 @@ There is no account to make and no server to send your file to.
 - **Relative strength.** Each lift's heaviest logged load against your body
   weight on the day, and how much of a change came from the load and how much
   from body weight.
-- **Nutrition beside training.** Add a MyFitnessPal export and see each day's
+- **Nutrition beside training.** Add a MyFitnessPal export or a Cal AI report and see each day's
   calories, protein, carbohydrate and fat, protein per pound of body weight,
   and average intake beside the change in body weight over the same months.
   Swift shows them side by side and never says one caused the other.
@@ -88,7 +88,7 @@ Your file never leaves your browser. There is no account and no server.
 
 | | |
 | --- | --- |
-| **Stays in your browser** | Your workout log, InBody history, nutrition log (daily totals from MyFitnessPal), weigh-ins, timeline entries, and your view settings, cached in the browser's own IndexedDB so a reload doesn't need a re-upload. **Start over** in Settings deletes all of it. |
+| **Stays in your browser** | Your workout log, InBody history, nutrition log (daily totals from MyFitnessPal or Cal AI), weigh-ins, timeline entries, and your view settings, cached in the browser's own IndexedDB so a reload doesn't need a re-upload. **Start over** in Settings deletes all of it. |
 | **Can leave your browser** | Anonymous usage events (a view was opened, a file loaded, a button used) with fixed names and coarse ranges. You can turn them off in **Settings → Privacy**, and they start off in a browser that sends Do Not Track or Global Privacy Control. Off means the analytics library is never even loaded. Settings lists everything that can be sent. Connection setup for device sync touches a public STUN server. |
 | **Never leaves your browser** | Workout text, movement names, notes, filenames, exact row counts, body-composition values, or any identifier for you. |
 
@@ -244,4 +244,4 @@ in [web/](web/README.md).
 [MIT](LICENSE). Fork it, read it, run your own copy.
 
 Swift is an independent project and is not affiliated with or endorsed by
-SugarWOD, InBody, MyFitnessPal or CrossFit.
+SugarWOD, InBody, MyFitnessPal, Cal AI or CrossFit.

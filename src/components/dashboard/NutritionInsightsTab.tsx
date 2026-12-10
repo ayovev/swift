@@ -19,7 +19,7 @@ import type { NutritionAverages } from "@/lib/analytics/nutrition";
 import type { WeightChange } from "@/lib/analytics/overview";
 import { pooledReadings, pooledScanRows } from "@/lib/analytics/weighIns";
 import type { InBodyRow } from "@/types/inbody";
-import type { NutritionState } from "@/types/nutrition";
+import { NUTRITION_FILE_ACCEPT, type NutritionState } from "@/types/nutrition";
 import type { WeighIn } from "@/types/weighIn";
 import { BodyCompLineChart } from "./charts/BodyCompLineChart";
 import { AXIS_PROPS, NUM_AXIS_WIDTH, niceAxisTicks, TIME_AXIS_PROPS } from "./charts/chartUtils";
@@ -57,15 +57,23 @@ const capitalized = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
 const PERIOD_HINT = "Your own period for this view. The Training date range doesn't apply here.";
 
-/** What either view shows before there is a MyFitnessPal file: what it needs, and the button that adds it here. */
+/** What either view shows before there is a food diary (MyFitnessPal or Cal AI): what it needs, and the button that adds it here. */
 function NeedsNutrition({ view, nutrition, onNutritionFile }: { view: string } & Pick<NutritionInsightsProps, "nutrition" | "onNutritionFile">) {
   return (
     <CompactEmptyState
       icon={<Utensils />}
-      title={`${view} needs your MyFitnessPal file`}
-      actions={<FileButton onFile={onNutritionFile} loading={nutrition.status === "loading"} label="Add your MyFitnessPal file" loadingLabel="Reading your food diary…" />}
+      title={`${view} needs your food diary`}
+      actions={
+        <FileButton
+          onFile={onNutritionFile}
+          loading={nutrition.status === "loading"}
+          label="Add your food diary"
+          loadingLabel="Reading your food diary…"
+          accept={NUTRITION_FILE_ACCEPT}
+        />
+      }
     >
-      <p>Add the file whose name starts with Nutrition-Summary, from your MyFitnessPal export. The same file fills the Nutrition page.</p>
+      <p>Add the Nutrition-Summary file from your MyFitnessPal export, or your Cal AI report. The same file fills the Nutrition page.</p>
       {nutrition.status === "error" ? (
         <Alert variant="destructive" className="mt-3">
           <AlertCircle className="size-4" aria-hidden="true" />

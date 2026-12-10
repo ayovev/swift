@@ -12,7 +12,7 @@ import { buildNutritionData, type NutritionAverages, type NutritionDayStatus } f
 import type { DateRange } from "@/lib/analytics/dateRange";
 import { bucketKey, formatBucketLabel, GRANULARITY_NOUN, type Granularity } from "@/lib/analytics/granularity";
 import { longDate } from "@/lib/analytics/insights/display";
-import type { NutritionState } from "@/types/nutrition";
+import { NUTRITION_FILE_ACCEPT, type NutritionState } from "@/types/nutrition";
 
 interface NutritionTabProps {
   state: NutritionState;
@@ -86,7 +86,7 @@ export function NutritionTab({ state, granularity, range, coverage, onSelectRang
         eyebrow={
           <>
             <Utensils className="size-4" aria-hidden="true" />
-            MyFitnessPal
+            MyFitnessPal or Cal AI
           </>
         }
         title="What you ate, day by day"
@@ -95,12 +95,13 @@ export function NutritionTab({ state, granularity, range, coverage, onSelectRang
           "Trends by week or month, and which days you logged",
           "Partly logged days left out of averages and listed, never hidden",
         ]}
-        buttonLabel="Add your MyFitnessPal file"
+        buttonLabel="Add your food diary"
         loadingLabel="Reading your food diary…"
-        which="The file whose name starts with Nutrition-Summary, in your MyFitnessPal export."
+        which="From MyFitnessPal, the file whose name starts with Nutrition-Summary. From Cal AI, the report PDF."
         preview="nutrition"
+        accept={NUTRITION_FILE_ACCEPT}
       >
-        Swift keeps each day's calories, protein, carbohydrate and fat, and nothing else from the file: no meal names, times or notes.
+        Swift keeps each day's calories, protein, carbohydrate and fat, and nothing else from the file: no foods, meal names, times or notes.
       </FileEmptyState>
     );
   }
@@ -114,14 +115,14 @@ export function NutritionTab({ state, granularity, range, coverage, onSelectRang
     <div className="flex flex-col gap-6">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-3 pb-2">
-          <CardTitle className="text-sm font-medium">MyFitnessPal</CardTitle>
-          <FilePickerButton onFile={onFile} ariaLabel="Replace file, MyFitnessPal">
+          <CardTitle className="text-sm font-medium">Food diary</CardTitle>
+          <FilePickerButton onFile={onFile} ariaLabel="Replace file, food diary" accept={NUTRITION_FILE_ACCEPT}>
             Replace file
           </FilePickerButton>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Each day's calories, protein, carbohydrate and fat from your MyFitnessPal export. Meal names, times and notes are not kept.
+            Each day's calories, protein, carbohydrate and fat from your food diary. Foods, meal names, times and notes are not kept.
           </p>
           <p className="text-sm tabular">
             {data.logged === 0

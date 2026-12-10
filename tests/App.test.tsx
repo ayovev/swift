@@ -13,6 +13,17 @@ import { loadViewPreferences, saveViewPreferences } from "@/lib/storage/viewPref
 import { loadWorkoutMeta, loadWorkoutRows, saveWorkoutMeta, saveWorkoutRows } from "@/lib/storage/workoutStorage";
 import { loadSampleInBodyCsvText, loadSampleInBodyRows } from "./fixtures/sampleInBodyRows";
 import { loadSampleCsvText, loadSampleRows } from "./fixtures/sampleRows";
+
+// pdf.js needs a real browser worker; the Cal AI parser itself is tested over a real PDF in calAiReport.test.ts. Here only the
+// lines it would read are stubbed, so the app's handling of a PDF upload is what is tested.
+vi.mock("@/lib/nutrition/readPdfText", () => ({
+  readPdfLines: async () => [
+    "March 2, 2026",
+    "Foods Calories Protein Carbs Fat Fiber Sugar Sodium Time",
+    "Oatmeal 310 9g 54g 6g 4g 8g 0mg 7:05am",
+    "TOTAL Calories eaten: 310 Calories burned: 0 Net (eaten-burned): 310",
+  ],
+}));
 import { logRow } from "./fixtures/rows";
 
 /** A GRACE with a score; the App tests only need a dated, classifiable row. */
@@ -231,7 +242,7 @@ describe("App — local persistence", () => {
     await saveWeighIns([{ date: "2026-11-01", weightLb: 190, source: "manual" }]);
     const { container, unmount } = renderApp();
     await openSettings();
-    expect(await screen.findByText("No MyFitnessPal file yet")).toBeInTheDocument();
+    expect(await screen.findByText("No food diary yet")).toBeInTheDocument();
     const inputs = container.querySelectorAll('input[type="file"]');
     const csv = nutritionCsv([
       { date: "2026-11-02", meal: "Breakfast", kcal: 600, fat: 20, carbs: 60, protein: 45, note: "private" },
@@ -257,9 +268,23 @@ describe("App — local persistence", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Remove nutrition log" }));
     await waitFor(async () => expect(await loadNutritionDays()).toBeUndefined());
     expect(await loadNutritionMeta()).toBeUndefined();
-    expect(await screen.findByText("No MyFitnessPal file yet")).toBeInTheDocument();
+    expect(await screen.findByText("No food diary yet")).toBeInTheDocument();
     expect(await loadWorkoutRows()).toEqual(rows);
     expect(await loadWeighIns()).toHaveLength(1);
+  });
+
+  it("reads a Cal AI report PDF into the same nutrition log, and names the app in Settings", { timeout: 20000 }, async () => {
+    await saveWorkoutRows((await loadSampleRows()).slice(0, 5));
+    const { container } = renderApp();
+    await openSettings();
+    expect(await screen.findByText("No food diary yet")).toBeInTheDocument();
+    const input = container.querySelectorAll('input[type="file"]')[2]!;
+    expect(input).toHaveAttribute("accept", ".csv,text/csv,.pdf,application/pdf");
+    fireEvent.change(input, { target: { files: [new File(["%PDF-1.7 ..."], "Cal AI Report.pdf", { type: "application/pdf" })] } });
+    await waitFor(async () => expect(await loadNutritionDays()).toHaveLength(1), { timeout: 8000 });
+    expect(await loadNutritionDays()).toEqual([{ date: "2026-03-02", kcal: 310, proteinG: 9, carbsG: 54, fatG: 6 }]);
+    expect((await loadNutritionMeta())?.source).toBe("cal-ai");
+    expect(await screen.findByRole("region", { name: "Your data" })).toHaveTextContent("Cal AI · 1 day · last Mar 2, 2026");
   });
 
   it("says plainly why a nutrition file was refused, and stores nothing", { timeout: 20000 }, async () => {
@@ -422,7 +447,7 @@ describe("App — local persistence", () => {
         expect(await loadWorkoutRows()).toBeUndefined();
         // Its generated nutrition log is shown in Settings, in memory only.
         await openSettings();
-        expect(await screen.findByRole("region", { name: "Your data" })).toHaveTextContent(/MyFitnessPal · [\d,]+ days/);
+        expect(await screen.findByRole("region", { name: "Your data" })).toHaveTextContent(/Food diary · [\d,]+ days/);
         expect(within(screen.getByRole("region", { name: "Your data" })).queryByRole("button", { name: "Remove, nutrition log" })).toBeNull();
         expect(await loadNutritionDays()).toBeUndefined();
       } finally {

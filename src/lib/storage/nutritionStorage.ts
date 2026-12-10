@@ -1,5 +1,5 @@
 import { idbDelete, idbGet, idbSet } from "./idbStore";
-import type { NutritionDay } from "@/types/nutrition";
+import type { NutritionDay, NutritionSource } from "@/types/nutrition";
 
 const KEY = "nutrition-days";
 const META_KEY = "nutrition-meta";
@@ -25,6 +25,11 @@ export function loadNutritionDays(): Promise<NutritionDay[] | undefined> {
  */
 export interface NutritionMeta {
   uploadedAt: string;
+  /**
+   * Which app's file it was, when this browser read the file itself. Absent after a sync or a restore (neither carries it) and
+   * on a file stored before Cal AI could be read; Settings then names no app.
+   */
+  source?: NutritionSource;
 }
 
 export function saveNutritionMeta(meta: NutritionMeta): Promise<void> {

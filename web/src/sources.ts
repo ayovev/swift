@@ -66,9 +66,19 @@ export const SOURCES: readonly Source[] = [
     keeps: "Only each day's totals. Foods, meal names, times and notes are discarded as the file is read.",
     stepsVerified: false,
   },
+  {
+    id: "cal-ai",
+    name: "Cal AI",
+    kind: "food",
+    file: "Your food diary, as its PDF report",
+    adds: "Each day's calories, protein, carbohydrate and fat.",
+    required: false,
+    keeps: "Only each day's totals. Foods, times and the details on the report's first pages are discarded as the PDF is read.",
+    stepsVerified: false,
+  },
 ];
 
-/** "SugarWOD, InBody and MyFitnessPal": the names in a sentence. */
+/** "SugarWOD, InBody, MyFitnessPal and Cal AI": the names in a sentence. */
 export function sourceNames(sources: readonly Source[] = SOURCES): string {
   const names = sources.map((s) => s.name);
   return names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;

@@ -526,6 +526,7 @@ export function Dashboard({
               onNutritionFile={onNutritionFile}
               onSyncedNutrition={onSyncedNutrition}
               nutritionUploadedAt={nutritionMeta?.uploadedAt ?? null}
+              nutritionSource={nutritionMeta?.source ?? null}
               onReset={onReset}
               onRemoveDataset={onRemoveDataset}
               uploadedAt={workoutMeta?.uploadedAt ?? null}
