@@ -17,7 +17,7 @@ import { DEMO_URL } from "../site";
  */
 
 const steps = [
-  "Your athlete sends you their SugarWOD export",
+  "Your athlete sends you their SugarWOD export, or a Swift backup with their scans and food diary",
   "You open it in Swift, in your browser",
   "You print a report, saved as a PDF",
   "Start over, and open the next athlete's file",
@@ -26,18 +26,18 @@ const steps = [
 const reports = [
   { term: "Progress", line: "Up, Down or No clear change for each lift over the period, with PRs and moves up to RX." },
   { term: "Training mix", line: "The ten physical skills, and the split between cardio, weightlifting and gymnastics." },
-  { term: "Body and training", line: "Body weight and InBody scans beside training. Side by side, never cause and effect." },
+  { term: "Body and training", line: "Body weight from InBody scans or weigh-ins, and lean and fat mass from scans, beside training. Side by side, never cause and effect." },
   { term: "Skills", line: "Skills done as prescribed, and which are new. Counts only, no score or grade." },
 ];
 ---
 
 <Base
   title="For coaches"
-  description="Open an athlete's SugarWOD export in Swift and print a report with your gym's logo, name and color. No accounts, and the athlete's data never leaves your browser."
+  description="Open an athlete's SugarWOD export, or a Swift backup with their body and food data, and print a report with your gym's logo, name and color. No accounts, and the athlete's data never leaves your browser."
 >
   <PageHeading
     title="Swift for coaches and gyms"
-    lead="Turn an athlete's SugarWOD export into a report you can talk through with them, with your gym's name on it."
+    lead="Turn an athlete's SugarWOD export into a report you can talk through with them, with your gym's name on it. If they send a Swift backup, you can read their body and food data beside it."
   />
 
   <div class="mt-20 sm:mt-28">
@@ -52,6 +52,11 @@ const reports = [
     <Steps steps={steps} />
     <p class="mt-8 max-w-xl text-pretty leading-relaxed text-muted-foreground">
       The file is read in your browser and never uploaded. Start over clears it; your branding stays.
+    </p>
+    <p class="mt-4 max-w-xl text-pretty leading-relaxed text-muted-foreground">
+      A backup carries everything the athlete has added: weigh-ins, InBody scans, a MyFitnessPal or Cal AI food diary and their
+      timeline. Open it and the body, nutrition and timeline views are there too. The printed reports use the log, scans and
+      weigh-ins.
     </p>
   </Section>
 

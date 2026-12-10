@@ -18,7 +18,7 @@ export const SOURCE_NOTE = [
   "",
   `${INDENT}You opened the source. That's the right instinct.`,
   "",
-  `${INDENT}Swift never sends your training data anywhere. Your browser enforces that,`,
+  `${INDENT}Swift never sends your data anywhere. Your browser enforces that,`,
   `${INDENT}and the code is open so you can check: https://github.com/ayovev/swift`,
   "",
   "",
