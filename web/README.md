@@ -26,9 +26,11 @@ npm run trace:wordmark  # re-trace the wordmark in each page's HTML source (src/
 - **The app's look, not a copy of it.** `src/styles/global.css` imports the app's `src/index.css` (tokens, dark mode,
   base layer). The site is monotone: filled buttons, links and the keyboard focus outline are ink (`--foreground`),
   never the accent, so it loads no accent stylesheet. The wordmark, favicons and screenshots are read from the app's
-  folders and the README's `docs/images`. Change them there. The one image of its own is the printed Progress report on
-  For coaches (`src/assets/report-progress.png`), because the README has none.
-- **Every page is built like Home.** A heading, at most one screenshot, then statements set large with one line under
+  folders and the README's `docs/images`. Change them there. Its own images are the printed Progress report on
+  For coaches (`src/assets/report-progress.png`) and Intake and weight on For athletes (`src/assets/intake-weight-light.png` and
+  `-dark.png`), because the README has neither.
+- **Every page is built like Home.** A heading, at most one screenshot (For athletes has a second, in "Beside your training",
+  where two charts on the same months are the point), then statements set large with one line under
   each (`src/components/Statements.astro`), numbered steps the same way (`src/components/Steps.astro`), short sections
   side by side, and at most one link where there is more to read. The detail lives on the FAQ and the Trust page, not on
   the audience pages. Privacy and Terms are the exception: they are read in full.
@@ -45,7 +47,10 @@ npm run trace:wordmark  # re-trace the wordmark in each page's HTML source (src/
   `npx vite preview` at the repo root) in sample mode (`?demo`) at 1280 by 1040, with the browser clock pinned to the
   last day of a month. The sample extends itself to "today", so the clock sets every date in the pictures, and on any
   other day Overview's current month is a short hatched bar that reads like the athlete stopped training. Shoot the
-  report on the same day: coach role, gym name "Sample Gym", period Last year, the top of the sheet at 16:10. Then check
+  report on the same day: coach role, gym name "Sample Gym", period Last year, the top of the sheet at 16:10. Intake and weight is shot at 2x
+  in a 1280 by 1600 window, in light and dark, with the Insights tab open and the default Last 6 months, clipped from the gap
+  above the Intake card to the foot of the Month by month card, with no scrolling (the page is shorter than the window, so a
+  scroll would clamp and shift the cut). Then check
   the home page's phone crop of Overview (the comment above it in `src/pages/index.astro` gives the region), and render
   the link-preview image again (`npm run render:og`), which crops Overview's totals row.
 - **TypeScript 6, not 7.** `astro check` doesn't support TypeScript 7 yet. The app at the root stays on 7.

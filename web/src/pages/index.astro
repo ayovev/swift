@@ -10,8 +10,9 @@ import overviewDark from "../../../docs/images/overview-dark.png";
 import { APP_URL, DEMO_URL, TAGLINE } from "../site";
 
 /*
- * The home page carries four things only: what Swift is, what it shows, how to start, and that the data stays in the
- * browser, then ends the way every page does (Closing), with the way in for coaches. Everything else is one click away: the views on For athletes, reports and branding on For coaches, the
+ * The home page carries five things only: what Swift is, what it shows, what you can add beside the log (one sentence, linking to
+ * the section on For athletes), how to start, and that the data stays in the browser, then ends the way every page does
+ * (Closing), with the way in for coaches. Everything else is one click away: the views on For athletes, reports and branding on For coaches, the
  * technical detail on the Trust page. Keep it that way; a feature added here should usually go on For athletes instead.
  *
  * The three steps are the app's own (src/components/landing/HowItWorks.tsx), shortened to a line each.
@@ -53,6 +54,15 @@ const steps = ["Export your log from SugarWOD", "Open the file in Swift", "See w
       />
     </picture>
   </div>
+
+  {/* The fifth thing: the app is a log plus what sits beside it. One sentence and a link, never a feature list. */}
+  <section class="mt-24 sm:mt-40" aria-labelledby="beside">
+    <h2 id="beside" class="text-sm font-medium text-muted-foreground">Beside the log</h2>
+    <p class="mt-6 max-w-2xl text-xl leading-snug tracking-tight">
+      Add InBody scans, weigh-ins or a food diary, and see body weight and intake on the same months as your training.
+    </p>
+    <p class="mt-8 text-sm"><TextLink href="/athletes#body">What it shows</TextLink></p>
+  </section>
 
   <div class="mt-24 grid gap-16 sm:mt-40 md:grid-cols-2 md:gap-12">
     <section aria-labelledby="start">

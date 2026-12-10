@@ -9,6 +9,8 @@ import TextLink from "../components/TextLink.astro";
 import WorksWith from "../components/WorksWith.astro";
 import progressLight from "../../../docs/images/progress-light.png";
 import progressDark from "../../../docs/images/progress-dark.png";
+import intakeLight from "../assets/intake-weight-light.png";
+import intakeDark from "../assets/intake-weight-dark.png";
 import { APP_URL, DEMO_URL } from "../site";
 
 /*
@@ -16,11 +18,14 @@ import { APP_URL, DEMO_URL } from "../site";
  * large with a single line under each, and one link where there is more to read. The detail lives one click away (the
  * FAQ, the Trust page), not here; a question added to this page gets one line, never a paragraph.
  *
+ * One screenshot opens the page and a second sits in "Beside your training", where the picture is the point: two charts on the
+ * same months. That is the one page with two (see web/README.md).
+ *
  * Every claim describes something the app does today; check a sentence against the app (and CLAUDE.md) before changing
  * what it promises.
  */
 
-const questions = [
+const trainingQuestions = [
   { term: "Am I showing up?", line: "Days trained each month, and every workout you've logged." },
   { term: "What have I lifted?", line: "Every session of every lift and benchmark, with your PRs." },
   {
@@ -33,6 +38,10 @@ const questions = [
   },
   { term: "Which movements do I do?", line: "Every movement Swift recognizes, with the words it matched on." },
   { term: "Did that change work?", line: "Mark a new program or an injury, and compare before and after." },
+];
+
+// Questions that need a second file (InBody scans, weigh-ins, a food diary), so they sit under the training ones.
+const besideQuestions = [
   {
     term: "What do I lift for my body weight?",
     line: "Each lift's heaviest logged load against your body weight that day, and how much of a change came from the load and how much from your weight.",
@@ -72,28 +81,41 @@ const questions = [
     />
   </div>
 
-  <Section label="What it answers" id="questions">
-    <Statements items={questions} />
+  <Section label="What your log answers" id="questions">
+    <Statements items={trainingQuestions} />
   </Section>
 
-  <div class="mt-24 grid gap-16 sm:mt-32 md:grid-cols-2 md:gap-12">
-    <Section label="Body and food" id="body" class="mt-0!">
-      <p class="text-xl leading-snug tracking-tight">
-        Add an InBody export or your weigh-ins to see body weight, and each lift relative to it. Add a MyFitnessPal export or a Cal AI report
-        to see what you ate beside it.
-      </p>
-      <p class="mt-4 text-pretty leading-relaxed text-muted-foreground">
-        A change no bigger than your normal swing between readings is called that, not a gain or a loss. Intake and weight
-        share a calendar and nothing more: Swift never says one caused the other, and neither changes a verdict.
-      </p>
-    </Section>
-    <Section label="Your data" id="data" class="mt-0!">
-      <p class="text-xl leading-snug tracking-tight">
-        Kept in your browser, never uploaded. Move it by QR code, back it up, or print it for your coach.
-      </p>
-      <p class="mt-8 text-sm"><TextLink href="/trust">How your data is handled</TextLink></p>
-    </Section>
-  </div>
+  {/* id="body" is linked from the home page ("Beside the log"). */}
+  <Section label="Beside your training" id="body">
+    <p class="max-w-2xl text-xl leading-snug tracking-tight">
+      Add an InBody export or your weigh-ins for body weight, and a MyFitnessPal export or a Cal AI report for what you ate. They
+      sit on the same months as your training.
+    </p>
+    <div class="mt-12">
+      <Screenshot
+        light={intakeLight}
+        dark={intakeDark}
+        crop="full"
+        alt="The Intake and weight page: average calories, protein, carbohydrate and fat for the last six months, body weight from 184.3 to 181.4 pounds and within normal variation, then calories per day and body weight in two charts over the same months."
+        caption={{
+          title: "Intake and weight.",
+          body: "Calories and body weight on the same months, in two charts. Swift draws no conclusion from the two.",
+        }}
+      />
+    </div>
+    <div class="mt-12"><Statements items={besideQuestions} /></div>
+    <p class="mt-12 max-w-2xl text-pretty leading-relaxed text-muted-foreground">
+      A change no bigger than your normal swing between readings is called that, not a gain or a loss. Intake and weight share a
+      calendar and nothing more: Swift never says one caused the other, and neither changes a verdict.
+    </p>
+  </Section>
+
+  <Section label="Your data" id="data">
+    <p class="max-w-2xl text-xl leading-snug tracking-tight">
+      Kept in your browser, never uploaded. Move it by QR code, back it up, or print it for your coach.
+    </p>
+    <p class="mt-8 text-sm"><TextLink href="/trust">How your data is handled</TextLink></p>
+  </Section>
 
   <Closing
     text="Try it on a full sample log first."
