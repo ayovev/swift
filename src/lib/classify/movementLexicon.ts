@@ -55,7 +55,7 @@ const skill = (level: SkillLevel, key: string, label: string): SkillRef => ({ ke
  * movement would describe that gym's programming. A bare "muscle-up" counts as a ring muscle-up (the sport's default meaning), and M has no
  * Advanced skill because the monostructural movements have none. The report lists them by modality, then level, then label.
  */
-export const SKILLS = {
+const SKILLS = {
   // M
   run: skill("beginner", "run", "Run"),
   row: skill("beginner", "row", "Row"),

@@ -7,7 +7,7 @@
 import { dayNumber } from "./verdict";
 import type { ProgressSession } from "./sessions";
 
-export const TREND_MIN_QUARTERS = 4;
+const TREND_MIN_QUARTERS = 4;
 
 export interface TrendPoint { x: number; y: number }
 

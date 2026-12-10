@@ -158,7 +158,7 @@ export interface StackedBucketShare {
   [domain: string]: string | number;
 }
 
-export interface Stacked {
+interface Stacked {
   domain_names: readonly Domain[];
   bucket_shares: StackedBucketShare[];
 }

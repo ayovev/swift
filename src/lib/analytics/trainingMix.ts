@@ -16,7 +16,7 @@ import { MODALITY_LIST, type ModalitySplit } from "@/types/modality";
  * independent tags that add up to well over 100%, and the three modalities are one workout's split, which adds to 100.
  * Dates are passed in, never read from the clock.
  */
-export interface DomainShare {
+interface DomainShare {
   domain: Domain;
   /** Workouts in the period touching this domain. */
   count: number;
@@ -24,7 +24,7 @@ export interface DomainShare {
   pct: number;
 }
 
-export interface MovementShare {
+interface MovementShare {
   id: string;
   label: string;
   /** Workouts in the period that include it. */

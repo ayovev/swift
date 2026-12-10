@@ -21,7 +21,7 @@ export const MEANINGFUL_DELTA = 1;
  * range split in two is two 14-day spans. Days rather than buckets, because the halves are cut by workout count and the grouping
  * never changes them.
  */
-export const TREND_MIN_SPAN_DAYS = 56;
+const TREND_MIN_SPAN_DAYS = 56;
 
 const DAY_MS = 86_400_000;
 const spanDays = (h: TrendHalves): number => (Date.parse(h.late.to) - Date.parse(h.early.from)) / DAY_MS;

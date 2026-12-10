@@ -22,7 +22,7 @@ const MAX_CHROMA = 0.16;
 /** Below this a color is effectively gray and its hue is noise. */
 const MIN_CHROMA = 0.03;
 /** OKLab distance x100 a brand button must keep from --destructive (CLAUDE.md, open items). */
-export const MIN_DESTRUCTIVE_DISTANCE = 8;
+const MIN_DESTRUCTIVE_DISTANCE = 8;
 
 const DESTRUCTIVE: Record<ThemeMode, Oklch> = {
   light: { l: 0.577, c: 0.245, h: 27.325 },

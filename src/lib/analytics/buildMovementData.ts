@@ -32,7 +32,7 @@ export function buildMovementData(parsedRows: readonly ParsedRow[]): MovementDat
 const LABEL_BY_ID: ReadonlyMap<string, string> = new Map(MOVEMENT_LEXICON.map((e) => [e.id, e.label]));
 
 /** The ids a selection stands for: a family's members, or just the movement. */
-export function selectionIds(sel: MovementSelection): readonly string[] {
+function selectionIds(sel: MovementSelection): readonly string[] {
   if (sel.kind === "movement") return [sel.id];
   return MOVEMENT_FAMILIES.find((f) => f.id === sel.id)?.members ?? [];
 }

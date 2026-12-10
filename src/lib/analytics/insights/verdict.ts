@@ -21,7 +21,7 @@
 import { PV_CHANGE_THRESHOLD_PCT, PV_MAX_WINDOW, PV_MIN_SESSIONS_PER_SIDE, PV_RECORD_MARGIN_PCT } from "../insightConfig";
 import type { ProgressSession } from "./sessions";
 
-export type VerdictState = "up" | "down" | "not-tested-since" | "no-clear-change";
+type VerdictState = "up" | "down" | "not-tested-since" | "no-clear-change";
 
 export interface ProgressVerdict {
   state: VerdictState;

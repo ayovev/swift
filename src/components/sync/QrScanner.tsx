@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import jsQR from "jsqr";
 
-export type QrScannerError = "camera_denied" | "unsupported";
+type QrScannerError = "camera_denied" | "unsupported";
 
 interface QrScannerProps {
   /** Called once with the decoded text the first time a QR code is read. */

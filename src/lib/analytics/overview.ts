@@ -379,14 +379,14 @@ export function monthlyModalityMix(rows: readonly ParsedRow[], today: string, ma
 // ── Insights panel ────────────────────────────────────────────────────────
 
 /** Most rows the Insights panel lists. */
-export const OVERVIEW_MOVED_MAX = 5;
+const OVERVIEW_MOVED_MAX = 5;
 
 /**
  * Slots in those five kept for a down. Sorting by recency alone let a cap of five ups push the only down off the panel while the
  * totals row beside it said "1 down": the evidence contradicted the stat it is there to support. Two, so a down is always seen
  * and the panel still mostly answers "what went up".
  */
-export const OVERVIEW_MOVED_DOWN_SLOTS = 2;
+const OVERVIEW_MOVED_DOWN_SLOTS = 2;
 
 export interface WhatMoved {
   /** Most recently logged first. */

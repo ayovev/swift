@@ -14,9 +14,9 @@ export interface TrainingMixSections {
   movements: boolean;
 }
 
-export const monthLabel = (month: string): string => dayjs(`${month}-01`).format("MMM YY");
-export const monthName = (month: string, partial: boolean): string => `${monthLabel(month)}${partial ? " (part)" : ""}`;
-export const pct = (v: number): string => `${v.toFixed(0)}%`;
+const monthLabel = (month: string): string => dayjs(`${month}-01`).format("MMM YY");
+const monthName = (month: string, partial: boolean): string => `${monthLabel(month)}${partial ? " (part)" : ""}`;
+const pct = (v: number): string => `${v.toFixed(0)}%`;
 
 /** A chart as the report prints it: the chart with its summary as its name, or its table twin, and the summary sentence after either (R-6). */
 export function ChartBlock({ title, summary, view, table, children }: { title: string; summary: string; view: ChartView; table: React.ReactNode; children: React.ReactNode }) {

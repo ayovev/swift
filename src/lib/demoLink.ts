@@ -12,7 +12,7 @@
  * Analytics: the sample it opens sends `sample_data_used` with `via: "link"` (the button sends `"button"`), and nothing about
  * the link itself: no other parameter, referrer or page.
  */
-export const DEMO_PARAM = "demo";
+const DEMO_PARAM = "demo";
 
 export function hasDemoParam(search: string): boolean {
   return new URLSearchParams(search).has(DEMO_PARAM);

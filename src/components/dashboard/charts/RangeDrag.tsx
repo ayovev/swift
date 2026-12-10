@@ -37,7 +37,7 @@ interface Measured {
 }
 
 /** The plot area of the Recharts chart(s) inside `container`, from their horizontal grid lines, in pixels from `origin` (the element a band is drawn in); null before it has drawn. */
-export function measurePlot(container: HTMLElement, origin: HTMLElement = container): Measured | null {
+function measurePlot(container: HTMLElement, origin: HTMLElement = container): Measured | null {
   const lines = container.querySelectorAll(".recharts-cartesian-grid-horizontal line");
   if (lines.length === 0) return null;
   let left = Infinity;

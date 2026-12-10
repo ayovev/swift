@@ -128,7 +128,7 @@ function LiftDot({
   );
 }
 
-export function LiftChart({
+function LiftChart({
   liftName,
   entries,
   highlight,

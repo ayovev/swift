@@ -60,7 +60,7 @@ function deriveSkills(): Skill[] {
 export const SKILL_LIST: readonly Skill[] = deriveSkills();
 
 /** The first workout behind a check: the earliest RX workout on or before the end that includes the skill. */
-export interface FirstDone {
+interface FirstDone {
   /** YYYY-MM-DD. */
   date: string;
   /** The workout's title as logged. */
