@@ -29,7 +29,7 @@ const groups: { title: string; items: Item[] }[] = [
       {
         id: "what-do-i-need",
         question: "What do I need to use Swift?",
-        answer: `Your workout export from SugarWOD and a browser. There's no account to create and nothing to install. ${link("/export", "Getting your export")} shows the steps.`,
+        answer: `Your workout export from SugarWOD and a browser. InBody scans, weigh-ins and a food diary are optional, and add body and intake beside your training. There's no account to create and nothing to install. ${link("/export", "Getting your export")} shows the steps.`,
       },
       {
         id: "other-apps",
@@ -60,8 +60,8 @@ const groups: { title: string; items: Item[] }[] = [
     items: [
       {
         id: "uploaded",
-        question: "Is my file uploaded anywhere?",
-        answer: `No. Your file is read in the page you have open, and the browser itself stops the page from connecting anywhere but Swift's own site and its anonymous usage counter. ${link("/trust", "How your data is handled")} has the detail.`,
+        question: "Are my files uploaded anywhere?",
+        answer: `No. Your files are read in the page you have open, and the browser itself stops the page from connecting anywhere but Swift's own site and its anonymous usage counter. ${link("/trust", "How your data is handled")} has the detail.`,
       },
       {
         id: "where-kept",
@@ -142,6 +142,12 @@ const groups: { title: string; items: Item[] }[] = [
         question: "Can my coach see my data?",
         answer:
           "Only if you send them your export. There are no accounts, so there's nothing to connect and nothing shared unless you share the file yourself.",
+      },
+      {
+        id: "coach-body-food",
+        question: "Can I see an athlete's body and food data too?",
+        answer:
+          "If they send you a Swift backup instead of just the SugarWOD export. A backup carries their InBody scans, weigh-ins, food diary and timeline, and opening it shows those views beside the training. The printed Body and training report uses scans and weigh-ins; there is no nutrition report yet.",
       },
       {
         id: "many-athletes",

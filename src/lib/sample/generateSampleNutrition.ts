@@ -32,10 +32,12 @@ const IMPLAUSIBLE_START_DAYS = 3;
 const noise = (key: string, purpose: string, amplitude: number) => (rngFor(key, purpose)() - 0.5) * 2 * amplitude;
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
+// The baselines below (87 g fat, 263 g carbohydrate) put the average counted day at 2,645 kcal, the figure in the site's
+// link-preview image (`web/scripts/renderOgImage.ts`): re-render it if they change.
 function normalDay(key: string, weekend: boolean): Omit<NutritionDay, "date"> {
   const proteinG = clamp(190 + noise(key, "protein", 30), 110, 260);
-  const fatG = clamp(85 + noise(key, "fat", 20) + (weekend ? 12 : 0), 40, 150);
-  const carbsG = clamp(260 + noise(key, "carbs", 70) + (weekend ? 30 : 0), 80, 450);
+  const fatG = clamp(87 + noise(key, "fat", 20) + (weekend ? 12 : 0), 40, 150);
+  const carbsG = clamp(263 + noise(key, "carbs", 70) + (weekend ? 30 : 0), 80, 450);
   const fromMacros = 4 * proteinG + 4 * carbsG + 9 * fatG;
   // A logged total runs a little off the 4/4/9 sum (fiber, alcohol, rounding in the food database).
   const kcal = fromMacros * (1 + noise(key, "atwater", 0.03));

@@ -1,7 +1,7 @@
 {
   "name": "Swift",
   "short_name": "Swift",
-  "description": "Training insights, no strings attached.",
+  "description": "Athlete insights, no strings attached.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

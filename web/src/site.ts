@@ -19,7 +19,22 @@ const GITHUB_URL = "https://github.com/ayovev/swift";
 
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
 
-export const TAGLINE = "Training insights, no strings attached.";
+/**
+ * The positioning line, repeated in the app (index.html, Landing.tsx, Splash.tsx's screen-reader heading, public/manifest.webmanifest),
+ * the README and the link-preview image (scripts/renderOgImage.ts). Change them together, then run `npm run render:og`.
+ *
+ * It was "Training insights, no strings attached." until the app also read body scans and a food diary beside the log. "Training"
+ * named only the log; "athlete" names the person all three files describe, and implies no cause between them. To go back, restore
+ * that wording in each place above.
+ */
+export const TAGLINE = "Athlete insights, no strings attached.";
+
+/**
+ * What the link-preview image (src/assets/og-image.png) says, for og:image:alt: the card is mostly text, so a preview that can't
+ * show it, or a reader who can't see it, still gets the message. It repeats the image's tagline and subtitle (scripts/renderOgImage.ts)
+ * and names the three figures without quoting them, so the sample's numbers live in one place. Change them together.
+ */
+export const OG_IMAGE_ALT = `${TAGLINE} Your training log, food diary, and body scans, side by side. Below, a dark band shows three sample figures on a seven-segment display: days trained, average daily calories and body weight.`;
 
 /**
  * The header's links. Every page in src/pages that a visitor should find is reachable from here or the footer.
