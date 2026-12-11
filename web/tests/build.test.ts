@@ -66,7 +66,7 @@ describe("built pages", () => {
     const description = /<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? "";
     expect(description.length).toBeGreaterThan(40);
     expect(html).toMatch(/<link rel="canonical" href="https:\/\/tryswift\.io\//);
-    for (const property of ["og:title", "og:description", "og:image", "og:url"]) {
+    for (const property of ["og:title", "og:description", "og:image", "og:image:alt", "og:url"]) {
       expect(html).toContain(`property="${property}"`);
     }
   });

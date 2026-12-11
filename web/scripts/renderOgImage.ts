@@ -28,7 +28,8 @@
  * All three figures are what the app shows for the bundled sample in the README's screenshots (clock pinned to Nov 30,
  * 2026): days trained and body weight on Overview, the average counted day on Nutrition. The sample's body weight and
  * diary are generated (`generateSampleBodyComp.ts`, `generateSampleNutrition.ts`) and were set to land on 185.4 lb and
- * 2,645 kcal, so changing either generator moves the figures. None of them is anyone's log. Re-read all three from the app
+ * 2,645 kcal, so changing either generator moves the figures (tests/linkPreviewFigures.test.ts in the app's suite fails when they no longer match).
+ * None of them is anyone's log. Re-read all three from the app
  * when the sample or those screenshots are re-shot.
  *
  * Like traceWordmark.ts, it renders in Chromium through Playwright, which this repo's dev machines and CI images already
@@ -44,7 +45,7 @@ const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright") as typeof import("playwright");
 
-/** Keep in step with TAGLINE in src/site.ts. */
+/** Keep in step with TAGLINE and OG_IMAGE_ALT (which repeats the subtitle) in src/site.ts. */
 const TAGLINE = "Athlete insights, no strings attached.";
 const LEAD = "Your training log, food diary, and body scans, side by side.";
 

@@ -30,6 +30,13 @@ export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
 export const TAGLINE = "Athlete insights, no strings attached.";
 
 /**
+ * What the link-preview image (src/assets/og-image.png) says, for og:image:alt: the card is mostly text, so a preview that can't
+ * show it, or a reader who can't see it, still gets the message. It repeats the image's tagline and subtitle (scripts/renderOgImage.ts)
+ * and names the three figures without quoting them, so the sample's numbers live in one place. Change them together.
+ */
+export const OG_IMAGE_ALT = `${TAGLINE} Your training log, food diary, and body scans, side by side. Below, a dark band shows three sample figures on a seven-segment display: days trained, average daily calories and body weight.`;
+
+/**
  * The header's links. Every page in src/pages that a visitor should find is reachable from here or the footer.
  * The header holds what a first-time visitor is deciding with; About and the legal pages are in the footer.
  */
