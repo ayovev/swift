@@ -86,7 +86,7 @@ no multi-athlete views or comparisons. Try it without a file using the
 
 ## Privacy
 
-Your file never leaves your browser. There is no account and no server.
+Your files never leave your browser. There is no account and no server.
 
 | | |
 | --- | --- |
