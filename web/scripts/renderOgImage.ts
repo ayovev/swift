@@ -15,13 +15,15 @@
  * like the site, with one exception: the decimal point is the mark's own point (a circle 8 units across, in the mark's LED
  * red), so the one dot in the figures is the logo's dot. It is the only red in the band, and the site itself still uses none.
  *
- * One texture, between the light and dark halves in place of a hard edge: a halftone in the spirit of the app's knurling (the
- * landing page's athlete half). It is one dot pattern across its whole height, ink dots growing on white until they are half the
- * area (a diamond checker) and then white dots shrinking into the dark, so nothing flips at the middle and no seam shows. It is
- * centred on the band's top edge and kept to TRANSITION_HEIGHT so the dark end stops well above the labels. The dark band below
- * it is left plain on purpose, so the digits keep their clock look. Two scattered knurled hexagon segments in the top right were
- * tried alongside it and dropped: next to the halftone they read as out of place. The texture is ink and white, so the mark's
- * red point stays the only colour on the card.
+ * One texture, between the light and dark halves in place of a hard edge: round dots on a diamond lattice, the app's knurling in
+ * halftone. Above the middle, ink dots grow on white; below it, white dots shrink on ink. The two halves are mirror images (one
+ * is the other turned upside down and inverted: ink dots sit on one lattice, white dots on the half-shifted one, and the rows
+ * straddle the middle line), so the fade reads the same from white to black as from black to white. The dots are circles all the
+ * way: they never square off into a checker, because the swap from ink-on-white to white-on-ink happens where both kinds are the
+ * same size. It is centred on the band's top edge and kept to TRANSITION_HEIGHT so the dark end stops well above the labels. The
+ * dark band below it is left plain on purpose, so the digits keep their clock look. Two scattered knurled hexagon segments in the
+ * top right were tried alongside it and dropped: next to the halftone they read as out of place. The texture is ink and white, so
+ * the mark's red point stays the only colour on the card.
  *
  * All three figures are what the app shows for the bundled sample in the README's screenshots (clock pinned to Nov 30,
  * 2026): days trained and body weight on Overview, the average counted day on Nutrition. The sample's body weight and
@@ -62,8 +64,8 @@ const BAND_HEIGHT = 236;
 const DIGITS_HEIGHT = 84;
 /** The halftone between the halves, centred on the band's top edge. Its dark end must stay above the labels. */
 const TRANSITION_HEIGHT = 60;
-/** The halftone's dot pitch in px: the period along each diagonal. */
-const TRANSITION_PITCH = 10;
+/** The halftone's dot spacing in px: the distance between neighbouring dots of one colour, along the diagonal. */
+const TRANSITION_PITCH = 7;
 const BAND_INK = "#161413";
 
 const LIT = "#f5f5f4";
@@ -127,35 +129,60 @@ const dataUrl = (path: string, type: string) => `data:${type};base64,${readFileS
 const wordmark = dataUrl("../../src/assets/wordmark-dark.svg", "image/svg+xml");
 
 /**
- * The halftone, drawn on a canvas in the page: one spot function (two crossed cosines, so a diamond lattice) is compared with a
- * threshold that follows the tone ramp, so dark dots grow from nothing on white, pass through a diamond checker at the middle,
- * and become white dots shrinking into the dark. The threshold is looked up from the spot function's own distribution so the
- * ink coverage at each row is the ramp's, not whatever the cosines happen to give. A smoothstep ramp keeps both ends gentle.
+ * The halftone, drawn on a canvas in the page. Ink dots (lattice L) and white dots (lattice D, L shifted by half a cell) are circles
+ * whose radius is set at their own centre by the tone ramp: ink dots grow from nothing to the radius that covers half the area at
+ * the middle, white dots then shrink from that same radius to nothing. The background is white above the middle line and ink below
+ * it, and where an ink and a white dot overlap the nearer centre wins. Dot rows sit at the middle line plus or minus half a row, so
+ * reflecting the picture top to bottom maps L onto D, and the whole thing is its own inverse. A smoothstep ramp keeps both ends
+ * gentle, and the ends are held flat for a few rows so no stray specks touch the edge of the canvas.
  */
 const TRANSITION_TOP = HEIGHT - BAND_HEIGHT - TRANSITION_HEIGHT / 2;
 const halftone = `<canvas id="halftone" width="${WIDTH}" height="${TRANSITION_HEIGHT}" style="position:absolute;left:0;top:${TRANSITION_TOP}px"></canvas>
 <script>
 (() => {
-  const W = ${WIDTH}, H = ${TRANSITION_HEIGHT}, Q = ${TRANSITION_PITCH}, SOFTNESS = 0.14;
+  const W = ${WIDTH}, H = ${TRANSITION_HEIGHT}, P = ${TRANSITION_PITCH}, A = P / Math.SQRT2, MIN_RADIUS = 0.3;
   const ink = [${BAND_INK.slice(1)
     .match(/../g)!
     .map((h) => parseInt(h, 16))
     .join(", ")}];
-  const spot = (x, y) => (2 + Math.cos((2 * Math.PI * (x + y)) / Q) + Math.cos((2 * Math.PI * (x - y)) / Q)) / 4;
-  const samples = [];
-  for (let i = 0; i < 80; i++) for (let j = 0; j < 80; j++) samples.push(spot((i * Q) / 80, (j * Q) / 80));
-  samples.sort((a, b) => a - b);
-  const thresholdFor = (coverage) =>
-    coverage <= 0 ? -1 : coverage >= 1 ? 2 : samples[Math.min(samples.length - 1, Math.floor(coverage * samples.length))];
+  const clamp = (v) => Math.max(0, Math.min(1, v));
+  const smooth = (t) => t * t * (3 - 2 * t);
+  const MIDDLE = H / 2;
+  const HALF_AREA_RADIUS = P * Math.sqrt(0.5 / Math.PI);
+  const tone = (cy) => smooth(clamp((cy - 0.03 * H) / (0.94 * H)));
+  const inkRadius = (cy) => { const k = tone(cy); return k >= 0.5 ? HALF_AREA_RADIUS : HALF_AREA_RADIUS * Math.sqrt(k / 0.5); };
+  const whiteRadius = (cy) => { const k = tone(cy); return k <= 0.5 ? HALF_AREA_RADIUS : HALF_AREA_RADIUS * Math.sqrt((1 - k) / 0.5); };
+  // The nearest dot of one lattice: rows A apart, rows alternating between the two lattices along x.
+  const nearest = (x, y, isInk) => {
+    let best = null, bestDistance = Infinity;
+    const row0 = Math.round((y - MIDDLE) / A - 0.5);
+    for (let row = row0 - 1; row <= row0 + 2; row++) {
+      const cy = MIDDLE + (row + 0.5) * A;
+      const shift = (isInk ? ((row % 2) + 2) % 2 : 1 - (((row % 2) + 2) % 2)) * A;
+      const j0 = Math.round((x - shift) / (2 * A));
+      for (let j = j0 - 1; j <= j0 + 1; j++) {
+        const cx = shift + 2 * j * A, d = Math.hypot(x - cx, y - cy);
+        if (d < bestDistance) { bestDistance = d; best = [cx, cy, d]; }
+      }
+    }
+    return best;
+  };
   const ctx = document.getElementById("halftone").getContext("2d");
   const image = ctx.createImageData(W, H);
   for (let y = 0; y < H; y++) {
-    const t = y / (H - 1);
-    const threshold = thresholdFor(t * t * (3 - 2 * t));
     for (let x = 0; x < W; x++) {
-      const a = Math.max(0, Math.min(1, (threshold - spot(x + 0.5, y + 0.5)) / SOFTNESS + 0.5));
+      const X = x + 0.5, Y = y + 0.5;
+      let inkness = clamp((Y - MIDDLE) / 1.5 + 0.5);
+      const L = nearest(X, Y, true), D = nearest(X, Y, false);
+      const rInk = inkRadius(L[1]), rWhite = whiteRadius(D[1]);
+      const aInk = rInk >= MIN_RADIUS ? clamp(rInk - L[2] + 0.5) : 0;
+      const aWhite = rWhite >= MIN_RADIUS ? clamp(rWhite - D[2] + 0.5) : 0;
+      let wInk = 1, wWhite = 1;
+      if (aInk > 0 && aWhite > 0) { wInk = clamp(D[2] - L[2] + 0.5); wWhite = 1 - wInk; }
+      inkness += (0 - inkness) * aWhite * wWhite;
+      inkness += (1 - inkness) * aInk * wInk;
       const o = (y * W + x) * 4;
-      for (let k = 0; k < 3; k++) image.data[o + k] = Math.round(255 + (ink[k] - 255) * a);
+      for (let k = 0; k < 3; k++) image.data[o + k] = Math.round(255 + (ink[k] - 255) * inkness);
       image.data[o + 3] = 255;
     }
   }
