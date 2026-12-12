@@ -3,13 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { SkillsTab } from "@/components/reports/SkillsTab";
 import { buildInsights } from "@/lib/analytics/buildInsights";
-import { SKILL_LIST } from "@/lib/analytics/skills";
+import { ALL_SKILLS } from "@/lib/analytics/skills";
 import { workoutRow } from "./fixtures/rows";
 
 const capture = vi.fn();
 vi.mock("@/lib/posthog", () => ({ capture: (e: unknown) => capture(e) }));
 
 const AS_OF = "2026-09-11";
+// A skill with variants is its variants for counting: each box on the sheet is one unit.
+const boxes = (modality?: string) => ALL_SKILLS.filter((s) => s.children.length === 0 && (modality === undefined || s.modality === modality)).length;
 const rows = buildInsights([
   workoutRow({ date: "01/10/2025", title: "Old pull", description: "10 Pull-ups", rx_or_scaled: "RX" }),
   workoutRow({ date: "03/10/2025", title: "Inside T2B", description: "5 Toes-to-bar", rx_or_scaled: "RX" }),
@@ -43,7 +45,7 @@ describe("the Skills report", () => {
   it("groups the list under M, W and G with a count each, and opens with the totals", () => {
     renderReport();
     const page = within(sheet());
-    expect(page.getByTestId("skills-summary")).toHaveTextContent(`of ${SKILL_LIST.length} skills done as prescribed`);
+    expect(page.getByTestId("skills-summary")).toHaveTextContent(`of ${boxes()} skills done as prescribed`);
     expect(page.getByTestId("skills-summary")).toHaveTextContent("Through Sep 11, 2026.");
     // All time has no before and after: the number is the total done, in the accent, and nothing is called new.
     expect(page.getByTestId("skills-headline-number").className).toMatch(/text-accent-link/);
@@ -61,10 +63,13 @@ describe("the Skills report", () => {
 
   it("checks a skill for an RX workout only, with the date of the first workout behind it (not its title), and not a scaled one", () => {
     renderReport();
+    // The bare pull-up is read as kipping, so Pull-ups is partly done (one of its three variants) and Kipping pull-ups is done.
     const pull = rowOf("Pull-ups");
-    expect(within(pull).getByText("Done")).toBeInTheDocument();
+    expect(within(pull).getByText("Partly done")).toBeInTheDocument();
     expect(pull).toHaveTextContent("Jan 10, 2025");
     expect(pull).not.toHaveTextContent("Old pull");
+    expect(within(rowOf("Kipping pull-ups")).getByText("Done")).toBeInTheDocument();
+    expect(within(rowOf("Strict pull-ups")).getByText("Not yet")).toBeInTheDocument();
     const rope = rowOf("Rope climbs");
     expect(within(rope).getByText("Not yet")).toBeInTheDocument();
     expect(rope).not.toHaveTextContent("Scaled rope");
@@ -86,7 +91,7 @@ describe("the Skills report", () => {
     expect(page.getAllByRole("columnheader", { name: "Through Jun 30, 2025" })).toHaveLength(3);
 
     const pull = rowOf("Pull-ups");
-    expect(within(pull).getAllByText("Done")).toHaveLength(2);
+    expect(within(pull).getAllByText("Partly done")).toHaveLength(2);
     expect(within(pull).queryByTestId("skill-new")).toBeNull();
 
     const t2b = rowOf("Toes-to-bar");
@@ -99,7 +104,7 @@ describe("the Skills report", () => {
     expect(chip.className).toMatch(/text-accent-link/);
 
     // Done after the end, so not counted.
-    expect(within(rowOf("Chest-to-bar")).getAllByText("Not yet")).toHaveLength(2);
+    expect(within(rowOf("Chest-to-bar pull-ups")).getAllByText("Not yet")).toHaveLength(2);
     const summary = page.getByTestId("skills-summary");
     // The change leads, as a large accent number; the total follows in words, then the bar's key, a row per modality and the highest new level.
     expect(page.getByTestId("skills-headline-number")).toHaveTextContent("1");
@@ -187,8 +192,18 @@ describe("variants under a skill", () => {
     expect(within(variants[1]!).getByText("Done")).toBeInTheDocument();
     expect(variants[1]).toHaveTextContent("Feb 10, 2025");
     expect(rowOf("Pull-ups")).toHaveTextContent("2 of 3 variants");
-    // Pull-ups is one skill in G's count: the variants add none.
-    expect(page.getByTestId("skills-G")).toHaveTextContent(new RegExp(`1 of ${SKILL_LIST.filter((s) => s.modality === "G").length} done as prescribed`));
+    // G counts the two boxes that are checked (kipping and butterfly), not the parent's summary box.
+    expect(page.getByTestId("skills-G")).toHaveTextContent(new RegExp(`2 of ${boxes("G")} done as prescribed`));
+  });
+
+  it("marks a skill with variants as partly done when some are done, done when all are, and not yet when none", () => {
+    withVariants();
+    // Kipping and butterfly are logged, strict is not: the parent is in between, in words and in shape.
+    const pull = rowOf("Pull-ups");
+    expect(within(pull).getByText("Partly done")).toBeInTheDocument();
+    expect(within(pull).getByText("Partly done").parentElement!.querySelector("svg")).not.toBeNull();
+    expect(within(rowOf("Chest-to-bar pull-ups")).getByText("Not yet")).toBeInTheDocument();
+    for (const l of ["Strict pull-ups", "Kipping pull-ups", "Butterfly pull-ups"]) expect(rowOf(l)).toBeInTheDocument();
   });
 
   it("prints only the variants done when 'Show skills not yet done' is off", () => {
@@ -204,8 +219,7 @@ describe("variants under a skill", () => {
     fireEvent.change(within(field).getByLabelText("Skill"), { target: { value: "butterfly-pull-ups" } });
     fireEvent.click(within(field).getByRole("button", { name: "Add skill" }));
     expect(within(rowOf("Butterfly pull-ups")).getByTestId("skill-added")).toBeInTheDocument();
-    // Pull-ups is already done by a bare pull-up in this log, so the claim adds no skill to the totals, but the note still explains the row.
-    expect(within(sheet()).queryByTestId("skills-added-count")).toBeNull();
+    expect(within(sheet()).getByTestId("skills-added-count")).toHaveTextContent("Includes 1 added by the coach");
     expect(within(sheet()).getByTestId("skills-note")).toHaveTextContent("Skills marked Added by coach were not read from the log.");
   });
 });
@@ -217,7 +231,7 @@ describe("overrides on the coach's report", () => {
   };
   const field = () => screen.getByTestId("skill-overrides");
   const add = (label: string, date?: string) => {
-    fireEvent.change(within(field()).getByLabelText("Skill"), { target: { value: SKILL_LIST.find((s) => s.label === label)!.key } });
+    fireEvent.change(within(field()).getByLabelText("Skill"), { target: { value: ALL_SKILLS.find((s) => s.label === label)!.key } });
     if (date) fireEvent.change(within(field()).getByLabelText(/^Date/), { target: { value: date } });
     fireEvent.click(within(field()).getByRole("button", { name: "Add skill" }));
   };
@@ -264,9 +278,9 @@ describe("overrides on the coach's report", () => {
 
   it("keeps a claim a workout now backs in the list as not used, and sends nothing about it", () => {
     coach();
-    // Chest-to-bar is logged RX on Aug 10, 2025: absent from a June period, present once the period reaches it.
+    // A bare chest-to-bar is logged RX on Aug 10, 2025 and read as kipping: absent from a June period, present once the period reaches it.
     closedPeriod("2025-02-01", "2025-06-30");
-    add("Chest-to-bar pull-ups");
+    add("Kipping chest-to-bar");
     expect(within(sheet()).getByTestId("skill-added")).toBeInTheDocument();
     closedPeriod("2025-02-01", "2025-12-31");
     expect(within(field()).getByText("Not used: a workout logged RX already shows it")).toBeInTheDocument();
@@ -274,6 +288,6 @@ describe("overrides on the coach's report", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Print or save as PDF/ }));
     expect(capture).toHaveBeenCalledWith({ name: "report_generated", props: { report_kind: "skills", audience: "coach" } });
-    expect(JSON.stringify(capture.mock.calls)).not.toMatch(/chest|bar/i);
+    expect(JSON.stringify(capture.mock.calls)).not.toMatch(/chest|kipping/i);
   });
 });

@@ -27,7 +27,8 @@ export function SkillOverridesField({
   const [key, setKey] = useState("");
   const [date, setDate] = useState("");
 
-  const options = results.filter((r) => r.first === null && r.override === null);
+  // A skill with variants is a summary of them: the coach claims a variant, never the skill itself.
+  const options = results.filter((r) => r.children.length === 0 && r.first === null && r.override === null);
   const labelOf = (k: string): string => ALL_SKILLS.find((s) => s.key === k)?.label ?? k;
   const resultOf = (k: string): SkillResult | undefined => results.find((r) => r.skill.key === k);
   const dateInvalid = date !== "" && date > end;

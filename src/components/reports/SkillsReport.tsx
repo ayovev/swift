@@ -1,19 +1,33 @@
 import { Fragment } from "react";
 import dayjs from "dayjs";
-import { Square, SquareCheckBig } from "lucide-react";
+import { Square, SquareCheckBig, SquareMinus } from "lucide-react";
 import { modalityKeyLabel } from "@/components/dashboard/charts/chartUtils";
-import { SKILL_LEVEL_LABEL, highestNewSkills, type SkillGroup, type SkillResult, type SkillsData } from "@/lib/analytics/skills";
+import { SKILL_LEVEL_LABEL, highestNewSkills, type CheckState, type SkillGroup, type SkillResult, type SkillsData } from "@/lib/analytics/skills";
 
 const day = (iso: string): string => dayjs(iso).format("MMM D, YYYY");
 
-/** A binary mark that never rests on color: a checked box (in the accent) or an empty one, and the words for a screen reader. */
-function Mark({ done }: { done: boolean }) {
-  return done ? (
-    <span className="inline-flex items-center text-accent-link">
-      <SquareCheckBig className="size-4" aria-hidden="true" />
-      <span className="sr-only">Done</span>
-    </span>
-  ) : (
+/**
+ * A mark that never rests on color: a checked box and "Done", an empty one and "Not yet", and for a skill with variants a box with a dash
+ * and "Partly done" when some but not all of its variants are checked. A skill with variants is only a summary of them.
+ */
+function Mark({ state }: { state: CheckState }) {
+  if (state === "all") {
+    return (
+      <span className="inline-flex items-center text-accent-link">
+        <SquareCheckBig className="size-4" aria-hidden="true" />
+        <span className="sr-only">Done</span>
+      </span>
+    );
+  }
+  if (state === "some") {
+    return (
+      <span className="inline-flex items-center text-accent-link">
+        <SquareMinus className="size-4" aria-hidden="true" />
+        <span className="sr-only">Partly done</span>
+      </span>
+    );
+  }
+  return (
     <span className="inline-flex items-center text-muted-foreground">
       <Square className="size-4" aria-hidden="true" />
       <span className="sr-only">Not yet</span>
@@ -49,8 +63,8 @@ function SkillRow({ r, hasStart, child = false }: { r: SkillResult; hasStart: bo
         </span>
       </th>
       <td className="hidden py-1.5 pr-2 text-muted-foreground sm:table-cell">{SKILL_LEVEL_LABEL[r.skill.level]}</td>
-      {hasStart ? <td className="py-1.5 pr-2 text-center"><Mark done={r.before} /></td> : null}
-      <td className="py-1.5 pr-2 text-center"><Mark done={r.through} /></td>
+      {hasStart ? <td className="py-1.5 pr-2 text-center"><Mark state={r.beforeState} /></td> : null}
+      <td className="py-1.5 pr-2 text-center"><Mark state={r.throughState} /></td>
       <td className="hidden py-1.5 text-muted-foreground break-words sm:table-cell">
         {r.first ? day(r.first.date) : r.override ? <span data-testid="skill-added">Added by coach, {day(r.override.date)}</span> : ""}
       </td>
@@ -66,7 +80,7 @@ function Group({ group, data, showOpen }: { group: SkillGroup; data: SkillsData;
     <section data-testid={`skills-${group.modality}`}>
       <h3 className="report-heading text-lg font-semibold">{modalityKeyLabel(group.modality)}</h3>
       <p className="mt-0.5 text-sm text-muted-foreground">
-        {group.done} of {group.results.length} done as prescribed{hasStart ? `, ${group.newCount} new in this period` : ""}.
+        {group.done} of {group.total} done as prescribed{hasStart ? `, ${group.newCount} new in this period` : ""}.
       </p>
       <table className="mt-2 w-full border-collapse text-left text-sm">
         <caption className="sr-only">{modalityKeyLabel(group.modality)} skills and whether each was done as prescribed</caption>
@@ -163,7 +177,7 @@ function Headline({ data }: { data: SkillsData }) {
             <dt className="text-xs font-medium text-muted-foreground">{modalityKeyLabel(g.modality)}</dt>
             <dd className="text-sm">
               {hasStart ? <><span className="font-semibold text-accent-link">{g.newCount}</span> new · </> : null}
-              {g.done} of {g.results.length}
+              {g.done} of {g.total}
             </dd>
           </div>
         ))}

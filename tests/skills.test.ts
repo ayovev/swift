@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { buildInsights, type Insights } from "@/lib/analytics/buildInsights";
 import { hasVersions, rxVersionText } from "@/lib/analytics/rxVersion";
 import { findRowMovements } from "@/lib/classify/classifyModality";
-import { ALL_SKILLS, SKILL_LEVELS, SKILL_LIST, SKILL_MODALITY_ORDER, buildSkills, flattenResults, highestNewSkills } from "@/lib/analytics/skills";
+import { ALL_SKILLS, SKILL_LEVELS, SKILL_LIST, SKILL_MODALITY_ORDER, buildSkills, flattenResults, highestNewSkills, leafResults } from "@/lib/analytics/skills";
 import { MOVEMENT_FAMILIES } from "@/lib/classify/movementFamilies";
 import { MOVEMENT_LEXICON } from "@/lib/classify/movementLexicon";
 import { workoutRow } from "./fixtures/rows";
@@ -221,33 +221,47 @@ describe("buildSkills", () => {
       expect(find(d, "kipping-pull-ups").through).toBe(false);
     });
 
-    it("counts the family once in every total, however many variants are done", () => {
-      const none = buildSkills(log([row("01/01/2025", "x", "5 Back squat", "RX")]), null, "2025-12-31");
+    it("counts each variant's box once, and the parent's box is only their summary", () => {
+      const leaves = ALL_SKILLS.filter((s) => s.children.length === 0).length;
+      const one = buildSkills(log([row("01/01/2025", "x", "5 Back squat", "RX"), row("02/01/2025", "a", "5 Strict pull-ups", "RX")]), null, "2025-12-31");
       const all = buildSkills(log([row("01/01/2025", "x", "5 Back squat", "RX"), row("02/01/2025", "a", "5 Strict pull-ups", "RX"), row("02/02/2025", "b", "5 Kipping pull-ups", "RX"), row("02/03/2025", "c", "5 Butterfly pull-ups", "RX")]), null, "2025-12-31");
-      expect(all.total).toBe(SKILL_LIST.length);
-      expect(all.done - none.done).toBe(1);
-      expect(all.groups.find((g) => g.modality === "G")!.results.find((r) => r.skill.key === "pull-ups")!.children.filter((c) => c.through)).toHaveLength(3);
+      expect(all.total).toBe(leaves);
+      expect(all.done - one.done).toBe(2);
+      expect(find(one, "pull-ups")).toMatchObject({ throughState: "some", through: true });
+      expect(find(all, "pull-ups").throughState).toBe("all");
+    });
+
+    it("shows a parent's box as none, some or all of its variants, before the start and through the end", () => {
+      const none = buildSkills(log([row("01/01/2025", "x", "5 Back squat", "RX")]), "2025-02-01", "2025-12-31");
+      expect(find(none, "pull-ups")).toMatchObject({ beforeState: "none", throughState: "none" });
+      const kippingOnly = buildSkills(log([row("01/10/2025", "k", "5 Kipping pull-ups", "RX")]), "2025-02-01", "2025-12-31");
+      expect(find(kippingOnly, "pull-ups")).toMatchObject({ beforeState: "some", throughState: "some", through: true });
+      // Strict and butterfly arrive inside the period: through the end it is all, but before the start only kipping was done.
+      const grown = buildSkills(log([row("01/10/2025", "k", "5 Kipping pull-ups", "RX"), row("03/01/2025", "s", "5 Strict pull-ups", "RX"), row("04/01/2025", "b", "5 Butterfly pull-ups", "RX")]), "2025-02-01", "2025-12-31");
+      expect(find(grown, "pull-ups")).toMatchObject({ beforeState: "some", throughState: "all" });
+      // A skill with no variants is none or all.
+      expect(find(kippingOnly, "toes-to-bar").throughState).toBe("none");
+      expect(find(kippingOnly, "kipping-pull-ups").throughState).toBe("all");
     });
 
     it("is new in a period through its variant, and names the variant, not the parent, as the newest", () => {
       const rows = log([row("03/01/2025", "B", "5 Butterfly pull-ups", "RX")]);
       const d = buildSkills(rows, "2025-02-01", "2025-06-30");
-      expect(find(d, "pull-ups").isNew).toBe(true);
       expect(find(d, "butterfly-pull-ups").isNew).toBe(true);
       expect(d.newCount).toBe(1);
       expect(highestNewSkills(d)).toMatchObject({ level: "advanced", labels: ["Butterfly pull-ups"] });
     });
 
-    it("lets a coach claim a variant, which makes the parent done and counts one added skill; a parent claim leaves the variants alone", () => {
+    it("lets a coach claim a variant, which counts one added box and moves the parent to partly done; a claim on the parent itself is not taken", () => {
       const rows = log([row("01/01/2025", "x", "5 Back squat", "RX")]);
       const viaVariant = buildSkills(rows, null, "2025-12-31", [{ key: "butterfly-pull-ups", date: null }]);
       expect(find(viaVariant, "butterfly-pull-ups").override).toEqual({ date: "2025-12-31" });
-      expect(find(viaVariant, "pull-ups")).toMatchObject({ through: true, first: null, override: { date: "2025-12-31" } });
+      expect(find(viaVariant, "pull-ups")).toMatchObject({ through: true, throughState: "some", first: null, override: null });
       expect(find(viaVariant, "kipping-pull-ups").through).toBe(false);
       expect(viaVariant.addedCount).toBe(1);
       const viaParent = buildSkills(rows, null, "2025-12-31", [{ key: "pull-ups", date: null }]);
-      expect(find(viaParent, "pull-ups").through).toBe(true);
-      for (const k of ["strict-pull-ups", "kipping-pull-ups", "butterfly-pull-ups"]) expect(find(viaParent, k).through, k).toBe(false);
+      expect(find(viaParent, "pull-ups")).toMatchObject({ throughState: "none", through: false });
+      expect(viaParent.addedCount).toBe(0);
     });
 
     it("nests chest-to-bar the same way: a bare one is kipping, a strict or butterfly one is only its own", () => {
@@ -343,10 +357,11 @@ describe("buildSkills", () => {
     for (const g of d.groups) {
       const ranks = g.results.map((r) => SKILL_LEVELS.indexOf(r.skill.level));
       expect([...ranks].sort((a, b) => a - b)).toEqual(ranks);
-      expect(g.done).toBe(g.results.filter((r) => r.through).length);
+      expect(g.done).toBe(leafResults(g.results).filter((r) => r.through).length);
+      expect(g.total).toBe(leafResults(g.results).length);
     }
     expect(d.done).toBe(d.groups.reduce((n, g) => n + g.done, 0));
-    expect(d.total).toBe(SKILL_LIST.length);
+    expect(d.total).toBe(ALL_SKILLS.filter((s) => s.children.length === 0).length);
     expect(d.done).toBeGreaterThan(0);
     expect(d.done).toBeLessThan(d.total);
   });

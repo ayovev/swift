@@ -100,6 +100,8 @@ export interface SkillOverride {
   date: string | null;
 }
 
+export type CheckState = "none" | "some" | "all";
+
 export interface SkillResult {
   skill: Skill;
   /** The variants' own results, under this one; empty for most skills. A skill with variants is done when its own movement or any variant is. */
@@ -114,17 +116,27 @@ export interface SkillResult {
   before: boolean;
   /** Done as prescribed on or before the period's end. */
   through: boolean;
+  /**
+   * For a skill with variants, the parent's box is a summary of its variants' (R-31): none, some or all of them checked, as of the end and
+   * (`beforeState`) before the start. A skill with no variants is simply none or all. `through` and `before` stay "any".
+   */
+  throughState: CheckState;
+  beforeState: CheckState;
   /** Done for the first time inside the period. */
   isNew: boolean;
 }
 
 /** The result and every variant's, flat: for anything that looks a skill up by key. */
+/** The boxes that count: a skill with variants is its variants (its own box only summarizes them), any other skill is itself. */
+export const leafResults = (results: readonly SkillResult[]): SkillResult[] => results.flatMap((r) => (r.children.length > 0 ? r.children : [r]));
+
 export const flattenResults = (results: readonly SkillResult[]): SkillResult[] => results.flatMap((r) => [r, ...r.children]);
 
 export interface SkillGroup {
   modality: Modality;
-  /** Top-level skills only; their variants are `children`. Every count below counts these. */
+  /** Top-level skills; a skill's variants are its `children`. Every count below counts boxes: a skill with variants is its variants. */
   results: SkillResult[];
+  total: number;
   done: number;
   newCount: number;
   addedCount: number;
@@ -151,8 +163,8 @@ export interface SkillsData {
  * Null when nothing is new.
  */
 export function highestNewSkills(data: SkillsData, cap = 3): { level: SkillLevel; labels: string[]; more: number } | null {
-  // A variant is the more specific name, so a new parent that has a new variant is named by the variant instead.
-  const fresh = flattenResults(data.groups.flatMap((g) => g.results)).filter((r) => r.isNew && !r.children.some((c) => c.isNew));
+  // The boxes that count, so a variant is named, never its parent.
+  const fresh = leafResults(data.groups.flatMap((g) => g.results)).filter((r) => r.isNew);
   if (fresh.length === 0) return null;
   const rank = (l: SkillLevel) => SKILL_LEVELS.indexOf(l);
   const level = fresh.reduce((best, r) => (rank(r.skill.level) > rank(best) ? r.skill.level : best), fresh[0]!.skill.level);
@@ -202,24 +214,54 @@ export function buildSkills(allRows: readonly ParsedRow[], start: string | null,
 
   const earliest = <T,>(items: readonly T[], at: (t: T) => string): T | null => items.reduce<T | null>((best, t) => (best === null || at(t) < at(best) ? t : best), null);
 
+  const stateOf = (flags: readonly boolean[]): CheckState => (flags.every(Boolean) ? "all" : flags.some(Boolean) ? "some" : "none");
+
   const resultFor = (s: Skill): SkillResult => {
     const children = s.children.map(resultFor);
-    // A skill with variants is done by its own movement or any variant, on the earliest of them.
-    const evidence = [first.get(s.key), ...children.map((c) => c.first)].filter((f): f is FirstDone => f !== undefined && f !== null);
-    const f = earliest(evidence, (e) => e.date);
-    // With no workout behind it, a claim on the skill or on any variant makes it done on the earliest claim's date.
-    const claims = f === null ? [claimed.get(s.key), ...children.map((c) => c.override?.date)].filter((d): d is string => d !== undefined && d !== null) : [];
-    const claim = claims.length > 0 ? claims.reduce((a, b) => (a < b ? a : b)) : null;
+    if (children.length > 0) {
+      // A skill with variants is only a summary of them: its box follows theirs, it takes no claim of its own (a coach claims a variant), and
+      // the first-done date is the earliest variant's. The boxes that count are the variants'.
+      const f = earliest(children.map((c) => c.first).filter((x): x is FirstDone => x !== null), (e) => e.date);
+      const dates = children.map((c) => c.first?.date ?? c.override?.date ?? null).filter((d): d is string => d !== null);
+      const date = dates.length > 0 ? dates.reduce((a, b) => (a < b ? a : b)) : null;
+      const before = children.some((c) => c.before);
+      return {
+        skill: s,
+        children,
+        first: f,
+        override: null,
+        before,
+        through: children.some((c) => c.through),
+        beforeState: stateOf(children.map((c) => c.before)),
+        throughState: stateOf(children.map((c) => c.through)),
+        isNew: date !== null && start !== null && !before,
+      };
+    }
+    const f = first.get(s.key) ?? null;
+    const claim = f === null ? claimed.get(s.key) ?? null : null;
     const date = f?.date ?? claim;
     const before = date !== null && start !== null && date < start;
-    return { skill: s, children, first: f, override: claim === null ? null : { date: claim }, before, through: date !== null, isNew: date !== null && start !== null && !before };
+    const through = date !== null;
+    return {
+      skill: s,
+      children,
+      first: f,
+      override: claim === null ? null : { date: claim },
+      before,
+      through,
+      beforeState: before ? "all" : "none",
+      throughState: through ? "all" : "none",
+      isNew: through && start !== null && !before,
+    };
   };
 
   const groups: SkillGroup[] = SKILL_MODALITY_ORDER.map((modality) => {
     const results = SKILL_LIST.filter((s) => s.modality === modality)
       .map(resultFor)
       .sort((a, b) => LEVEL_RANK.get(a.skill.level)! - LEVEL_RANK.get(b.skill.level)! || SKILL_LIST.indexOf(a.skill) - SKILL_LIST.indexOf(b.skill));
-    return { modality, results, done: results.filter((r) => r.through).length, newCount: results.filter((r) => r.isNew).length, addedCount: results.filter((r) => r.override).length };
+    // Every count is of boxes (leaves): a skill with variants counts as its variants, so each checkbox on the sheet is one unit.
+    const boxes = leafResults(results);
+    return { modality, results, total: boxes.length, done: boxes.filter((r) => r.through).length, newCount: boxes.filter((r) => r.isNew).length, addedCount: boxes.filter((r) => r.override).length };
   });
 
   return {
@@ -227,7 +269,7 @@ export function buildSkills(allRows: readonly ParsedRow[], start: string | null,
     end,
     groups,
     done: groups.reduce((n, g) => n + g.done, 0),
-    total: SKILL_LIST.length,
+    total: groups.reduce((n, g) => n + g.total, 0),
     newCount: groups.reduce((n, g) => n + g.newCount, 0),
     addedCount: groups.reduce((n, g) => n + g.addedCount, 0),
     claimedCount: flattenResults(groups.flatMap((g) => g.results)).filter((r) => r.override).length,
