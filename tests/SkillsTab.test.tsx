@@ -214,6 +214,20 @@ describe("variants under a skill", () => {
     expect(rowOf("Strict pull-ups").closest("tbody")).toBe(group);
   });
 
+  it("draws the partly done box as a dashed box in the amber token, not the accent", () => {
+    withVariants();
+    const mark = within(rowOf("Pull-ups")).getByText("Partly done").parentElement!;
+    expect(mark.className).toMatch(/text-partial/);
+    expect(mark.className).not.toMatch(/accent/);
+    // A box with a dash, not a tick: lucide's minus has one horizontal line and no check path.
+    const svg = mark.querySelector("svg")!;
+    expect(svg.querySelector("rect")).not.toBeNull();
+    expect(svg.querySelector("path")!.getAttribute("d")).toBe("M8 12h8");
+    // The checked and empty boxes keep their own colors.
+    expect(within(rowOf("Kipping pull-ups")).getByText("Done").parentElement!.className).toMatch(/text-accent-link/);
+    expect(within(rowOf("Strict pull-ups")).getByText("Not yet").parentElement!.className).toMatch(/text-muted-foreground/);
+  });
+
   it("marks a skill with variants as partly done when some are done, done when all are, and not yet when none", () => {
     withVariants();
     // Kipping and butterfly are logged, strict is not: the parent is in between, in words and in shape.

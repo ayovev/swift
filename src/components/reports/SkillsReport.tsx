@@ -7,7 +7,8 @@ const day = (iso: string): string => dayjs(iso).format("MMM D, YYYY");
 
 /**
  * A mark that never rests on color: a checked box and "Done", an empty one and "Not yet", and for a skill with variants a box with a dash
- * and "Partly done" when some but not all of its variants are checked. A skill with variants is only a summary of them.
+ * and "Partly done" when some but not all of its variants are checked. A skill with variants is only a summary of them. The dash is amber
+ * (`--partial`), not the accent, so it reads apart from the checked box at a glance and a brand color never makes it look done.
  */
 function Mark({ state }: { state: CheckState }) {
   if (state === "all") {
@@ -20,7 +21,7 @@ function Mark({ state }: { state: CheckState }) {
   }
   if (state === "some") {
     return (
-      <span className="inline-flex items-center text-accent-link">
+      <span className="inline-flex items-center text-partial">
         <SquareMinus className="size-4" aria-hidden="true" />
         <span className="sr-only">Partly done</span>
       </span>
