@@ -333,6 +333,17 @@ describe("overrides on the coach's report", () => {
     expect(within(field()).getByRole("status")).toHaveTextContent("Butterfly pull-ups removed");
   });
 
+  it("keeps the date editable on a claim that is dated after the end, so the coach can fix it there", () => {
+    coach();
+    add("Snatch", "2026-09-01");
+    closedPeriod("2025-02-01", "2025-06-30");
+    expect(within(field()).getByText("Not used: dated after Jun 30, 2025")).toBeInTheDocument();
+    expect(within(sheet()).queryByTestId("skill-added")).toBeNull();
+    fireEvent.change(within(field()).getByLabelText("Date done, Snatch"), { target: { value: "2025-05-01" } });
+    expect(within(sheet()).getByTestId("skill-added")).toHaveTextContent("Manually added, May 1, 2025");
+    expect(within(field()).queryByText(/^Not used/)).toBeNull();
+  });
+
   it("keeps a claim a workout now backs in the list as not used, and sends nothing about it", () => {
     coach();
     // A bare chest-to-bar is logged RX on Aug 10, 2025 and read as kipping: absent from a June period, present once the period reaches it.

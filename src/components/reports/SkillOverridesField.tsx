@@ -121,11 +121,13 @@ export function SkillOverridesField({
             {overrides.map((o) => {
               const why = reason(o);
               const used = why === null;
+              // A date past the end is the coach's to fix on the row; a skill a workout now backs has nothing to edit.
+              const late = o.date !== null && o.date > end;
               return (
                 <li key={o.key} data-override={o.key} tabIndex={-1} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2.5 py-2 outline-offset-[-2px]">
                   {used ? <SquareCheckBig className="size-4 shrink-0 text-accent-link" aria-hidden="true" /> : <CircleAlert className="size-4 shrink-0 text-partial" aria-hidden="true" />}
                   <span className="min-w-[8rem] flex-1 font-medium">{labelOf(o.key)}</span>
-                  {used ? (
+                  {used || late ? (
                     <label className="order-last flex w-full items-center gap-1.5 pl-7 text-xs text-muted-foreground sm:order-none sm:w-auto sm:pl-0">
                       <span>Done</span>
                       <input
@@ -137,9 +139,10 @@ export function SkillOverridesField({
                         className={`${FIELD} text-xs`}
                       />
                     </label>
-                  ) : (
+                  ) : null}
+                  {!used ? (
                     <span className="order-last w-full pl-7 text-xs text-muted-foreground sm:order-none sm:w-auto sm:pl-0">{why}</span>
-                  )}
+                  ) : null}
                   <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${labelOf(o.key)}`} onClick={() => remove(o.key)}>
                     <X className="size-4" aria-hidden="true" />
                   </Button>
