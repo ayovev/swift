@@ -31,6 +31,9 @@ describe("the skills on the lexicon", () => {
     }
     // Every variant names a parent that exists, and none is nested more than one level.
     for (const e of MOVEMENT_LEXICON) if (e.skill?.parent) expect(SKILL_LIST.some((s) => s.key === e.skill!.parent), e.skill.key).toBe(true);
+    const c2b = SKILL_LIST.find((s) => s.key === "chest-to-bar")!;
+    expect(c2b.children.map((c) => [c.key, c.level])).toEqual([["kipping-chest-to-bar", "intermediate"], ["strict-chest-to-bar", "advanced"]]);
+    expect(c2b.ids).toEqual(["chest-to-bar"]);
     expect(new Set(ALL_SKILLS.map((s) => s.label)).size).toBe(ALL_SKILLS.length);
   });
 
@@ -234,6 +237,17 @@ describe("buildSkills", () => {
       const viaParent = buildSkills(rows, null, "2025-12-31", [{ key: "pull-ups", date: null }]);
       expect(find(viaParent, "pull-ups").through).toBe(true);
       for (const k of ["strict-pull-ups", "kipping-pull-ups", "butterfly-pull-ups"]) expect(find(viaParent, k).through, k).toBe(false);
+    });
+
+    it("nests chest-to-bar the same way: a bare one checks the parent only, a strict one the parent and itself", () => {
+      const bare = buildSkills(log([row("02/01/2025", "a", "5 Chest-to-bar pull-ups", "RX")]), null, "2025-12-31");
+      expect(find(bare, "chest-to-bar").through).toBe(true);
+      expect(find(bare, "strict-chest-to-bar").through).toBe(false);
+      expect(find(bare, "kipping-chest-to-bar").through).toBe(false);
+      const strict = buildSkills(log([row("02/01/2025", "b", "5 Strict chest-to-bar", "RX")]), null, "2025-12-31");
+      expect(find(strict, "chest-to-bar").through).toBe(true);
+      expect(find(strict, "strict-chest-to-bar").through).toBe(true);
+      expect(find(strict, "kipping-chest-to-bar").through).toBe(false);
     });
 
     it("lets evidence win over a claim on the parent when a variant was logged", () => {

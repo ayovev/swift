@@ -176,10 +176,12 @@ describe("variants under a skill", () => {
     );
   };
 
+  const pullUpVariants = () => within(sheet()).getAllByTestId("skill-variant").filter((v) => /pull-ups/.test(v.textContent ?? ""));
+
   it("shows each variant as its own check under Pull-ups, with how many are done, and the family counted once", () => {
     withVariants();
     const page = within(sheet());
-    const variants = page.getAllByTestId("skill-variant");
+    const variants = pullUpVariants();
     expect(variants.map((v) => within(v).getByRole("rowheader").childNodes[0]!.textContent)).toEqual(["Strict pull-ups", "Kipping pull-ups", "Butterfly pull-ups"]);
     expect(within(variants[0]!).getByText("Not yet")).toBeInTheDocument();
     expect(within(variants[1]!).getByText("Done")).toBeInTheDocument();
@@ -192,7 +194,7 @@ describe("variants under a skill", () => {
   it("prints only the variants done when 'Show skills not yet done' is off", () => {
     withVariants();
     fireEvent.click(screen.getByRole("checkbox", { name: "Show skills not yet done" }));
-    expect(within(sheet()).getAllByTestId("skill-variant").map((v) => within(v).getByRole("rowheader").childNodes[0]!.textContent)).toEqual(["Kipping pull-ups", "Butterfly pull-ups"]);
+    expect(pullUpVariants().map((v) => within(v).getByRole("rowheader").childNodes[0]!.textContent)).toEqual(["Kipping pull-ups", "Butterfly pull-ups"]);
   });
 
   it("lets the coach claim a variant, which makes the parent done and shows as added", () => {
