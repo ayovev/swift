@@ -78,7 +78,7 @@ describe("the Skills report", () => {
   it("has one mark for all time, and no 'new'", () => {
     renderReport();
     // One table per group, so one such header each for M, W and G.
-    expect(within(sheet()).getAllByRole("columnheader", { name: "Done as prescribed" })).toHaveLength(3);
+    expect(within(sheet()).getAllByRole("columnheader", { name: "Done" })).toHaveLength(3);
     expect(within(sheet()).queryByRole("columnheader", { name: /^Before / })).toBeNull();
     expect(within(sheet()).queryByTestId("skill-new")).toBeNull();
   });
@@ -131,7 +131,7 @@ describe("the Skills report", () => {
 
   it("gives a mark as a shape and words, never color alone, and keeps the one note on what a check means", () => {
     renderReport();
-    const marks = within(sheet()).getAllByText(/^(Done|Not yet)$/);
+    const marks = within(sheet()).getAllByText(/^(Done|Partly done|Not yet)$/).filter((m) => !m.closest("thead"));
     expect(marks.length).toBeGreaterThan(0);
     for (const m of marks) expect(m.parentElement!.querySelector("svg")).not.toBeNull();
     expect(within(sheet()).getByTestId("skills-note")).toHaveTextContent("No check means none was logged RX, not that the athlete cannot do it.");

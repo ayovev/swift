@@ -81,14 +81,22 @@ function Group({ group, data, showOpen }: { group: SkillGroup; data: SkillsData;
       <p className="mt-0.5 text-sm text-muted-foreground">
         {group.done} of {group.total} done as prescribed{hasStart ? `, ${group.newCount} new in this period` : ""}.
       </p>
-      <table className="mt-2 w-full border-collapse text-left text-sm">
+      <table className="mt-2 w-full table-fixed border-collapse text-left text-sm">
         <caption className="sr-only">{modalityKeyLabel(group.modality)} skills and whether each was done as prescribed</caption>
+        {/* Fixed widths, the same in M, W and G, so the columns line up from one group's table to the next. The skill column takes the rest. */}
+        <colgroup>
+          <col />
+          <col className="hidden w-24 sm:table-column" />
+          {hasStart ? <col className="w-20 sm:w-24" /> : null}
+          <col className={hasStart ? "w-20 sm:w-24" : "w-16 sm:w-20"} />
+          <col className="hidden w-32 sm:table-column" />
+        </colgroup>
         <thead>
           <tr className="border-b border-border text-xs text-muted-foreground">
             <th scope="col" className="py-1 pr-2 font-medium">Skill</th>
             <th scope="col" className="hidden py-1 pr-2 font-medium sm:table-cell">Level</th>
             {hasStart ? <th scope="col" className="py-1 pr-2 text-center font-medium">Before {day(data.start!)}</th> : null}
-            <th scope="col" className="py-1 pr-2 text-center font-medium">{hasStart ? `Through ${day(data.end)}` : "Done as prescribed"}</th>
+            <th scope="col" className="py-1 pr-2 text-center font-medium">{hasStart ? `Through ${day(data.end)}` : "Done"}</th>
             <th scope="col" className="hidden py-1 font-medium sm:table-cell">First done</th>
           </tr>
         </thead>
