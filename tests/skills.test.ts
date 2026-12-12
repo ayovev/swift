@@ -169,6 +169,42 @@ describe("buildSkills", () => {
     expect(result("ring-rows").through).toBe(false);
   });
 
+  describe("overrides (a coach's claim for a skill the log does not show)", () => {
+    const rows = () => log([row("01/10/2025", "Old", "10 Pull-ups", "RX")]);
+    const find = (d: ReturnType<typeof buildSkills>, key: string) => d.groups.flatMap((g) => g.results).find((r) => r.skill.key === key)!;
+
+    it("counts a claim as done, with no workout behind it, dated at the period's end unless given a date", () => {
+      const d = buildSkills(rows(), "2025-02-01", "2025-06-30", [{ key: "bar-muscle-ups", date: null }]);
+      expect(find(d, "bar-muscle-ups")).toMatchObject({ first: null, override: { date: "2025-06-30" }, before: false, through: true, isNew: true });
+      expect(d.addedCount).toBe(1);
+      expect(d.newCount).toBe(1);
+      expect(d.done).toBe(buildSkills(rows(), "2025-02-01", "2025-06-30").done + 1);
+    });
+
+    it("lets a dated claim fall before the start, so it is not new", () => {
+      const d = buildSkills(rows(), "2025-02-01", "2025-06-30", [{ key: "bar-muscle-ups", date: "2025-01-05" }]);
+      expect(find(d, "bar-muscle-ups")).toMatchObject({ before: true, through: true, isNew: false });
+      expect(d.newCount).toBe(0);
+    });
+
+    it("never overrides evidence: a skill the log shows keeps its workout and is not counted as added", () => {
+      const d = buildSkills(rows(), null, "2025-12-31", [{ key: "pull-ups", date: "2020-01-01" }]);
+      expect(find(d, "pull-ups")).toMatchObject({ first: { date: "2025-01-10", title: "Old" }, override: null });
+      expect(d.addedCount).toBe(0);
+    });
+
+    it("ignores a claim dated after the end, as it ignores a workout after the end", () => {
+      const d = buildSkills(rows(), null, "2025-06-30", [{ key: "bar-muscle-ups", date: "2025-09-01" }]);
+      expect(find(d, "bar-muscle-ups")).toMatchObject({ override: null, through: false });
+      expect(d.addedCount).toBe(0);
+    });
+
+    it("follows the period's end for a claim with no date, and changes nothing without claims", () => {
+      expect(find(buildSkills(rows(), null, "2025-03-01", [{ key: "snatch", date: null }]), "snatch").override).toEqual({ date: "2025-03-01" });
+      expect(buildSkills(rows(), null, "2025-12-31", [])).toEqual(buildSkills(rows(), null, "2025-12-31"));
+    });
+  });
+
   it("dates Ski erg from a ski workout, not a choice of machines, on the sample export", () => {
     // Measured: "32/40-cal row, bike, or ski" (Apr 30, 2025) checked it before choices were read as choices.
     const ski = buildSkills(all.allRows, null, "2026-12-31").groups.flatMap((g) => g.results).find((r) => r.skill.key === "ski-erg")!;

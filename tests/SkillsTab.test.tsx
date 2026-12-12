@@ -162,3 +162,71 @@ describe("the coach's report and printing", () => {
     expect(sheet().closest(".print\\:hidden")).toBeNull();
   });
 });
+
+describe("overrides on the coach's report", () => {
+  const coach = () => {
+    localStorage.setItem("swift.audience", "coach");
+    renderReport();
+  };
+  const field = () => screen.getByTestId("skill-overrides");
+  const add = (label: string, date?: string) => {
+    fireEvent.change(within(field()).getByLabelText("Skill"), { target: { value: SKILL_LIST.find((s) => s.label === label)!.key } });
+    if (date) fireEvent.change(within(field()).getByLabelText(/^Date/), { target: { value: date } });
+    fireEvent.click(within(field()).getByRole("button", { name: "Add skill" }));
+  };
+
+  it("is for the coach only", () => {
+    renderReport();
+    expect(screen.queryByTestId("skill-overrides")).toBeNull();
+  });
+
+  it("offers only skills the log does not show, and marks an added one in the report and in the totals", () => {
+    coach();
+    const options = within(within(field()).getByLabelText("Skill")).getAllByRole("option").map((o) => o.textContent);
+    expect(options).not.toContain("Pull-ups");
+    expect(options).toContain("Bar muscle-ups");
+
+    const before = within(sheet()).getByTestId("skills-summary").textContent;
+    add("Bar muscle-ups");
+    const row = rowOf("Bar muscle-ups");
+    expect(within(row).getByText("Done")).toBeInTheDocument();
+    expect(within(row).getByTestId("skill-added")).toHaveTextContent("Added by coach, Sep 11, 2026");
+    expect(within(sheet()).getByTestId("skills-added-count")).toHaveTextContent("Includes 1 added by the coach, not read from the log.");
+    expect(within(sheet()).getByTestId("skills-summary").textContent).not.toBe(before);
+    expect(within(sheet()).getByTestId("skills-note")).toHaveTextContent("Skills marked Added by coach were not read from the log.");
+    // Added, so it is no longer offered.
+    expect(within(within(field()).getByLabelText("Skill")).queryByRole("option", { name: "Bar muscle-ups" })).toBeNull();
+  });
+
+  it("takes a date, refuses one after the end, removes a claim, and follows the period when it has no date", () => {
+    coach();
+    add("Snatch", "2025-01-05");
+    expect(within(sheet()).getByTestId("skill-added")).toHaveTextContent("Added by coach, Jan 5, 2025");
+    fireEvent.click(within(field()).getByRole("button", { name: "Remove Snatch" }));
+    expect(within(sheet()).queryByTestId("skill-added")).toBeNull();
+
+    fireEvent.change(within(field()).getByLabelText(/^Date/), { target: { value: "2026-12-01" } });
+    expect(within(field()).getByRole("alert")).toHaveTextContent("cannot be after Sep 11, 2026");
+    expect(within(field()).getByRole("button", { name: "Add skill" })).toBeDisabled();
+    fireEvent.change(within(field()).getByLabelText(/^Date/), { target: { value: "" } });
+
+    add("Snatch");
+    closedPeriod("2025-02-01", "2025-06-30");
+    expect(within(sheet()).getByTestId("skill-added")).toHaveTextContent("Added by coach, Jun 30, 2025");
+  });
+
+  it("keeps a claim a workout now backs in the list as not used, and sends nothing about it", () => {
+    coach();
+    // Chest-to-bar is logged RX on Aug 10, 2025: absent from a June period, present once the period reaches it.
+    closedPeriod("2025-02-01", "2025-06-30");
+    add("Chest-to-bar pull-ups");
+    expect(within(sheet()).getByTestId("skill-added")).toBeInTheDocument();
+    closedPeriod("2025-02-01", "2025-12-31");
+    expect(within(field()).getByText("Not used: a workout logged RX already shows it")).toBeInTheDocument();
+    expect(within(sheet()).queryByTestId("skill-added")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Print or save as PDF/ }));
+    expect(capture).toHaveBeenCalledWith({ name: "report_generated", props: { report_kind: "skills", audience: "coach" } });
+    expect(JSON.stringify(capture.mock.calls)).not.toMatch(/chest|bar/i);
+  });
+});

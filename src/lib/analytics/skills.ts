@@ -67,9 +67,23 @@ interface FirstDone {
   title: string;
 }
 
+/**
+ * A coach's claim that an athlete has a skill the log does not show yet. It is in-view state, never stored or synced (docs/reports.md,
+ * "Overrides"). `date` is YYYY-MM-DD, or null for "the period's end", which follows the period if it moves.
+ */
+export interface SkillOverride {
+  key: string;
+  date: string | null;
+}
+
 export interface SkillResult {
   skill: Skill;
   first: FirstDone | null;
+  /**
+   * Set when the coach added this skill and no RX workout through the end backs it. It stands in for `first`, which stays null: a claim has
+   * no workout to name. Real evidence wins, so a skill the log shows is never an override.
+   */
+  override: { date: string } | null;
   /** Done as prescribed before the period's start. Always false for All time, which has no start. */
   before: boolean;
   /** Done as prescribed on or before the period's end. */
@@ -83,6 +97,7 @@ export interface SkillGroup {
   results: SkillResult[];
   done: number;
   newCount: number;
+  addedCount: number;
 }
 
 export interface SkillsData {
@@ -92,6 +107,8 @@ export interface SkillsData {
   done: number;
   total: number;
   newCount: number;
+  /** Skills counted as done only because the coach added them. Included in `done`. */
+  addedCount: number;
   /** The newest workout on or before the end, from the whole log, for the footer's basis. */
   lastLogged: string | null;
 }
@@ -114,8 +131,12 @@ export function highestNewSkills(data: SkillsData, cap = 3): { level: SkillLevel
  * The checklist for a period. `allRows` is `Insights.allRows` (oldest first). A skill's first RX workout on or before `end` decides it:
  * done before the start when that is earlier than the start, new when it falls inside the period. All time (`start` null) has no
  * "before", so nothing is marked new. Dates are passed in, never read from the clock.
+ *
+ * `overrides` are the coach's claims for skills the log does not show. A claim counts only for a skill with no RX workout through the end
+ * (real evidence wins, and the claim is ignored if a workout later backs it), dated on or before the end (nothing after the end counts, as
+ * for a workout), and then behaves like a workout on that date: before the start, or new inside the period.
  */
-export function buildSkills(allRows: readonly ParsedRow[], start: string | null, end: string): SkillsData {
+export function buildSkills(allRows: readonly ParsedRow[], start: string | null, end: string, overrides: readonly SkillOverride[] = []): SkillsData {
   const bySkill = new Map<string, Skill[]>();
   for (const s of SKILL_LIST) for (const id of s.ids) bySkill.set(id, [...(bySkill.get(id) ?? []), s]);
 
@@ -135,17 +156,25 @@ export function buildSkills(allRows: readonly ParsedRow[], start: string | null,
     }
   }
 
+  const claimed = new Map<string, string>();
+  for (const o of overrides) {
+    const date = o.date ?? end;
+    if (date <= end && !first.has(o.key)) claimed.set(o.key, date);
+  }
+
   const resultFor = (s: Skill): SkillResult => {
     const f = first.get(s.key) ?? null;
-    const before = f !== null && start !== null && f.date < start;
-    return { skill: s, first: f, before, through: f !== null, isNew: f !== null && start !== null && !before };
+    const claim = f === null ? claimed.get(s.key) ?? null : null;
+    const date = f?.date ?? claim;
+    const before = date !== null && start !== null && date < start;
+    return { skill: s, first: f, override: claim === null ? null : { date: claim }, before, through: date !== null, isNew: date !== null && start !== null && !before };
   };
 
   const groups: SkillGroup[] = SKILL_MODALITY_ORDER.map((modality) => {
     const results = SKILL_LIST.filter((s) => s.modality === modality)
       .map(resultFor)
       .sort((a, b) => LEVEL_RANK.get(a.skill.level)! - LEVEL_RANK.get(b.skill.level)! || SKILL_LIST.indexOf(a.skill) - SKILL_LIST.indexOf(b.skill));
-    return { modality, results, done: results.filter((r) => r.through).length, newCount: results.filter((r) => r.isNew).length };
+    return { modality, results, done: results.filter((r) => r.through).length, newCount: results.filter((r) => r.isNew).length, addedCount: results.filter((r) => r.override).length };
   });
 
   return {
@@ -155,6 +184,7 @@ export function buildSkills(allRows: readonly ParsedRow[], start: string | null,
     done: groups.reduce((n, g) => n + g.done, 0),
     total: SKILL_LIST.length,
     newCount: groups.reduce((n, g) => n + g.newCount, 0),
+    addedCount: groups.reduce((n, g) => n + g.addedCount, 0),
     lastLogged,
   };
 }

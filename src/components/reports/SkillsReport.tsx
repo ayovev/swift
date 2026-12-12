@@ -58,13 +58,15 @@ function Group({ group, data, showOpen }: { group: SkillGroup; data: SkillsData;
                 {/* On a phone the level and the first workout sit under the name instead of in columns that would not fit. */}
                 <span className="block text-xs font-normal text-muted-foreground break-words sm:hidden">
                   {SKILL_LEVEL_LABEL[r.skill.level]}
-                  {r.first ? ` · ${day(r.first.date)}` : ""}
+                  {r.first ? ` · ${day(r.first.date)}` : r.override ? ` · Added by coach, ${day(r.override.date)}` : ""}
                 </span>
               </th>
               <td className="hidden py-1.5 pr-2 text-muted-foreground sm:table-cell">{SKILL_LEVEL_LABEL[r.skill.level]}</td>
               {hasStart ? <td className="py-1.5 pr-2 text-center"><Mark done={r.before} /></td> : null}
               <td className="py-1.5 pr-2 text-center"><Mark done={r.through} /></td>
-              <td className="hidden py-1.5 text-muted-foreground break-words sm:table-cell">{r.first ? day(r.first.date) : ""}</td>
+              <td className="hidden py-1.5 text-muted-foreground break-words sm:table-cell">
+                {r.first ? day(r.first.date) : r.override ? <span data-testid="skill-added">Added by coach, {day(r.override.date)}</span> : ""}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -129,6 +131,11 @@ function Headline({ data }: { data: SkillsData }) {
         )}
         <li className="flex items-center gap-1.5"><span className="size-2 rounded-full border border-border" aria-hidden="true" />{open} not yet</li>
       </ul>
+      {data.addedCount > 0 ? (
+        <p className="mt-1 text-xs text-muted-foreground" data-testid="skills-added-count">
+          Includes {data.addedCount} added by the coach, not read from the log.
+        </p>
+      ) : null}
 
       <dl className="mt-4 grid grid-cols-3 gap-3 max-sm:grid-cols-1 max-sm:gap-1" data-testid="skills-by-modality">
         {data.groups.map((g) => (
@@ -167,6 +174,7 @@ export function SkillsReport({ data, showOpen }: { data: SkillsData; showOpen: b
 
       <p className="text-xs text-muted-foreground" data-testid="skills-note">
         A check means a workout that includes the movement was logged RX in SugarWOD. The RX flag covers the whole workout, and movements are read from the workout&apos;s text, so a check can be wrong either way. No check means none was logged RX, not that the athlete cannot do it.
+        {data.addedCount > 0 ? " Skills marked Added by coach were not read from the log." : ""}
       </p>
     </>
   );
