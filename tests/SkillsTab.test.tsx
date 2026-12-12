@@ -264,7 +264,10 @@ describe("overrides on the coach's report", () => {
   const field = () => screen.getByTestId("skill-overrides");
   const add = (label: string, date?: string) => {
     fireEvent.change(within(field()).getByLabelText("Skill"), { target: { value: ALL_SKILLS.find((s) => s.label === label)!.key } });
-    if (date) fireEvent.change(within(field()).getByLabelText(/^Date/), { target: { value: date } });
+    if (date) {
+      fireEvent.click(within(field()).getByRole("button", { name: "Set a date" }));
+      fireEvent.change(within(field()).getByLabelText("Date done"), { target: { value: date } });
+    }
     fireEvent.click(within(field()).getByRole("button", { name: "Add skill" }));
   };
 
@@ -298,14 +301,34 @@ describe("overrides on the coach's report", () => {
     fireEvent.click(within(field()).getByRole("button", { name: "Remove Snatch" }));
     expect(within(sheet()).queryByTestId("skill-added")).toBeNull();
 
-    fireEvent.change(within(field()).getByLabelText(/^Date/), { target: { value: "2026-12-01" } });
+    fireEvent.click(within(field()).getByRole("button", { name: "Set a date" }));
+    fireEvent.change(within(field()).getByLabelText("Date done"), { target: { value: "2026-12-01" } });
     expect(within(field()).getByRole("alert")).toHaveTextContent("cannot be after Sep 11, 2026");
     expect(within(field()).getByRole("button", { name: "Add skill" })).toBeDisabled();
-    fireEvent.change(within(field()).getByLabelText(/^Date/), { target: { value: "" } });
+    fireEvent.change(within(field()).getByLabelText("Date done"), { target: { value: "" } });
 
     add("Snatch");
     closedPeriod("2025-02-01", "2025-06-30");
     expect(within(sheet()).getByTestId("skill-added")).toHaveTextContent("Added by coach, Jun 30, 2025");
+  });
+
+  it("groups the choices by family, previews the claim on its row, and lets the date change there", () => {
+    coach();
+    const select = within(field()).getByLabelText("Skill");
+    expect(within(select).getByRole("group", { name: "Pull-ups" })).toContainElement(within(select).getByRole("option", { name: "Butterfly pull-ups" }));
+    expect(within(select).getByRole("group", { name: "Other skills" })).toContainElement(within(select).getByRole("option", { name: "Pistols" }));
+
+    add("Butterfly pull-ups");
+    const list = within(field()).getByRole("list", { name: "Skills added by the coach" });
+    expect(within(list).getByText("Pull-ups")).toBeInTheDocument();
+    expect(within(field()).getByText("1 added")).toBeInTheDocument();
+    expect(within(field()).getByRole("status")).toHaveTextContent("Butterfly pull-ups added");
+    expect(list.querySelector("[data-override]")).toBe(document.activeElement);
+
+    fireEvent.change(within(list).getByLabelText("Date done, Butterfly pull-ups"), { target: { value: "2025-03-02" } });
+    expect(within(sheet()).getByTestId("skill-added")).toHaveTextContent("Added by coach, Mar 2, 2025");
+    fireEvent.click(within(field()).getByRole("button", { name: "Remove Butterfly pull-ups" }));
+    expect(within(field()).getByRole("status")).toHaveTextContent("Butterfly pull-ups removed");
   });
 
   it("keeps a claim a workout now backs in the list as not used, and sends nothing about it", () => {
