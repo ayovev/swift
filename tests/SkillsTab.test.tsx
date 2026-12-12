@@ -323,7 +323,6 @@ describe("overrides on the coach's report", () => {
 
     add("Butterfly pull-ups");
     const list = within(field()).getByRole("list", { name: "Skills added manually" });
-    expect(within(list).getByText("Pull-ups")).toBeInTheDocument();
     expect(within(field()).getByText("1 added")).toBeInTheDocument();
     expect(within(field()).getByRole("status")).toHaveTextContent("Butterfly pull-ups added");
     expect(list.querySelector("[data-override]")).toBe(document.activeElement);

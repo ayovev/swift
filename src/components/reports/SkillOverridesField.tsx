@@ -38,7 +38,6 @@ export function SkillOverridesField({
   const options = results.filter((r) => r.children.length === 0 && r.first === null && r.override === null);
   const find = (k: string) => ALL_SKILLS.find((s) => s.key === k);
   const labelOf = (k: string): string => find(k)?.label ?? k;
-  const familyOf = (k: string): string | null => ALL_SKILLS.find((s) => s.children.some((c) => c.key === k))?.label ?? null;
   const resultOf = (k: string): SkillResult | undefined => results.find((r) => r.skill.key === k);
   const dateInvalid = withDate && date !== "" && date > end;
 
@@ -121,15 +120,11 @@ export function SkillOverridesField({
           <ul ref={listRef} aria-label="Skills added manually" className="flex flex-col divide-y divide-border rounded-md border border-border text-sm" id={ids.list}>
             {overrides.map((o) => {
               const why = reason(o);
-              const family = familyOf(o.key);
               const used = why === null;
               return (
                 <li key={o.key} data-override={o.key} tabIndex={-1} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2.5 py-2 outline-offset-[-2px]">
                   {used ? <SquareCheckBig className="size-4 shrink-0 text-accent-link" aria-hidden="true" /> : <CircleAlert className="size-4 shrink-0 text-partial" aria-hidden="true" />}
-                  <span className="min-w-[8rem] flex-1">
-                    <span className="block font-medium">{labelOf(o.key)}</span>
-                    {family ? <span className="block text-xs text-muted-foreground">{family}</span> : null}
-                  </span>
+                  <span className="min-w-[8rem] flex-1 font-medium">{labelOf(o.key)}</span>
                   {used ? (
                     <label className="order-last flex w-full items-center gap-1.5 pl-7 text-xs text-muted-foreground sm:order-none sm:w-auto sm:pl-0">
                       <span>Done</span>
