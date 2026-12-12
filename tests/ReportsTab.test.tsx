@@ -91,7 +91,7 @@ describe("the Progress report", () => {
     const page = within(sheet());
     expect(page.getByTestId("report-period")).toHaveTextContent("Jan 6, 2025 – Jun 30, 2025");
     // The full-history caveat lives in the body now, under the headline, not in the header.
-    expect(page.getByTestId("report-history-note")).toHaveTextContent("Verdicts use your full history, up to Jun 30, 2025, not only the period.");
+    expect(page.getByTestId("report-history-note")).toHaveTextContent("Verdicts use the full history, up to Jun 30, 2025, not only the period.");
     expect(page.getByText("Compared from Jan 6, 2025 to Jun 30, 2025.")).toBeInTheDocument();
     expect(page.getByRole("heading", { name: "From Jan 6, 2025 to Jun 30, 2025" })).toBeInTheDocument();
     expect(page.getByText(/Report covers through Jun 30, 2025\./)).toBeInTheDocument();
@@ -130,11 +130,11 @@ describe("PRs since the comparison date", () => {
   });
 });
 
-describe("Changes you made", () => {
+describe("Changes made", () => {
   it("has no section, and a disabled switch that says why, when the Timeline has no entries", () => {
     renderReport();
     expect(within(sheet()).queryByTestId("report-changes")).toBeNull();
-    expect(screen.getByRole("checkbox", { name: /^Changes you made/ })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: /^Changes made/ })).toBeDisabled();
   });
 
   it("gives an entry with no before and after one line, leaving the shortfall's detail to the Timeline", () => {
@@ -198,7 +198,7 @@ describe("the coach's report", () => {
     renderReport();
     const box = screen.getByLabelText(/^Coach note/);
     expect(box).toHaveAttribute("maxlength", "500");
-    expect(screen.getByText(/Not saved/)).toBeInTheDocument();
+    expect(screen.getByText(/of 500 characters\. Not saved/)).toBeInTheDocument();
   });
 
   it("shows the gym's logo beside the Swift mark", () => {
@@ -237,7 +237,7 @@ describe("printing", () => {
 
   it("keeps the controls out of print, so the sheet is all that prints", () => {
     renderReport();
-    const controls = screen.getByRole("button", { name: /Print or save as PDF/ }).closest("div.print\\:hidden");
+    const controls = screen.getByRole("button", { name: /Print or save as PDF/ }).closest(".print\\:hidden");
     expect(controls).not.toBeNull();
     expect(sheet().closest(".print\\:hidden")).toBeNull();
   });

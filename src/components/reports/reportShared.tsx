@@ -1,7 +1,8 @@
-import { useId, useMemo, useState, type CSSProperties } from "react";
+import { useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import dayjs from "dayjs";
 import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { SegmentedControl } from "@/components/dashboard/SegmentedControl";
 import { ChartViewToggle } from "@/components/dashboard/charts/ChartTable";
 import { readAudience, type Audience } from "@/lib/audience";
@@ -10,7 +11,9 @@ import { reportPeriod } from "@/lib/analytics/insights/reportPeriod";
 import { capture, type ReportKind } from "@/lib/posthog";
 import { accentCssVars } from "@/lib/theme/palette";
 import { useTheme } from "@/lib/theme/useTheme";
+import { cn } from "@/lib/utils";
 import { COACH_NOTE_MAX } from "./reportNote";
+import { ATHLETE_NAME_MAX, INITIAL_PERIOD, useReportSession, type ReportPeriodInput } from "./reportSession";
 
 /**
  * What every report's view shares (docs/reports.md): the report date and audience, the period control, the coach note, and the print
@@ -18,6 +21,12 @@ import { COACH_NOTE_MAX } from "./reportNote";
  */
 
 export const fmtDate = (iso: string): string => dayjs(iso).format("MMM D, YYYY");
+
+/**
+ * How a Timeline entry's kind reads on a sheet. The Timeline's own labels ("Something I changed") are first person; a sheet is read by a
+ * coach, an athlete or a training partner, so it says only what kind of entry it is (R-35).
+ */
+export const REPORT_INITIATION_LABEL: Record<"changed" | "happened", string> = { changed: "Changed", happened: "Happened" };
 
 /**
  * The charts-or-tables setting for a report's controls panel: the app's one Chart / Table control (`ChartViewToggle`) with a label and a
@@ -45,15 +54,28 @@ export function useReportContext(asOf?: string): { today: string; audience: Audi
 
 /**
  * The period a report covers. It uses the app's one set of presets (tests/presets.test.ts), is not the Training range and is not
- * stored (R-15). An invalid custom period is reported as all time until it is fixed, with the reason shown beside the control.
+ * stored (R-15). Inside the dashboard it is shared by all four reports (`reportSession.tsx`, R-2), so choosing it once serves every
+ * report; rendered on its own, a report keeps its own. An invalid custom period is reported as all time until it is fixed, with the
+ * reason shown beside the control.
  */
 export function useReportPeriod(today: string, initial: PeriodPreset = "all_time") {
-  const [preset, setPreset] = useState<PeriodPreset>(initial);
-  const [custom, setCustom] = useState({ start: "", end: "" });
+  const session = useReportSession();
+  const [local, setLocal] = useState<ReportPeriodInput>({ ...INITIAL_PERIOD, preset: initial });
+  const { preset, custom } = session ? session.period : local;
+  const set = session ? session.setPeriod : setLocal;
+  const setPreset = (next: PeriodPreset) => set({ preset: next, custom });
+  const setCustom = (next: { start: string; end: string }) => set({ preset, custom: next });
   const chosen = reportPeriod(preset, today, custom);
   const invalid = chosen === "invalid";
   const period = chosen === "invalid" ? { start: null, end: today } : chosen;
   return { preset, setPreset, custom, setCustom, invalid, start: period.start, end: period.end, endsToday: period.end === today };
+}
+
+/** The athlete's name for the report header: shared by the four reports inside the dashboard (R-32), view state like the coach note. */
+export function useReportAthlete(): { athlete: string; setAthlete: (v: string) => void } {
+  const session = useReportSession();
+  const [local, setLocal] = useState("");
+  return session ? { athlete: session.athlete, setAthlete: session.setAthlete } : { athlete: local, setAthlete: setLocal };
 }
 
 export type ReportPeriodState = ReturnType<typeof useReportPeriod>;
@@ -101,6 +123,10 @@ export function PeriodControl({ state, today, hint }: { state: ReportPeriodState
         ) : null}
       </div>
       {invalid ? <p role="alert" className="text-sm text-destructive">The start must be before the end, and the end cannot be after today.</p> : null}
+      {/* Custom with a date missing is all time (`reportPeriod`); without this line the segment reads as chosen while the sheet says otherwise. */}
+      {preset === "custom" && !invalid && (custom.start === "" || custom.end === "") ? (
+        <p role="status" data-testid="period-incomplete" className="text-sm text-muted-foreground">Choose both dates. Until then the report covers all time.</p>
+      ) : null}
       <p className="text-xs text-muted-foreground">{hint}</p>
     </div>
   );
@@ -126,19 +152,134 @@ export function CoachNoteField({ value, onChange }: { value: string; onChange: (
   );
 }
 
+/** The athlete's name, printed under the report's title. Optional, plain text, never stored; shared by the four reports (R-32). */
+export function AthleteField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-xs font-medium text-muted-foreground">Athlete name (printed under the title)</label>
+      <input
+        id={id}
+        type="text"
+        value={value}
+        maxLength={ATHLETE_NAME_MAX}
+        onChange={(e) => onChange(e.target.value)}
+        autoComplete="off"
+        className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
+      />
+      <span className="text-xs text-muted-foreground">Optional. Not saved: it is gone when you leave Reports or replace the log.</span>
+    </div>
+  );
+}
+
+/**
+ * A report section's on/off switch: the app's own `Checkbox` (a 24 by 24 target), with its label. A switch that cannot apply (no period,
+ * no entries) shows unticked as well as disabled, because a grayed tick reads as "on" and the section is not printed.
+ */
+export function SectionCheckbox({ checked, onChange, disabled = false, children }: { checked: boolean; onChange: () => void; disabled?: boolean; children: ReactNode }) {
+  const id = useId();
+  return (
+    <div className="flex items-center gap-2 text-sm">
+      <Checkbox id={id} checked={checked && !disabled} onCheckedChange={onChange} disabled={disabled} />
+      <label htmlFor={id} className={disabled ? "text-muted-foreground" : undefined}>{children}</label>
+    </div>
+  );
+}
+
 /** Opens the print dialog and records only which report was generated and for whom: never the period, the sections, the note or anything from the log. */
-export function PrintRow({ kind, audience }: { kind: ReportKind; audience: Audience }) {
+export function PrintRow({ kind, audience, note }: { kind: ReportKind; audience: Audience; note?: string }) {
   const print = () => {
     capture({ name: "report_generated", props: { report_kind: kind, audience } });
     window.print();
   };
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <Button type="button" onClick={print}>
+    <>
+      {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
+      <Button type="button" onClick={print} className="w-full @md:w-auto @md:self-start">
         <Printer className="size-4" aria-hidden="true" />
         Print or save as PDF
       </Button>
       <span className="text-xs text-muted-foreground">The report is built in this browser and goes nowhere until you save it.</span>
+    </>
+  );
+}
+
+/**
+ * The page of a report's view (R-33): the controls and the sheet side by side from `lg`, so a change shows where it is made, with the
+ * controls sticky and Print inside them. Narrower than that they stack, controls first. In print only the sheet is left.
+ */
+export function ReportLayout({ controls, children }: { controls: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+      {controls}
+      <div className="flex min-w-0 flex-col gap-3">{children}</div>
     </div>
   );
 }
+
+/**
+ * A report's controls: what the report covers, then Print in a footer that stays put. From `lg` the panel is sticky and scrolls inside itself
+ * when it is taller than the window (a coach's note and added skills can make it so), with Print always in view. It is a container, so its
+ * fields lay out by the panel's own width, not the window's.
+ */
+export function ReportControls({ kind, audience, printNote, children }: { kind: ReportKind; audience: Audience; printNote?: string; children: ReactNode }) {
+  return (
+    <section
+      aria-label="Report settings"
+      data-testid="report-controls"
+      className="@container flex flex-col rounded-lg border border-border bg-background print:hidden lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)]"
+    >
+      <div className="flex flex-col gap-5 p-4 lg:min-h-0 lg:overflow-y-auto">{children}</div>
+      <div className="flex flex-col gap-2 border-t border-border p-4">
+        <PrintRow kind={kind} audience={audience} {...(printNote ? { note: printNote } : {})} />
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Said above the sheet when a report that compares two dates is showing All time, so the one thing its period adds is not a discovery.
+ * Not printed. The default stays All time (R-17); this only says what the other choices are for.
+ */
+export function PeriodPrompt({ start, children }: { start: string | null; children: ReactNode }) {
+  if (start !== null) return null;
+  return (
+    <p data-testid="period-prompt" className="text-sm text-muted-foreground print:hidden">
+      {children}
+    </p>
+  );
+}
+
+/**
+ * The block every report opens with (R-34): one figure that answers the report's question, what it counts, then a line or two of basis.
+ * The Skills report's band is the reference and the other three follow its type. The figure takes the sheet's accent unless the caller
+ * colors it (Progress's headline word is the verdict green or red).
+ */
+export function HeadlineBand({ figure, figureClassName, label, testId, children }: { figure: ReactNode; figureClassName?: string; label?: ReactNode; testId?: string; children?: ReactNode }) {
+  return (
+    <section className="report-card border-b border-border pb-4" {...(testId ? { "data-testid": testId } : {})}>
+      <p className="flex flex-wrap items-baseline gap-x-3">
+        <span className={cn(HEADLINE_FIGURE_CLASS, figureClassName ?? "text-accent-link")}>{figure}</span>{" "}
+        {label ? <span className={HEADLINE_LABEL_CLASS}>{label}</span> : null}
+      </p>
+      {children ? <div className="mt-2 flex flex-col gap-1 text-sm">{children}</div> : null}
+    </section>
+  );
+}
+
+/**
+ * A list section's heading with its lead-in line, as one unit that stays with what follows it on a printed page (R-37). A bare
+ * `break-after: avoid` on the heading and the line did not hold in Chromium (a page ended on "Changes made" and its intro, with the entries on
+ * the next page); an unbreakable group that is itself kept with the next block does, measured in a Letter PDF of the sample.
+ */
+export function SectionHead({ title, children }: { title: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="report-card report-keep-next">
+      <h3 className="report-heading text-lg font-semibold">{title}</h3>
+      {children}
+    </div>
+  );
+}
+
+export const HEADLINE_FIGURE_CLASS = "text-5xl leading-none font-semibold tracking-tight";
+export const HEADLINE_LABEL_CLASS = "text-xl font-semibold";

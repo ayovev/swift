@@ -5,6 +5,7 @@ import { useBrand } from "@/lib/brand/brandStore";
 import { plateFor } from "@/lib/brand/image";
 import type { Audience } from "@/lib/audience";
 import { COACH_NOTE_MAX } from "./reportNote";
+import { ATHLETE_NAME_MAX } from "./reportSession";
 import "./report.css";
 
 /**
@@ -25,17 +26,20 @@ export interface ReportSheetProps {
   basis: string;
   /** The coach note; empty or blank prints nothing. */
   note: string;
+  /** Whose report it is, typed in the controls (R-32); empty or blank prints nothing. */
+  athlete?: string;
   /** Light-mode accent variables for this sheet (the app's accent, with the mode taken out of it). */
   style?: React.CSSProperties;
   children: ReactNode;
 }
 
-export function ReportSheet({ title, period, audience, today, basis, note, style, children }: ReportSheetProps) {
+export function ReportSheet({ title, period, audience, today, basis, note, athlete = "", style, children }: ReportSheetProps) {
   const { logo, name, tone } = useBrand();
   // Only a coach's report carries the gym's brand; an athlete's has the Swift mark alone.
   const branded = audience === "coach" && (logo || name);
   const plate = plateFor(tone, "light");
   const trimmed = note.trim().slice(0, COACH_NOTE_MAX);
+  const who = athlete.trim().slice(0, ATHLETE_NAME_MAX);
 
   return (
     <article aria-label={title} className="report-sheet mx-auto w-full max-w-[8.5in] bg-background p-[0.6in] text-foreground shadow-sm max-sm:p-5" style={style}>
@@ -65,6 +69,7 @@ export function ReportSheet({ title, period, audience, today, basis, note, style
                   <SwiftMark className="shrink-0 [&_img]:h-7" />
                 </div>
                 <h2 className="mt-2 text-3xl leading-tight font-semibold break-words">{title}</h2>
+                {who ? <p className="mt-0.5 text-lg font-medium break-words" data-testid="report-athlete">{who}</p> : null}
                 <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 text-sm">
                   <p className="font-medium" data-testid="report-period">{period}</p>
                   <p className="text-muted-foreground" data-testid="report-prepared">Prepared {dayjs(today).format("MMM D, YYYY")}</p>

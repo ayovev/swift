@@ -33,11 +33,13 @@ describe("the Training mix report", () => {
   it("states how much was trained, and every section's chart with its summary sentence", () => {
     renderReport();
     const page = within(sheet());
-    expect(page.getByTestId("mix-summary")).toHaveTextContent(/\d[\d,]* workouts on \d[\d,]* training days, through Sep 11, 2026\./);
+    expect(page.getByTestId("mix-summary")).toHaveTextContent(/\d[\d,]* workouts on \d[\d,]* training days/);
     for (const id of ["mix-days", "mix-modalities", "mix-domains", "mix-movements"]) expect(page.getByTestId(id)).toBeInTheDocument();
     // Each chart is followed by its summary sentence (R-6), and carries it as its name.
     expect(page.getByText(/^Days trained per month, .* to .*\. Lowest .*highest .*latest /)).toBeInTheDocument();
-    expect(page.getByRole("img", { name: /^Average split of a classified workout/ })).toBeInTheDocument();
+    // The sentence worth reading first leads the chart, and the chart's name carries it ahead of the detail.
+    expect(page.getAllByTestId("chart-lead").map((p) => p.textContent)).toEqual(expect.arrayContaining([expect.stringMatching(/^Period average: W \d+ · G \d+ · M \d+\.$/)]));
+    expect(page.getByRole("img", { name: /^Period average: W \d+ · G \d+ · M \d+\. Average split of a classified workout/ })).toBeInTheDocument();
     expect(page.getByText(/add up to more than 100%/)).toBeInTheDocument();
   });
 
@@ -159,7 +161,7 @@ describe("the coach's report and printing", () => {
 
   it("keeps the controls out of print, so the sheet is all that prints", () => {
     renderReport();
-    expect(screen.getByRole("button", { name: /Print or save as PDF/ }).closest("div.print\\:hidden")).not.toBeNull();
+    expect(screen.getByRole("button", { name: /Print or save as PDF/ }).closest(".print\\:hidden")).not.toBeNull();
     expect(sheet().closest(".print\\:hidden")).toBeNull();
   });
 });

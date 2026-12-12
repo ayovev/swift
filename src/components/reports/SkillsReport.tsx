@@ -1,6 +1,7 @@
 import dayjs from "dayjs";
 import { Square, SquareCheckBig, SquareMinus } from "lucide-react";
 import { modalityKeyLabel } from "@/components/dashboard/charts/chartUtils";
+import { HEADLINE_FIGURE_CLASS, HEADLINE_LABEL_CLASS } from "./reportShared";
 import { SKILL_LEVEL_LABEL, highestNewSkills, type CheckState, type SkillGroup, type SkillResult, type SkillsData } from "@/lib/analytics/skills";
 
 const day = (iso: string): string => dayjs(iso).format("MMM D, YYYY");
@@ -77,11 +78,7 @@ function Group({ group, data, showOpen }: { group: SkillGroup; data: SkillsData;
   const hasStart = data.start !== null;
   return (
     <section data-testid={`skills-${group.modality}`}>
-      <h3 className="report-heading text-lg font-semibold">{modalityKeyLabel(group.modality)}</h3>
-      <p className="mt-0.5 text-sm text-muted-foreground">
-        {group.done} of {group.total} done as prescribed{hasStart ? `, ${group.newCount} new in this period` : ""}.
-      </p>
-      <table className="mt-2 w-full table-fixed border-collapse text-left text-sm">
+      <table className="w-full table-fixed border-collapse text-left text-sm">
         <caption className="sr-only">{modalityKeyLabel(group.modality)} skills and whether each was done as prescribed</caption>
         {/* The mark leads, as on a checklist. Fixed widths, the same in M, W and G, so the columns line up from one group's table to the next. A skill first done inside the period carries the "New" chip beside its name; there is no separate "before" column, since checked without the chip means done before the start. */}
         <colgroup>
@@ -90,7 +87,16 @@ function Group({ group, data, showOpen }: { group: SkillGroup; data: SkillsData;
           <col className="hidden w-28 sm:table-column" />
           <col className="hidden w-32 sm:table-column" />
         </colgroup>
+        {/* The group's name and count are the table's first header row, so a group that runs onto another printed page is named at the top of it (a page used to open on "Front squat" with no heading above). */}
         <thead>
+          <tr>
+            <td colSpan={4} className="pb-1">
+              <h3 className="report-heading inline text-lg font-semibold">{modalityKeyLabel(group.modality)}</h3>
+              <span className="ml-2 text-sm text-muted-foreground">
+                {group.done} of {group.total} done as prescribed{hasStart ? `, ${group.newCount} new in this period` : ""}.
+              </span>
+            </td>
+          </tr>
           <tr className="border-b border-border text-xs text-muted-foreground">
             <th scope="col" className="py-1 pr-2 text-center font-medium">Done</th>
             <th scope="col" className="py-1 pr-2 font-medium">Skill</th>
@@ -130,19 +136,19 @@ function Headline({ data }: { data: SkillsData }) {
     <section className="report-card border-b border-border pb-4" data-testid="skills-summary">
       {hasStart && data.newCount > 0 ? (
         <p className="flex flex-wrap items-baseline gap-x-3">
-          <span className="text-5xl leading-none font-semibold tracking-tight text-accent-link" data-testid="skills-headline-number">{data.newCount}</span>{" "}
-          <span className="text-xl font-semibold">new {plural(data.newCount, "skill", "skills")}</span>{" "}
+          <span className={`${HEADLINE_FIGURE_CLASS} text-accent-link`} data-testid="skills-headline-number">{data.newCount}</span>{" "}
+          <span className={HEADLINE_LABEL_CLASS}>new {plural(data.newCount, "skill", "skills")}</span>{" "}
           <span className="text-sm text-muted-foreground">since {day(data.start!)}</span>
         </p>
       ) : hasStart ? (
         <p className="flex flex-wrap items-baseline gap-x-3">
-          <span className="text-xl font-semibold" data-testid="skills-headline-number">No new skills in this period</span>{" "}
+          <span className={HEADLINE_LABEL_CLASS} data-testid="skills-headline-number">No new skills in this period</span>{" "}
           <span className="text-sm text-muted-foreground">since {day(data.start!)}</span>
         </p>
       ) : (
         <p className="flex flex-wrap items-baseline gap-x-3">
-          <span className="text-5xl leading-none font-semibold tracking-tight text-accent-link" data-testid="skills-headline-number">{data.done}</span>{" "}
-          <span className="text-xl font-semibold">of {data.total} skills done as prescribed</span>
+          <span className={`${HEADLINE_FIGURE_CLASS} text-accent-link`} data-testid="skills-headline-number">{data.done}</span>{" "}
+          <span className={HEADLINE_LABEL_CLASS}>of {data.total} skills done as prescribed</span>
         </p>
       )}
       {hasStart ? (

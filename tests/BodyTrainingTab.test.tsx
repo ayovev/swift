@@ -99,8 +99,8 @@ describe("the Body and training report", () => {
     const key = within(sheet()).getByTestId("body-entry-key");
     const items = within(key).getAllByRole("listitem");
     expect(items.map((li) => li.textContent)).toEqual([
-      expect.stringMatching(/^1\. Spring cut · Something I changed · Nutrition/),
-      expect.stringMatching(/^2\. Two weeks abroad · Something that happened · Travel/),
+      expect.stringMatching(/^1\. Spring cut · Changed · Nutrition/),
+      expect.stringMatching(/^2\. Two weeks abroad · Happened · Travel/),
     ]);
     // Notes are not printed.
     expect(sheet()).not.toHaveTextContent(/note/i);

@@ -9,6 +9,7 @@ import { SectionLinks, SubNav, pageSubtitleOf, pageTitleOf, sectionOf } from "./
 import { SettingsButton, SettingsPage, type RemovableDataset } from "./SettingsPage";
 import type { BodyCompState } from "./BodyCompTab";
 import { OverviewTab } from "./OverviewTab";
+import { ReportSessionProvider } from "@/components/reports/reportSession";
 import { BodyCompTab, BodyTrainingTab, DomainTab, LiftHistoryTab, LiftsTab, ModalityTab, MovementsTab, NutritionTab, ProteinTab, IntakeWeightTab, RelativeStrengthTab, ReportsTab, SkillsTab, TimelineTab, TrainingMixTab, WorkoutsTab, preloadViews } from "./lazyViews";
 import { LazyView } from "@/components/ui/LazyView";
 import { capturePick } from "./charts/ChartPick";
@@ -381,7 +382,7 @@ export function Dashboard({
               // low recent numbers on an old export without a stat of its own.
               <p className="text-base text-muted-foreground">{overviewScopeSentence(insights.allRows, today)}</p>
             ) : reportPage ? (
-              <p className="text-base text-muted-foreground">Each report sets its own comparison. The Training date range doesn't apply here.</p>
+              <p className="text-base text-muted-foreground">One period covers all four reports. The Training date range doesn't apply here.</p>
             ) : (
               // Progress and Timeline are computed in App.tsx
               // from the full, unfiltered history as of today — saying so
@@ -536,29 +537,32 @@ export function Dashboard({
             />
           </ViewPanel>
 
-          <ViewPanel value={REPORTS_TAB}>
-            <LazyView>
-              <ReportsTab workouts={workoutRows} timeline={timeline} scans={bodyComp.status === "ready" ? bodyComp.rows : []} weighIns={weighIns} />
-            </LazyView>
-          </ViewPanel>
+          {/* The four reports share a period and an athlete name for as long as this log is loaded (reportSession.tsx); a replaced log starts them over. */}
+          <ReportSessionProvider resetKey={workoutRows}>
+            <ViewPanel value={REPORTS_TAB}>
+              <LazyView>
+                <ReportsTab workouts={workoutRows} timeline={timeline} scans={bodyComp.status === "ready" ? bodyComp.rows : []} weighIns={weighIns} />
+              </LazyView>
+            </ViewPanel>
 
-          <ViewPanel value={TRAINING_MIX_REPORT_TAB}>
-            <LazyView>
-              <TrainingMixTab parsedRows={insights.allRows} />
-            </LazyView>
-          </ViewPanel>
+            <ViewPanel value={TRAINING_MIX_REPORT_TAB}>
+              <LazyView>
+                <TrainingMixTab parsedRows={insights.allRows} />
+              </LazyView>
+            </ViewPanel>
 
-          <ViewPanel value={BODY_TRAINING_REPORT_TAB}>
-            <LazyView>
-              <BodyTrainingTab parsedRows={insights.allRows} scans={bodyComp.status === "ready" ? bodyComp.rows : NO_SCANS} weighIns={weighIns} timeline={timeline} onBodyCompFile={onBodyCompFile} onOpenBody={() => onTabChange(BODY_COMP_TAB)} />
-            </LazyView>
-          </ViewPanel>
+            <ViewPanel value={BODY_TRAINING_REPORT_TAB}>
+              <LazyView>
+                <BodyTrainingTab parsedRows={insights.allRows} scans={bodyComp.status === "ready" ? bodyComp.rows : NO_SCANS} weighIns={weighIns} timeline={timeline} onBodyCompFile={onBodyCompFile} onOpenBody={() => onTabChange(BODY_COMP_TAB)} />
+              </LazyView>
+            </ViewPanel>
 
-          <ViewPanel value={SKILLS_REPORT_TAB}>
-            <LazyView>
-              <SkillsTab parsedRows={insights.allRows} />
-            </LazyView>
-          </ViewPanel>
+            <ViewPanel value={SKILLS_REPORT_TAB}>
+              <LazyView>
+                <SkillsTab parsedRows={insights.allRows} />
+              </LazyView>
+            </ViewPanel>
+          </ReportSessionProvider>
 
           <ViewPanel value={RELATIVE_STRENGTH_TAB}>
             <LazyView>

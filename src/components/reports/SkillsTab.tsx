@@ -4,7 +4,7 @@ import { buildSkills, flattenResults, type SkillOverride } from "@/lib/analytics
 import { SkillOverridesField } from "./SkillOverridesField";
 import { ReportSheet } from "./ReportSheet";
 import { SkillsReport } from "./SkillsReport";
-import { CoachNoteField, PeriodControl, PrintRow, basisText, fmtDate, useReportContext, useReportPeriod } from "./reportShared";
+import { AthleteField, CoachNoteField, PeriodControl, PeriodPrompt, ReportControls, ReportLayout, SectionCheckbox, basisText, fmtDate, useReportAthlete, useReportContext, useReportPeriod } from "./reportShared";
 
 interface SkillsTabProps {
   /** Every parsed row, oldest first (`Insights.allRows`): the same parse as every other view, never a second `parseRows()`. */
@@ -23,6 +23,7 @@ export function SkillsTab({ parsedRows, asOf }: SkillsTabProps) {
   const { start, end, endsToday } = period;
   const [showOpen, setShowOpen] = useState(true);
   const [note, setNote] = useState("");
+  const { athlete, setAthlete } = useReportAthlete();
   // The coach's claims (docs/reports.md, "Overrides"): view state like the note, gone with the view, never stored, synced or sent.
   const [overrides, setOverrides] = useState<SkillOverride[]>([]);
 
@@ -31,32 +32,31 @@ export function SkillsTab({ parsedRows, asOf }: SkillsTabProps) {
   const periodLabel = start ? `${fmtDate(start)} – ${fmtDate(end)}` : `All time, through ${fmtDate(end)}`;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-5 rounded-lg border border-border p-4 print:hidden">
-        <PeriodControl
-          state={period}
-          today={today}
-          hint="A skill counts as done when a workout with it was logged RX on or before the end. With a period, a skill first done inside it is marked New."
-        />
+    <ReportLayout
+      controls={
+        <ReportControls kind="skills" audience={audience}>
+          <PeriodControl
+            state={period}
+            today={today}
+            hint="A skill counts as done when a workout with it was logged RX on or before the end. With a period, a skill first done inside it is marked New."
+          />
 
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-xs font-medium text-muted-foreground">Sections</legend>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={showOpen} onChange={() => setShowOpen((v) => !v)} />
-            Show skills not yet done
-          </label>
-        </fieldset>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 text-xs font-medium text-muted-foreground">Rows</legend>
+            <SectionCheckbox checked={showOpen} onChange={() => setShowOpen((v) => !v)}>Show skills not yet done</SectionCheckbox>
+          </fieldset>
 
-        {audience === "coach" ? <SkillOverridesField results={results} overrides={overrides} end={end} onChange={setOverrides} /> : null}
+          <AthleteField value={athlete} onChange={setAthlete} />
+          {audience === "coach" ? <SkillOverridesField results={results} overrides={overrides} end={end} onChange={setOverrides} /> : null}
 
-        {audience === "coach" ? <CoachNoteField value={note} onChange={setNote} /> : null}
-
-        <PrintRow kind="skills" audience={audience} />
-      </div>
-
-      <ReportSheet title="Skills report" period={periodLabel} audience={audience} today={today} basis={basisText(data.lastLogged, end, endsToday)} note={audience === "coach" ? note : ""} style={sheetAccent}>
+          {audience === "coach" ? <CoachNoteField value={note} onChange={setNote} /> : null}
+        </ReportControls>
+      }
+    >
+      <PeriodPrompt start={start}>Showing All time, so no skill is marked New. Choose a period to mark the skills first done inside it.</PeriodPrompt>
+      <ReportSheet title="Skills report" period={periodLabel} audience={audience} today={today} basis={basisText(data.lastLogged, end, endsToday)} note={audience === "coach" ? note : ""} athlete={athlete} style={sheetAccent}>
         <SkillsReport data={data} showOpen={showOpen} />
       </ReportSheet>
-    </div>
+    </ReportLayout>
   );
 }

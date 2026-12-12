@@ -173,7 +173,7 @@ describe("the coach's report and printing", () => {
 
   it("keeps the controls out of print, so the sheet is all that prints", () => {
     renderReport();
-    expect(screen.getByRole("button", { name: /Print or save as PDF/ }).closest("div.print\\:hidden")).not.toBeNull();
+    expect(screen.getByRole("button", { name: /Print or save as PDF/ }).closest(".print\\:hidden")).not.toBeNull();
     expect(sheet().closest(".print\\:hidden")).toBeNull();
   });
 });

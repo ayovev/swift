@@ -3,10 +3,11 @@ import { VerdictPill, headlineLabelClass, type VerdictKind } from "@/components/
 import { displayName, moveUpText, noHeadlineText, verdictText } from "@/lib/analytics/insights/display";
 import { entryLeftOut, entryShortfallBrief, entrySummary } from "@/lib/analytics/insights/entryDisplay";
 import { entryName, entrySpanText } from "@/lib/analytics/timeline";
-import { AREA_LABEL, INITIATION_LABEL } from "@/types/timeline";
+import { AREA_LABEL } from "@/types/timeline";
 import { headlineCounts, type ProgressRow } from "@/lib/analytics/insights/headline";
 import type { ProgressReportData } from "@/lib/analytics/insights/progressReport";
 import { sinceStateLabel, type SinceState } from "@/lib/analytics/insights/sinceDate";
+import { HeadlineBand, REPORT_INITIATION_LABEL, SectionHead } from "./reportShared";
 
 /** Which optional sections of the Progress report are printed (docs/reports.md, R-3). The headline is always there. */
 export interface ProgressSections {
@@ -75,26 +76,26 @@ export function ProgressReport({ data, since, endsToday, sections }: { data: Pro
 
   return (
     <>
-      <section className="report-card">
-        <h3 className="report-heading text-lg font-semibold">
-          <span className={headline.label ? headlineLabelClass(headline.label) : ""}>{headline.label ?? "No headline yet"}</span>
-        </h3>
-        <p className="mt-1 text-sm">
-          {headline.label ? headlineCounts(headline.label, headline.up, headline.down, headline.noClearChange) : noHeadlineText(headline)}
-        </p>
-        {since ? <p className="mt-1 text-sm text-muted-foreground">Compared {span(since)}.</p> : null}
+      <HeadlineBand
+        figure={headline.label ?? "No headline yet"}
+        figureClassName={headline.label ? headlineLabelClass(headline.label) : "text-3xl text-foreground"}
+        testId="report-headline"
+      >
+        <p>{headline.label ? headlineCounts(headline.label, headline.up, headline.down, headline.noClearChange) : noHeadlineText(headline)}</p>
+        {since ? <p className="text-muted-foreground">Compared {span(since)}.</p> : null}
         {/* The caveat that used to sit in the header: a verdict is read over the whole history, whatever period the report covers. */}
-        <p className="mt-1 text-sm text-muted-foreground" data-testid="report-history-note">
-          Verdicts use your full history{since ? `, up to ${longDate(end)}, not only the period` : `, as of ${longDate(end)}`}.
+        <p className="text-muted-foreground" data-testid="report-history-note">
+          Verdicts use the full history{since ? `, up to ${longDate(end)}, not only the period` : `, as of ${longDate(end)}`}.
         </p>
-      </section>
+      </HeadlineBand>
 
       {comparison && sections.since ? (
         <section data-testid="report-since">
-          <h3 className="report-heading text-lg font-semibold">{upper(span(comparison.since))}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Then: {comparison.headlineThen.label ?? "no headline"}. {endsToday ? "Now" : "At the end"}: {comparison.headlineNow.label ?? "no headline"}. Each row is Progress as it stood on {longDate(comparison.since)}, against {endsToday ? "today" : longDate(end)}.
-          </p>
+          <SectionHead title={upper(span(comparison.since))}>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Then: {comparison.headlineThen.label ?? "no headline"}. {endsToday ? "Now" : "At the end"}: {comparison.headlineNow.label ?? "no headline"}. Each row is Progress as it stood on {longDate(comparison.since)}, against {endsToday ? "today" : longDate(end)}.
+            </p>
+          </SectionHead>
           {sinceSorted.length > 0 ? (
             <table className="mt-2 w-full border-collapse text-left text-sm">
               <caption className="sr-only">Lifts and benchmarks that changed or were logged {span(comparison.since)}</caption>
@@ -125,7 +126,7 @@ export function ProgressReport({ data, since, endsToday, sections }: { data: Pro
 
       {since && sections.prs ? (
         <section data-testid="report-prs">
-          <h3 className="report-heading text-lg font-semibold">PRs {span(since)}</h3>
+          <SectionHead title={`PRs ${span(since)}`} />
           {data.prs.length > 0 ? (
             <>
               <ul className="mt-2 divide-y divide-border text-sm">
@@ -151,7 +152,7 @@ export function ProgressReport({ data, since, endsToday, sections }: { data: Pro
 
       {sections.verdicts ? (
         <section data-testid="report-verdicts">
-          <h3 className="report-heading text-lg font-semibold">Lifts and benchmarks</h3>
+          <SectionHead title="Lifts and benchmarks" />
           {judged.length > 0 ? (
             <ul className="mt-2 divide-y divide-border">
               {judged.map(({ row, kind }) => {
@@ -180,18 +181,19 @@ export function ProgressReport({ data, since, endsToday, sections }: { data: Pro
 
       {sections.changes && data.changes.length > 0 ? (
         <section data-testid="report-changes">
-          <h3 className="report-heading text-lg font-semibold">Changes you made</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Entries from your Timeline{since ? ` that touch the period ${span(since)}` : ""}. A comparison covers sessions before an entry against sessions during it, and states what was logged, not a cause.
-          </p>
-          <ul className="mt-2 flex flex-col gap-4">
+          <SectionHead title="Changes made">
+            <p className="mt-1 text-sm text-muted-foreground">
+              Entries from the Timeline{since ? ` that touch the period ${span(since)}` : ""}. A comparison covers sessions before an entry against sessions during it, and states what was logged, not a cause.
+            </p>
+          </SectionHead>
+          <ul className="mt-2 space-y-4">
             {data.changes.map(({ entry, verdict, bodyLine }) => {
               const summary = verdict ? entrySummary(verdict) : null;
               return (
                 <li key={entry.id} className="report-card text-sm" data-testid="report-change">
                   <h4 className="font-semibold">{entryName(entry)}</h4>
                   <p className="text-muted-foreground">
-                    {INITIATION_LABEL[entry.initiation]} · {AREA_LABEL[entry.area]} · {entrySpanText(entry)}
+                    {REPORT_INITIATION_LABEL[entry.initiation]} · {AREA_LABEL[entry.area]} · {entrySpanText(entry)}
                   </p>
                   {verdict ? (
                     summary ? (

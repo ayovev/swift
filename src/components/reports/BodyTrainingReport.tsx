@@ -7,7 +7,8 @@ import { bandSentence, weightChangeSentence, type BodyTrainingData } from "@/lib
 import { noHeadlineText } from "@/lib/analytics/insights/display";
 import { headlineCounts } from "@/lib/analytics/insights/headline";
 import { entryName, entrySpanText } from "@/lib/analytics/timeline";
-import { AREA_LABEL, INITIATION_LABEL, type TimelineEntry } from "@/types/timeline";
+import { AREA_LABEL, type TimelineEntry } from "@/types/timeline";
+import { HeadlineBand, REPORT_INITIATION_LABEL } from "./reportShared";
 import { ChartBlock, DaysTrainedBlock } from "./TrainingMixReport";
 
 /** Which sections of the Body and training report are printed (docs/reports.md, R-3). */
@@ -98,7 +99,7 @@ function EntryList({ entries }: { entries: readonly TimelineEntry[] }) {
     <ol className="mt-1 flex flex-col gap-0.5 text-xs text-muted-foreground" data-testid="body-entry-key">
       {entries.map((e, i) => (
         <li key={e.id}>
-          <span className="font-medium text-foreground">{i + 1}. {entryName(e)}</span> · {INITIATION_LABEL[e.initiation]} · {AREA_LABEL[e.area]} · {entrySpanText(e)}
+          <span className="font-medium text-foreground">{i + 1}. {entryName(e)}</span> · {REPORT_INITIATION_LABEL[e.initiation]} · {AREA_LABEL[e.area]} · {entrySpanText(e)}
         </li>
       ))}
     </ol>
@@ -115,9 +116,22 @@ export function BodyTrainingReport({ data, sections, view }: { data: BodyTrainin
   const weightPoints = data.readings.map((r) => ({ label: day(r.date), value: r.weightLb }));
   const changeText = weightChangeSentence(data);
   const marked = data.entries.length > 0;
+  const first = data.readings[0];
+  const last = data.readings.at(-1);
 
   return (
     <>
+      {/* The band follows the switches: body weight is printed in it only while the Body weight section is on. */}
+      {sections.weight && first && last ? (
+        <HeadlineBand testId="body-band" figure={`${lb(last.weightLb)} lb`} label="latest body weight">
+          <p className="text-muted-foreground">
+            {day(last.date)}. {data.readings.length} {data.readings.length === 1 ? "reading" : "readings"} in this period.
+          </p>
+        </HeadlineBand>
+      ) : (
+        <HeadlineBand testId="body-band" figure={data.mix.days.toLocaleString()} label={data.mix.days === 1 ? "day trained" : "days trained"} />
+      )}
+
       {sections.weight ? (
         <div data-testid="body-weight">
           {data.readings.length === 0 ? (
@@ -129,7 +143,8 @@ export function BodyTrainingReport({ data, sections, view }: { data: BodyTrainin
             <>
               <ChartBlock
                 title="Body weight"
-                summary={`${seriesSummary(`Body weight, ${data.readings.length} ${data.readings.length === 1 ? "reading" : "readings"} (${data.scanReadings} from scans, ${data.weighInReadings} from weigh-ins)`, weightPoints, (v) => `${lb(v)} lb`)}${changeText ? ` ${changeText}` : ""} ${bandSentence(data.bandLb)}`}
+                lead={changeText}
+                summary={`${seriesSummary(`Body weight, ${data.readings.length} ${data.readings.length === 1 ? "reading" : "readings"} (${data.scanReadings} from scans, ${data.weighInReadings} from weigh-ins)`, weightPoints, (v) => `${lb(v)} lb`)} ${bandSentence(data.bandLb)}`}
                 view={view}
                 table={
                   <DataTable

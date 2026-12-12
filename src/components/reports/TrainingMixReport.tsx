@@ -5,6 +5,7 @@ import { FIXED_MODALITY_COLORS, MODALITY_DRAW_ORDER, TIME_AXIS_PROPS, modalityKe
 import type { TrainingMixData } from "@/lib/analytics/trainingMix";
 import { DOMAIN_SHORT_LABELS } from "@/types/dashboard";
 import { MODALITY_NAMES } from "@/types/modality";
+import { HeadlineBand } from "./reportShared";
 
 /** Which sections of the Training mix report are printed (docs/reports.md, R-3). The summary line is always there. */
 export interface TrainingMixSections {
@@ -18,12 +19,17 @@ const monthLabel = (month: string): string => dayjs(`${month}-01`).format("MMM Y
 const monthName = (month: string, partial: boolean): string => `${monthLabel(month)}${partial ? " (part)" : ""}`;
 const pct = (v: number): string => `${v.toFixed(0)}%`;
 
-/** A chart as the report prints it: the chart with its summary as its name, or its table twin, and the summary sentence after either (R-6). */
-export function ChartBlock({ title, summary, view, table, children }: { title: string; summary: string; view: ChartView; table: React.ReactNode; children: React.ReactNode }) {
+/**
+ * A chart as the report prints it: the chart with its summary as its name, or its table twin, and the summary sentence after either (R-6).
+ * `lead` is the one sentence worth reading before looking (R-36): plain body text above the chart, where the summary under it is the
+ * small print. The chart's accessible name carries both.
+ */
+export function ChartBlock({ title, lead, summary, view, table, children }: { title: string; lead?: string | null; summary: string; view: ChartView; table: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="report-card">
       <h3 className="report-heading text-lg font-semibold">{title}</h3>
-      <div className="mt-2">{view === "table" ? table : <div role="img" aria-label={summary}>{children}</div>}</div>
+      {lead ? <p className="report-keep-next mt-1 text-sm" data-testid="chart-lead">{lead}</p> : null}
+      <div className="mt-2">{view === "table" ? table : <div role="img" aria-label={lead ? `${lead} ${summary}` : summary}>{children}</div>}</div>
       <p className="mt-1 text-xs text-muted-foreground">{summary}</p>
     </section>
   );
@@ -47,7 +53,7 @@ export function DaysTrainedBlock({ months, view }: { months: TrainingMixData["mo
           />
         }
       >
-        <div className="h-56 w-full">
+        <div className="h-52 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={points} margin={{ top: 8, right: 8, bottom: 8, left: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--border)" />
@@ -79,21 +85,23 @@ export function TrainingMixReport({ data, sections, view }: { data: TrainingMixD
   }
 
   const mixRows = data.mix.map((m) => ({ label: monthName(m.month, m.partial), split: m.split, workouts: m.workouts }));
+  const mixLead = data.split ? `Period average: ${splitText(data.split)}.` : null;
   const mixSummary = data.split
-    ? `Average split of a classified workout, ${span}: ${splitText(data.split)}. Each month adds to 100.`
+    ? `Average split of a classified workout in each month, ${span}. Each month adds to 100.`
     : "No workout in this period had a recognized movement, so there is no M/W/G split.";
 
   const top = data.domains[0]!;
   const bottom = data.domains[data.domains.length - 1]!;
-  const domainSummary = `Share of workouts touching each domain, ${span}. Highest ${DOMAIN_SHORT_LABELS[top.domain]} ${pct(top.pct)}, lowest ${DOMAIN_SHORT_LABELS[bottom.domain]} ${pct(bottom.pct)}. A workout counts in every domain it touches, so the shares add up to more than 100%.`;
+  const domainLead = `${DOMAIN_SHORT_LABELS[top.domain]} is in ${pct(top.pct)} of workouts, ${DOMAIN_SHORT_LABELS[bottom.domain]} in ${pct(bottom.pct)}.`;
+  const domainSummary = `Share of workouts touching each domain, ${span}. A workout counts in every domain it touches, so the shares add up to more than 100%.`;
 
   return (
     <>
-      <section className="report-card" data-testid="mix-summary">
-        <p className="text-sm">
-          <span className="font-medium">{data.workouts.toLocaleString()}</span> {data.workouts === 1 ? "workout" : "workouts"} on <span className="font-medium">{data.days.toLocaleString()}</span> training {data.days === 1 ? "day" : "days"}, {span}.
-        </p>
-      </section>
+      <HeadlineBand
+        testId="mix-summary"
+        figure={data.workouts.toLocaleString()}
+        label={`${data.workouts === 1 ? "workout" : "workouts"} on ${data.days.toLocaleString()} training ${data.days === 1 ? "day" : "days"}`}
+      />
 
       {sections.days ? <DaysTrainedBlock months={data.months} view={view} /> : null}
 
@@ -101,6 +109,7 @@ export function TrainingMixReport({ data, sections, view }: { data: TrainingMixD
         <div data-testid="mix-modalities">
           <ChartBlock
             title="M/W/G split per month"
+            lead={mixLead}
             summary={mixSummary}
             view={view}
             table={
@@ -119,7 +128,7 @@ export function TrainingMixReport({ data, sections, view }: { data: TrainingMixD
                 </li>
               ))}
             </ul>
-            <div className="h-56 w-full">
+            <div className="h-52 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={mixRows.map((r) => ({ label: r.label, W: r.split?.W ?? 0, G: r.split?.G ?? 0, M: r.split?.M ?? 0 }))}
@@ -142,6 +151,7 @@ export function TrainingMixReport({ data, sections, view }: { data: TrainingMixD
         <div data-testid="mix-domains">
           <ChartBlock
             title="The ten domains"
+            lead={domainLead}
             summary={domainSummary}
             view={view}
             table={

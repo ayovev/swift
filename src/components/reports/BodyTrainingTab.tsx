@@ -8,7 +8,7 @@ import type { WeighIn } from "@/types/weighIn";
 import { BodyTrainingReport, type BodyTrainingSections } from "./BodyTrainingReport";
 import { ReportSheet } from "./ReportSheet";
 import { NeedsBodyWeight } from "@/components/dashboard/EmptyState";
-import { ChartViewControl, CoachNoteField, PeriodControl, PrintRow, fmtDate, useReportContext, useReportPeriod } from "./reportShared";
+import { AthleteField, ChartViewControl, CoachNoteField, PeriodControl, ReportControls, ReportLayout, SectionCheckbox, fmtDate, useReportAthlete, useReportContext, useReportPeriod } from "./reportShared";
 
 interface BodyTrainingTabProps {
   /** Every parsed row, oldest first (`Insights.allRows`): the same parse as every other view. */
@@ -35,6 +35,7 @@ export function BodyTrainingTab({ parsedRows, scans, weighIns, timeline, asOf, o
   const { start, end, endsToday } = period;
   const [sections, setSections] = useState<BodyTrainingSections>(() => ({ weight: true, leanFat: scans.length > 0, days: true, headline: true, entries: true }));
   const [note, setNote] = useState("");
+  const { athlete, setAthlete } = useReportAthlete();
   const [view] = useChartView();
 
   const available = useMemo(() => hasBodyReadings(scans, weighIns), [scans, weighIns]);
@@ -63,45 +64,34 @@ export function BodyTrainingTab({ parsedRows, scans, weighIns, timeline, asOf, o
   const toggle = (key: keyof BodyTrainingSections) => setSections((s) => ({ ...s, [key]: !s[key] }));
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-5 rounded-lg border border-border p-4 print:hidden">
-        <PeriodControl state={period} today={today} hint="The period is the report's own: it does not follow the Training date range. Progress is shown as of the end of the period." />
+    <ReportLayout
+      controls={
+        <ReportControls kind="body-training" audience={audience} printNote="This report prints body weight. A saved copy is yours to protect: it holds health data.">
+          <PeriodControl state={period} today={today} hint="The period is the report's own: it does not follow the Training date range. Progress is shown as of the end of the period." />
 
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-xs font-medium text-muted-foreground">Sections</legend>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={sections.weight} onChange={() => toggle("weight")} />
-            Body weight
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={sections.leanFat} onChange={() => toggle("leanFat")} disabled={!data.hasLeanFat} />
-            Lean and fat mass{!data.hasLeanFat ? " (scans only; none in this period)" : ""}
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={sections.days} onChange={() => toggle("days")} />
-            Days trained per month
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={sections.headline} onChange={() => toggle("headline")} />
-            Progress headline
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={sections.entries} onChange={() => toggle("entries")} disabled={data.entries.length === 0} />
-            Timeline entries{data.entries.length === 0 ? " (none in this period)" : ""}
-          </label>
-        </fieldset>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 text-xs font-medium text-muted-foreground">Sections</legend>
+            <SectionCheckbox checked={sections.weight} onChange={() => toggle("weight")}>Body weight</SectionCheckbox>
+            <SectionCheckbox checked={sections.leanFat} onChange={() => toggle("leanFat")} disabled={!data.hasLeanFat}>
+              Lean and fat mass{!data.hasLeanFat ? " (scans only; none in this period)" : ""}
+            </SectionCheckbox>
+            <SectionCheckbox checked={sections.days} onChange={() => toggle("days")}>Days trained per month</SectionCheckbox>
+            <SectionCheckbox checked={sections.headline} onChange={() => toggle("headline")}>Progress headline</SectionCheckbox>
+            <SectionCheckbox checked={sections.entries} onChange={() => toggle("entries")} disabled={data.entries.length === 0}>
+              Timeline entries{data.entries.length === 0 ? " (none in this period)" : ""}
+            </SectionCheckbox>
+          </fieldset>
 
-        <ChartViewControl />
+          <ChartViewControl />
 
-        {audience === "coach" ? <CoachNoteField value={note} onChange={setNote} /> : null}
-
-        <p className="text-xs text-muted-foreground">This report prints body weight. A saved copy is yours to protect: it holds health data.</p>
-        <PrintRow kind="body-training" audience={audience} />
-      </div>
-
-      <ReportSheet title="Body and training report" period={periodLabel} audience={audience} today={today} basis={basis} note={audience === "coach" ? note : ""} style={sheetAccent}>
+          <AthleteField value={athlete} onChange={setAthlete} />
+          {audience === "coach" ? <CoachNoteField value={note} onChange={setNote} /> : null}
+        </ReportControls>
+      }
+    >
+      <ReportSheet title="Body and training report" period={periodLabel} audience={audience} today={today} basis={basis} note={audience === "coach" ? note : ""} athlete={athlete} style={sheetAccent}>
         <BodyTrainingReport data={data} sections={sections} view={view} />
       </ReportSheet>
-    </div>
+    </ReportLayout>
   );
 }
