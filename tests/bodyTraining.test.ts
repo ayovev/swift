@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { buildInsights, type Insights } from "@/lib/analytics/buildInsights";
-import { bandSentence, buildBodyTraining, hasBodyReadings, weightChangeSentence } from "@/lib/analytics/bodyTraining";
+import { bandSentence, buildBodyTraining, hasBodyReadings, massChangeSentence, massPoints, weightChangeSentence } from "@/lib/analytics/bodyTraining";
 import { classifySubjects } from "@/lib/analytics/insights/headline";
 import { buildProgressSubjects } from "@/lib/analytics/insights/sessions";
 import { buildTrainingMix } from "@/lib/analytics/trainingMix";
@@ -90,5 +90,27 @@ describe("buildBodyTraining", () => {
     const a = buildBodyTraining(all.allRows, scans, [], [], null, "2026-09-11");
     const b = buildBodyTraining(all.allRows, [], [], [], null, "2026-09-11");
     expect(a.headline).toEqual(b.headline);
+  });
+});
+
+describe("lean and fat mass sentences", () => {
+  it("states the first-to-last change of each mass in plain arithmetic, with no band and no cause", () => {
+    const d = build("2025-01-01", "2025-06-30");
+    expect(massPoints(d, "leanLb").map((p) => p.value)).toEqual([150, 151, 152]);
+    expect(massChangeSentence(d, "leanLb", "Lean mass")).toBe("Lean mass, first scan to last in this period: 150 lb to 152 lb, up 2 lb.");
+    expect(massChangeSentence(d, "fatLb", "Fat mass")).toBe("Fat mass, first scan to last in this period: 30 lb to 23 lb, down 7 lb.");
+  });
+
+  it("says no change for equal ends, and nothing with fewer than two scans", () => {
+    const same = build("2025-01-01", "2025-06-30", { scans: [scanRow("2025-01-10", { "Weight(lb)": "190", "Soft Lean Mass(lb)": "150" }), scanRow("2025-02-10", { "Weight(lb)": "190", "Soft Lean Mass(lb)": "150" })] });
+    expect(massChangeSentence(same, "leanLb", "Lean mass")).toMatch(/no change\.$/);
+    expect(massChangeSentence(same, "fatLb", "Fat mass")).toBeNull();
+    const one = build("2025-04-01", "2025-06-30");
+    expect(massChangeSentence(one, "leanLb", "Lean mass")).toBeNull();
+  });
+
+  it("ignores weigh-ins, which report weight alone", () => {
+    const d = build("2025-01-01", "2025-06-30", { weighIns: [weighIn("2025-02-15", 188)] });
+    expect(massPoints(d, "leanLb")).toHaveLength(3);
   });
 });

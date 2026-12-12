@@ -89,13 +89,39 @@ describe("the Body and training report", () => {
     expect(within(sheet()).getByText(/^Days trained per month, Jan 2025 to Jun 2025\./)).toBeInTheDocument();
   });
 
-  it("shows Progress as of the end of the period and says the report does not relate it to the body data", () => {
+  it("shows Progress as of the end of the period and says body readings never change a verdict", () => {
     const card = within(sheet()).getByTestId("body-headline");
     expect(card).toHaveTextContent(/^Progress as of Jun 30, 2025: (Improving|Steady|Declining|No headline yet)/);
-    expect(card).toHaveTextContent("This report does not relate them.");
+    expect(card).toHaveTextContent("Body readings never change a verdict.");
+    expect(card).not.toHaveTextContent("does not relate");
   });
 
-  it("numbers the entries that touch the period, in the order they are shaded on the chart", () => {
+  it("gives the lean and fat charts figures: a lead with each change, and a summary with lowest, highest and latest", () => {
+    const block = within(within(sheet()).getByTestId("body-leanfat"));
+    expect(block.getByTestId("chart-lead")).toHaveTextContent(/Lean mass, first scan to last in this period: 150 lb to 152 lb, up 2 lb\. Fat mass, first scan to last in this period: 30 lb to 23 lb, down 7 lb\./);
+    const img = block.getByRole("img");
+    expect(img.getAttribute("aria-label")).toMatch(/Lean mass, 3 scans, .*Lowest 150 lb .*highest 152 lb .*latest 152 lb/);
+    expect(img.getAttribute("aria-label")).toMatch(/Fat mass, 3 scans, .*Lowest 23 lb .*highest 30 lb .*latest 23 lb/);
+  });
+
+  it("draws the entries as a strip under the weight chart, not as bands over any line", () => {
+    const strip = within(sheet()).getByTestId("body-entry-strip");
+    expect(strip).toHaveAttribute("aria-hidden", "true");
+    expect(within(strip).getAllByText(/^[12]$/)).toHaveLength(2);
+    // One strip, under the weight chart only: none under lean or fat mass.
+    expect(within(within(sheet()).getByTestId("body-leanfat")).queryByTestId("body-entry-strip")).toBeNull();
+    expect(within(sheet()).getAllByTestId("body-entry-strip")).toHaveLength(1);
+  });
+
+  it("lists the entries as a block of their own with a heading, apart from the chart's gray summary", () => {
+    const block = within(sheet()).getByTestId("body-entries");
+    expect(within(block).getByRole("heading", { name: "Timeline entries in this period" })).toBeInTheDocument();
+    // Its own card, not a paragraph inside the chart's card under the summary.
+    expect(within(sheet()).getByTestId("body-entry-key").closest("section")).toBe(block);
+    expect(within(sheet()).getAllByTestId("chart-lead")[0]!.closest("section")).not.toBe(block);
+  });
+
+  it("numbers the entries that touch the period, in the order they are numbered on the strip", () => {
     const key = within(sheet()).getByTestId("body-entry-key");
     const items = within(key).getAllByRole("listitem");
     expect(items.map((li) => li.textContent)).toEqual([
