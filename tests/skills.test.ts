@@ -35,8 +35,11 @@ describe("the skills on the lexicon", () => {
     expect(c2b.children.map((c) => [c.key, c.level])).toEqual([["kipping-chest-to-bar", "intermediate"], ["strict-chest-to-bar", "advanced"], ["butterfly-chest-to-bar", "advanced"]]);
     // A bare mention counts toward one variant of a parent at most: the kipping one.
     for (const s of SKILL_LIST) expect(s.children.filter((c) => c.default).length, s.key).toBeLessThanOrEqual(1);
-    expect(ALL_SKILLS.filter((s) => s.default).map((s) => s.key).sort()).toEqual(["kipping-chest-to-bar", "kipping-pull-ups"]);
+    expect(ALL_SKILLS.filter((s) => s.default).map((s) => s.key).sort()).toEqual(["kipping-chest-to-bar", "kipping-pull-ups", "kipping-toes-to-bar"]);
     expect(c2b.ids).toEqual(["chest-to-bar"]);
+    const t2b = SKILL_LIST.find((s) => s.key === "toes-to-bar")!;
+    expect(t2b.children.map((c) => [c.key, c.level])).toEqual([["kipping-toes-to-bar", "intermediate"], ["strict-toes-to-bar", "advanced"]]);
+    expect(t2b.ids).toEqual(["toes-to-bar"]);
     expect(new Set(ALL_SKILLS.map((s) => s.label)).size).toBe(ALL_SKILLS.length);
   });
 
@@ -280,6 +283,18 @@ describe("buildSkills", () => {
       expect(find(strict, "kipping-chest-to-bar").through).toBe(false);
     });
 
+    it("nests toes-to-bar the same way: a bare one is kipping, a strict one is only its own, and toes-to-rings is not a variant", () => {
+      const bare = buildSkills(log([row("02/01/2025", "a", "15 Toes-to-bar", "RX")]), null, "2025-12-31");
+      expect(find(bare, "toes-to-bar").throughState).toBe("some");
+      expect(find(bare, "kipping-toes-to-bar").through).toBe(true);
+      expect(find(bare, "strict-toes-to-bar").through).toBe(false);
+      const strict = buildSkills(log([row("02/01/2025", "b", "10 strict toes-to-bars", "RX")]), null, "2025-12-31");
+      expect(find(strict, "strict-toes-to-bar").through).toBe(true);
+      expect(find(strict, "kipping-toes-to-bar").through).toBe(false);
+      const rings = buildSkills(log([row("02/01/2025", "c", "10 Toes-to-rings", "RX")]), null, "2025-12-31");
+      expect(find(rings, "toes-to-bar").through).toBe(false);
+    });
+
     it("lets evidence win over a claim on the parent when a variant was logged", () => {
       const rows = log([row("02/01/2025", "K", "5 Kipping pull-ups", "RX")]);
       const d = buildSkills(rows, null, "2025-12-31", [{ key: "pull-ups", date: "2020-01-01" }]);
@@ -332,8 +347,11 @@ describe("buildSkills", () => {
 
   it("never names, as the workout behind a check, one whose RX version lacks the skill", () => {
     const d = buildSkills(all.allRows, null, "2026-09-11");
-    const bySkill = new Map(SKILL_LIST.map((s) => [s.key, new Set(s.ids)]));
-    for (const r of d.groups.flatMap((g) => g.results)) {
+    // What can stand behind a check: the skill's own movements, its variants' (a skill with variants is done through them), and for a default
+    // variant the parent's bare movement.
+    const parentOf = new Map(SKILL_LIST.flatMap((s) => s.children.map((c) => [c.key, s] as const)));
+    const bySkill = new Map(ALL_SKILLS.map((s) => [s.key, new Set([...s.ids, ...s.children.flatMap((c) => c.ids), ...(s.default ? parentOf.get(s.key)!.ids : [])])]));
+    for (const r of flattenResults(d.groups.flatMap((g) => g.results))) {
       if (!r.first) continue;
       const row = all.allRows.find((x) => x.dateParsed.format("YYYY-MM-DD") === r.first!.date && x.raw.title === r.first!.title && x.raw.rx_or_scaled === "RX")!;
       const text = hasVersions(row.raw.description) ? rxVersionText(row.raw.description) : row.raw.description;

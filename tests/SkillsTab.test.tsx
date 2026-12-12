@@ -95,7 +95,7 @@ describe("the Skills report", () => {
     expect(within(pull).queryByTestId("skill-new")).toBeNull();
 
     const t2b = rowOf("Toes-to-bar");
-    expect(within(t2b).getAllByText(/^(Done|Not yet)$/).map((e) => e.textContent)).toEqual(["Not yet", "Done"]);
+    expect(within(t2b).getAllByText(/^(Done|Partly done|Not yet)$/).map((e) => e.textContent)).toEqual(["Not yet", "Partly done"]);
     const chip = within(t2b).getByTestId("skill-new");
     // A terse chip: "New" is what shows, the rest is for a screen reader, and it takes the sheet's accent.
     expect(chip).toHaveTextContent("New in this period");
@@ -114,7 +114,7 @@ describe("the Skills report", () => {
     expect(page.getByTestId("skills-bar-key")).toHaveTextContent(/1 new/);
     expect(page.getByTestId("skills-bar-key")).toHaveTextContent(/1 done before/);
     expect(page.getByTestId("skills-by-modality")).toHaveTextContent(/1 new/);
-    expect(page.getByTestId("skills-newest")).toHaveTextContent("Newest at Intermediate: Toes-to-bar");
+    expect(page.getByTestId("skills-newest")).toHaveTextContent("Newest at Intermediate: Kipping toes-to-bar");
     expect(page.getByText(/Report covers through Jun 30, 2025\./)).toBeInTheDocument();
   });
 
