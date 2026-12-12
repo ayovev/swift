@@ -4,7 +4,7 @@ import { DataTable, seriesSummary, type ChartView } from "@/components/dashboard
 import { FIXED_MODALITY_COLORS, MODALITY_DRAW_ORDER, TIME_AXIS_PROPS, modalityKeyLabel, splitText } from "@/components/dashboard/charts/chartUtils";
 import type { TrainingMixData } from "@/lib/analytics/trainingMix";
 import { DOMAIN_SHORT_LABELS } from "@/types/dashboard";
-import { MODALITY_NAMES } from "@/types/modality";
+import { MODALITY_NAMES, type Modality } from "@/types/modality";
 import { HeadlineBand } from "./reportShared";
 
 /** Which sections of the Training mix report are printed (docs/reports.md, R-3). The summary line is always there. */
@@ -15,9 +15,35 @@ export interface TrainingMixSections {
   movements: boolean;
 }
 
-const monthLabel = (month: string): string => dayjs(`${month}-01`).format("MMM YY");
+// A month is "Nov 2022", never "Nov 22", which reads as a day (and the rest of the sheet writes dates as "Nov 22, 2022").
+const monthLabel = (month: string): string => dayjs(`${month}-01`).format("MMM YYYY");
 const monthName = (month: string, partial: boolean): string => `${monthLabel(month)}${partial ? " (part)" : ""}`;
 const pct = (v: number): string => `${v.toFixed(0)}%`;
+
+/** About this many month labels along an axis before they crowd; past it the axis names fewer months (`monthAxisTicks`). */
+const MAX_MONTH_LABELS = 14;
+
+/**
+ * The months an axis names. Every month is still drawn and still in the table; this only decides which bars are labeled, so a log of
+ * five years reads as a handful of calendar marks and not as a smear of 60 rotated labels (it was `interval={0}`, which forces them all).
+ * The step is the smallest of 1, 2, 3 or 6 months that keeps the count down, and a label sits on a calendar month that step divides
+ * (every other month from January, every quarter from January, every half year), so the marks fall on dates a reader expects. Beyond
+ * seven years the marks are Januaries.
+ */
+export function monthAxisTicks(points: readonly { month: string; label: string }[]): string[] {
+  if (points.length <= MAX_MONTH_LABELS) return points.map((p) => p.label);
+  const step = [2, 3, 6].find((s) => Math.ceil(points.length / s) <= MAX_MONTH_LABELS);
+  // Past that (more than seven years) the marks are Januaries, every year or every few.
+  const years = Math.ceil(points.length / 12 / MAX_MONTH_LABELS);
+  const ticks = points
+    .filter((p) => {
+      const month = Number(p.month.slice(5, 7)) - 1;
+      return step ? month % step === 0 : month === 0 && Number(p.month.slice(0, 4)) % years === 0;
+    })
+    .map((p) => p.label);
+  // A period too short of a marked month (it cannot happen at these steps past 14 months) would leave the axis bare.
+  return ticks.length > 0 ? ticks : [points[0]!.label];
+}
 
 /**
  * A chart as the report prints it: the chart with its summary as its name, or its table twin, and the summary sentence after either (R-6).
@@ -35,9 +61,36 @@ export function ChartBlock({ title, lead, summary, view, table, children }: { ti
   );
 }
 
+/**
+ * The whole period's split as one bar (the average a classified workout in the period had), with its figures and the colors' key beside
+ * it. "This block was 60% gymnastics" is the question a block review asks, and it used to need a 12px caption: the months below it show how
+ * the split moved, this shows what it came to. The segments are the same fixed M/W/G colors, drawn in the order the other bars use.
+ */
+function PeriodSplitBar({ split }: { split: Record<Modality, number> }) {
+  return (
+    <div data-testid="mix-period-split">
+      <p className="text-xs font-medium text-muted-foreground">Whole period</p>
+      <div className="mt-1 flex h-6 w-full overflow-hidden rounded-sm" aria-hidden="true">
+        {MODALITY_DRAW_ORDER.map((m) => (
+          <span key={m} style={{ width: `${split[m]}%`, backgroundColor: FIXED_MODALITY_COLORS[m] }} />
+        ))}
+      </div>
+      <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+        {MODALITY_DRAW_ORDER.map((m) => (
+          <li key={m} className="flex items-center gap-1.5">
+            <span aria-hidden="true" className="size-2.5 rounded-sm" style={{ backgroundColor: FIXED_MODALITY_COLORS[m] }} />
+            {modalityKeyLabel(m)} <span className="sr-only">({MODALITY_NAMES[m]})</span>
+            <span className="font-medium tabular-nums">{pct(split[m])}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** Days trained per month as a chart, or its table twin, with its summary sentence. Shared by the Training mix and Body and training reports. */
 export function DaysTrainedBlock({ months, view }: { months: TrainingMixData["months"]; view: ChartView }) {
-  const points = months.map((m) => ({ label: monthName(m.month, m.partial), value: m.days }));
+  const points = months.map((m) => ({ month: m.month, label: monthName(m.month, m.partial), value: m.days }));
   const summary = seriesSummary("Days trained per month", points, (v) => `${v} ${v === 1 ? "day" : "days"}`);
   return (
     <div data-testid="mix-days">
@@ -53,11 +106,11 @@ export function DaysTrainedBlock({ months, view }: { months: TrainingMixData["mo
           />
         }
       >
-        <div className="h-52 w-full">
+        <div className="h-44 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={points} margin={{ top: 8, right: 8, bottom: 8, left: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--border)" />
-              <XAxis dataKey="label" {...TIME_AXIS_PROPS} interval={0} tick={{ fontSize: 10 }} />
+              <XAxis dataKey="label" {...TIME_AXIS_PROPS} interval={0} ticks={monthAxisTicks(points)} tick={{ fontSize: 11 }} />
               <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
               <Bar dataKey="value" name="Days trained" fill="var(--primary)" isAnimationActive={false} />
             </BarChart>
@@ -84,7 +137,7 @@ export function TrainingMixReport({ data, sections, view }: { data: TrainingMixD
     );
   }
 
-  const mixRows = data.mix.map((m) => ({ label: monthName(m.month, m.partial), split: m.split, workouts: m.workouts }));
+  const mixRows = data.mix.map((m) => ({ month: m.month, label: monthName(m.month, m.partial), split: m.split, workouts: m.workouts }));
   const mixLead = data.split ? `Period average: ${splitText(data.split)}.` : null;
   const mixSummary = data.split
     ? `Average split of a classified workout in each month, ${span}. Each month adds to 100.`
@@ -116,26 +169,23 @@ export function TrainingMixReport({ data, sections, view }: { data: TrainingMixD
               <DataTable
                 caption="M/W/G split per month"
                 columns={[{ label: "Month" }, ...MODALITY_DRAW_ORDER.map((m) => ({ label: modalityKeyLabel(m), numeric: true })), { label: "Workouts", numeric: true }]}
-                rows={[...mixRows].reverse().map((r) => [r.label, ...MODALITY_DRAW_ORDER.map((m) => (r.split ? r.split[m].toFixed(1) : "none")), r.workouts])}
+                rows={[
+                  ...(data.split ? [["Whole period", ...MODALITY_DRAW_ORDER.map((m) => data.split![m].toFixed(1)), data.workouts]] : []),
+                  ...[...mixRows].reverse().map((r) => [r.label, ...MODALITY_DRAW_ORDER.map((m) => (r.split ? r.split[m].toFixed(1) : "none")), r.workouts]),
+                ]}
               />
             }
           >
-            <ul className="mb-1 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-              {MODALITY_DRAW_ORDER.map((m) => (
-                <li key={m} className="flex items-center gap-1.5">
-                  <span aria-hidden="true" className="size-2.5 rounded-sm" style={{ backgroundColor: FIXED_MODALITY_COLORS[m] }} />
-                  {modalityKeyLabel(m)} <span className="sr-only">({MODALITY_NAMES[m]})</span>
-                </li>
-              ))}
-            </ul>
-            <div className="h-52 w-full">
+            {data.split ? <PeriodSplitBar split={data.split} /> : null}
+            <p className="mt-3 text-xs font-medium text-muted-foreground">By month</p>
+            <div className="h-40 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={mixRows.map((r) => ({ label: r.label, W: r.split?.W ?? 0, G: r.split?.G ?? 0, M: r.split?.M ?? 0 }))}
                   margin={{ top: 8, right: 8, bottom: 8, left: 0 }}
                 >
                   <CartesianGrid vertical={false} stroke="var(--border)" />
-                  <XAxis dataKey="label" {...TIME_AXIS_PROPS} interval={0} tick={{ fontSize: 10 }} />
+                  <XAxis dataKey="label" {...TIME_AXIS_PROPS} interval={0} ticks={monthAxisTicks(mixRows)} tick={{ fontSize: 11 }} />
                   <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(v: number) => `${v}%`} tick={{ fontSize: 11 }} width={42} />
                   {MODALITY_DRAW_ORDER.map((m) => (
                     <Bar key={m} dataKey={m} name={modalityKeyLabel(m)} stackId="mix" fill={FIXED_MODALITY_COLORS[m]} isAnimationActive={false} />

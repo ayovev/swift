@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { TrainingMixTab } from "@/components/reports/TrainingMixTab";
+import { monthAxisTicks } from "@/components/reports/TrainingMixReport";
 import { buildInsights } from "@/lib/analytics/buildInsights";
 import { loadSampleRows } from "./fixtures/sampleRows";
 
@@ -102,6 +103,73 @@ describe("the Training mix report", () => {
     expect(within(sheet()).queryByTestId("mix-movements")).toBeNull();
     fireEvent.click(screen.getByRole("checkbox", { name: "The ten domains" }));
     expect(within(sheet()).queryByTestId("mix-domains")).toBeNull();
+  });
+});
+
+describe("months on the time axes", () => {
+  const months = (n: number, from = "2022-11") => {
+    const [y, m] = from.split("-").map(Number) as [number, number];
+    return Array.from({ length: n }, (_, i) => {
+      const idx = (m - 1) + i;
+      const month = `${y + Math.floor(idx / 12)}-${String((idx % 12) + 1).padStart(2, "0")}`;
+      return { month, label: month };
+    });
+  };
+
+  it("names every month on a short period", () => {
+    expect(monthAxisTicks(months(12))).toHaveLength(12);
+    expect(monthAxisTicks(months(14))).toHaveLength(14);
+  });
+
+  it("names a calendar mark, never a smear: about a dozen labels at most, whatever the length of the log", () => {
+    for (const n of [15, 24, 30, 48, 63, 120, 240]) {
+      const ticks = monthAxisTicks(months(n));
+      expect(ticks.length, `${n} months`).toBeLessThanOrEqual(14);
+      expect(ticks.length, `${n} months`).toBeGreaterThan(1);
+    }
+  });
+
+  it("puts the marks on calendar months a step divides, from January", () => {
+    // 63 months from Nov 2022: every half year, January and July.
+    expect(monthAxisTicks(months(63)).map((m) => m.slice(5))).toEqual(Array.from({ length: 11 }, (_, i) => (i % 2 === 0 ? "01" : "07")));
+    // 24 months: every other month. 36 months: every quarter.
+    expect(monthAxisTicks(months(24, "2025-01")).map((m) => m.slice(5))).toEqual(["01", "03", "05", "07", "09", "11", "01", "03", "05", "07", "09", "11"]);
+    expect(monthAxisTicks(months(36, "2024-01")).map((m) => m.slice(5)).slice(0, 4)).toEqual(["01", "04", "07", "10"]);
+  });
+});
+
+describe("the whole period's split and the month labels", () => {
+  it("opens the split chart with one bar for the whole period, with each figure beside its color", () => {
+    renderReport();
+    const bar = within(sheet()).getByTestId("mix-period-split");
+    expect(bar).toHaveTextContent("Whole period");
+    expect(bar).toHaveTextContent(/W · Weightlifting.*\d+%/);
+    expect(bar).toHaveTextContent(/G · Gymnastics.*\d+%/);
+    expect(bar).toHaveTextContent(/M · Cardio.*\d+%/);
+    // The three figures are the lead sentence's (rounded the same way), so the bar and the sentence cannot disagree.
+    const lead = within(sheet()).getAllByTestId("chart-lead").find((p) => /^Period average/.test(p.textContent ?? ""))!.textContent!;
+    for (const [, letter, n] of lead.matchAll(/([WGM]) (\d+)/g)) {
+      expect(bar.textContent).toMatch(new RegExp(`${letter} · [^%]*[^\\d]${n}%`));
+    }
+  });
+
+  it("names a month with its year, never as two digits that read as a day", () => {
+    localStorage.setItem("swift.chartView", "table");
+    renderReport();
+    const days = within(sheet()).getByRole("region", { name: "Days trained per month" });
+    const labels = within(days).getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[0]!.textContent ?? "");
+    expect(labels.length).toBeGreaterThan(12);
+    expect(labels.every((l) => /^[A-Z][a-z]{2} \d{4}( \(part\))?$/.test(l))).toBe(true);
+    expect(sheet().textContent).not.toMatch(/\b[A-Z][a-z]{2} \d{2}\b(?!,)(?! \d)/);
+  });
+
+  it("lists the whole period first in the table twin, then the months newest first", () => {
+    localStorage.setItem("swift.chartView", "table");
+    renderReport();
+    const table = within(sheet()).getByRole("region", { name: "M/W/G split per month" });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(within(rows[0]!).getAllByRole("cell")[0]).toHaveTextContent("Whole period");
+    expect(within(rows[1]!).getAllByRole("cell")[0]).toHaveTextContent("Sep 2026 (part)");
   });
 });
 

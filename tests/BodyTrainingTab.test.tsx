@@ -86,7 +86,7 @@ describe("the Body and training report", () => {
 
   it("puts days trained per month beside the body data, over the same period", () => {
     expect(within(sheet()).getByTestId("mix-days")).toBeInTheDocument();
-    expect(within(sheet()).getByText(/^Days trained per month, Jan 25 to Jun 25\./)).toBeInTheDocument();
+    expect(within(sheet()).getByText(/^Days trained per month, Jan 2025 to Jun 2025\./)).toBeInTheDocument();
   });
 
   it("shows Progress as of the end of the period and says the report does not relate it to the body data", () => {
