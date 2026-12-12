@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { buildInsights, type Insights } from "@/lib/analytics/buildInsights";
 import { hasVersions, rxVersionText } from "@/lib/analytics/rxVersion";
 import { findRowMovements } from "@/lib/classify/classifyModality";
-import { SKILL_LEVELS, SKILL_LIST, SKILL_MODALITY_ORDER, buildSkills, highestNewSkills } from "@/lib/analytics/skills";
+import { ALL_SKILLS, SKILL_LEVELS, SKILL_LIST, SKILL_MODALITY_ORDER, buildSkills, flattenResults, highestNewSkills } from "@/lib/analytics/skills";
 import { MOVEMENT_FAMILIES } from "@/lib/classify/movementFamilies";
 import { MOVEMENT_LEXICON } from "@/lib/classify/movementLexicon";
 import { workoutRow } from "./fixtures/rows";
@@ -17,6 +17,21 @@ describe("the skills on the lexicon", () => {
       expect(s.ids.length, s.key).toBeGreaterThan(0);
       for (const id of s.ids) for (const e of entriesById.get(id)!) expect(e.skill?.key, `${id} (${e.phrase})`).toBe(s.key);
     }
+  });
+
+  it("nests a variant under its skill once, never at the top level, and counts the top level only", () => {
+    const pull = SKILL_LIST.find((s) => s.key === "pull-ups")!;
+    expect(pull.children.map((c) => c.key)).toEqual(["strict-pull-ups", "kipping-pull-ups", "butterfly-pull-ups"]);
+    expect(pull.children.map((c) => c.level)).toEqual(["intermediate", "intermediate", "advanced"]);
+    expect(pull.ids).toEqual(["pull-ups"]);
+    for (const c of pull.children) {
+      expect(SKILL_LIST.some((s) => s.key === c.key)).toBe(false);
+      expect(c.children).toEqual([]);
+      expect(c.modality).toBe(pull.modality);
+    }
+    // Every variant names a parent that exists, and none is nested more than one level.
+    for (const e of MOVEMENT_LEXICON) if (e.skill?.parent) expect(SKILL_LIST.some((s) => s.key === e.skill!.parent), e.skill.key).toBe(true);
+    expect(new Set(ALL_SKILLS.map((s) => s.label)).size).toBe(ALL_SKILLS.length);
   });
 
   it("gives every alias of one movement the same skill decision, so a line cannot disagree with its siblings", () => {
@@ -40,7 +55,7 @@ describe("the skills on the lexicon", () => {
 
   it("makes a variant of a listed skill decide: a movement in a family with a skill says skill or null, never nothing", () => {
     // Without this, a new movement added to a family (a new muscle-up variant) would silently not count toward the skill it belongs to.
-    const skillIds = new Set(SKILL_LIST.flatMap((s) => s.ids));
+    const skillIds = new Set(ALL_SKILLS.flatMap((s) => s.ids));
     const undecided: string[] = [];
     for (const family of MOVEMENT_FAMILIES) {
       if (!family.members.some((m) => skillIds.has(m))) continue;
@@ -167,6 +182,66 @@ describe("buildSkills", () => {
     expect(result("pull-ups").through).toBe(true);
     expect(result("ring-muscle-ups").through).toBe(false);
     expect(result("ring-rows").through).toBe(false);
+  });
+
+  describe("variants under a parent skill (Pull-ups)", () => {
+    const find = (d: ReturnType<typeof buildSkills>, key: string) => flattenResults(d.groups.flatMap((g) => g.results)).find((r) => r.skill.key === key)!;
+
+    it("checks the variant its own name says, and the parent through it, on the earliest of them", () => {
+      const rows = log([row("03/01/2025", "Later", "5 Butterfly pull-ups", "RX"), row("02/01/2025", "Earlier", "5 Kipping pull-ups", "RX")]);
+      const d = buildSkills(rows, null, "2025-12-31");
+      expect(find(d, "kipping-pull-ups")).toMatchObject({ through: true, first: { date: "2025-02-01", title: "Earlier" } });
+      expect(find(d, "butterfly-pull-ups")).toMatchObject({ through: true, first: { date: "2025-03-01", title: "Later" } });
+      expect(find(d, "strict-pull-ups")).toMatchObject({ through: false, first: null });
+      expect(find(d, "pull-ups")).toMatchObject({ through: true, first: { date: "2025-02-01", title: "Earlier" } });
+    });
+
+    it("counts a bare pull-up toward the parent only, since it cannot say which kind", () => {
+      const d = buildSkills(log([row("02/01/2025", "Plain", "10 Pull-ups", "RX")]), null, "2025-12-31");
+      expect(find(d, "pull-ups").through).toBe(true);
+      for (const k of ["strict-pull-ups", "kipping-pull-ups", "butterfly-pull-ups"]) expect(find(d, k).through, k).toBe(false);
+    });
+
+    it("implies nothing between variants: a butterfly pull-up does not check a kipping one", () => {
+      const d = buildSkills(log([row("02/01/2025", "B", "5 Butterfly pull-ups", "RX")]), null, "2025-12-31");
+      expect(find(d, "kipping-pull-ups").through).toBe(false);
+    });
+
+    it("counts the family once in every total, however many variants are done", () => {
+      const none = buildSkills(log([row("01/01/2025", "x", "5 Back squat", "RX")]), null, "2025-12-31");
+      const all = buildSkills(log([row("01/01/2025", "x", "5 Back squat", "RX"), row("02/01/2025", "a", "5 Strict pull-ups", "RX"), row("02/02/2025", "b", "5 Kipping pull-ups", "RX"), row("02/03/2025", "c", "5 Butterfly pull-ups", "RX")]), null, "2025-12-31");
+      expect(all.total).toBe(SKILL_LIST.length);
+      expect(all.done - none.done).toBe(1);
+      expect(all.groups.find((g) => g.modality === "G")!.results.find((r) => r.skill.key === "pull-ups")!.children.filter((c) => c.through)).toHaveLength(3);
+    });
+
+    it("is new in a period through its variant, and names the variant, not the parent, as the newest", () => {
+      const rows = log([row("03/01/2025", "B", "5 Butterfly pull-ups", "RX")]);
+      const d = buildSkills(rows, "2025-02-01", "2025-06-30");
+      expect(find(d, "pull-ups").isNew).toBe(true);
+      expect(find(d, "butterfly-pull-ups").isNew).toBe(true);
+      expect(d.newCount).toBe(1);
+      expect(highestNewSkills(d)).toMatchObject({ level: "advanced", labels: ["Butterfly pull-ups"] });
+    });
+
+    it("lets a coach claim a variant, which makes the parent done and counts one added skill; a parent claim leaves the variants alone", () => {
+      const rows = log([row("01/01/2025", "x", "5 Back squat", "RX")]);
+      const viaVariant = buildSkills(rows, null, "2025-12-31", [{ key: "butterfly-pull-ups", date: null }]);
+      expect(find(viaVariant, "butterfly-pull-ups").override).toEqual({ date: "2025-12-31" });
+      expect(find(viaVariant, "pull-ups")).toMatchObject({ through: true, first: null, override: { date: "2025-12-31" } });
+      expect(find(viaVariant, "kipping-pull-ups").through).toBe(false);
+      expect(viaVariant.addedCount).toBe(1);
+      const viaParent = buildSkills(rows, null, "2025-12-31", [{ key: "pull-ups", date: null }]);
+      expect(find(viaParent, "pull-ups").through).toBe(true);
+      for (const k of ["strict-pull-ups", "kipping-pull-ups", "butterfly-pull-ups"]) expect(find(viaParent, k).through, k).toBe(false);
+    });
+
+    it("lets evidence win over a claim on the parent when a variant was logged", () => {
+      const rows = log([row("02/01/2025", "K", "5 Kipping pull-ups", "RX")]);
+      const d = buildSkills(rows, null, "2025-12-31", [{ key: "pull-ups", date: "2020-01-01" }]);
+      expect(find(d, "pull-ups")).toMatchObject({ override: null, first: { date: "2025-02-01", title: "K" } });
+      expect(d.addedCount).toBe(0);
+    });
   });
 
   describe("overrides (a coach's claim for a skill the log does not show)", () => {

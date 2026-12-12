@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { ParsedRow } from "@/lib/analytics/buildDashboardData";
-import { buildSkills, type SkillOverride } from "@/lib/analytics/skills";
+import { buildSkills, flattenResults, type SkillOverride } from "@/lib/analytics/skills";
 import { SkillOverridesField } from "./SkillOverridesField";
 import { ReportSheet } from "./ReportSheet";
 import { SkillsReport } from "./SkillsReport";
@@ -27,7 +27,7 @@ export function SkillsTab({ parsedRows, asOf }: SkillsTabProps) {
   const [overrides, setOverrides] = useState<SkillOverride[]>([]);
 
   const data = useMemo(() => buildSkills(parsedRows, start, end, overrides), [parsedRows, start, end, overrides]);
-  const results = useMemo(() => data.groups.flatMap((g) => g.results), [data]);
+  const results = useMemo(() => flattenResults(data.groups.flatMap((g) => g.results)), [data]);
   const periodLabel = start ? `${fmtDate(start)} – ${fmtDate(end)}` : `All time, through ${fmtDate(end)}`;
 
   return (

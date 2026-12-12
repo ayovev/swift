@@ -28,8 +28,10 @@ export interface Skill {
   level: SkillLevel;
   /** M, W or G as the lexicon defines them. Every id below has this modality. */
   modality: Modality;
-  /** Movement ids (`MOVEMENT_LEXICON`); any one of them counts. */
+  /** Movement ids (`MOVEMENT_LEXICON`); any one of them counts. A parent's are its own only: its variants' ids count through them. */
   ids: readonly string[];
+  /** Variants shown under this skill, each its own check (`SkillRef.parent`). Empty for most skills. */
+  children: readonly Skill[];
 }
 
 export const SKILL_MODALITY_ORDER: readonly Modality[] = ["M", "W", "G"];
@@ -47,8 +49,24 @@ function deriveSkills(): Skill[] {
     if (found) found.ids.add(e.id);
     else byKey.set(e.skill.key, { ref: e.skill, modality: e.modality, ids: new Set([e.id]) });
   }
-  return [...byKey.values()]
-    .map(({ ref, modality, ids }): Skill => ({ key: ref.key, label: ref.label, level: ref.level, modality, ids: [...ids] }))
+  const make = (v: { ref: SkillRef; modality: Modality; ids: Set<string> }, children: Skill[]): Skill => ({
+    key: v.ref.key,
+    label: v.ref.label,
+    level: v.ref.level,
+    modality: v.modality,
+    ids: [...v.ids],
+    children,
+  });
+  const entries = [...byKey.values()];
+  // A variant is listed under its parent, in the order the lexicon first names it, not at the top level. Its level orders it among its siblings.
+  const childrenOf = (key: string): Skill[] =>
+    entries
+      .filter((v) => v.ref.parent === key)
+      .map((v) => make(v, []))
+      .sort((a, b) => LEVEL_RANK.get(a.level)! - LEVEL_RANK.get(b.level)!);
+  return entries
+    .filter((v) => v.ref.parent === undefined)
+    .map((v) => make(v, childrenOf(v.ref.key)))
     .sort(
       (a, b) =>
         SKILL_MODALITY_ORDER.indexOf(a.modality) - SKILL_MODALITY_ORDER.indexOf(b.modality) ||
@@ -57,7 +75,10 @@ function deriveSkills(): Skill[] {
     );
 }
 
+/** The top-level skills: what the report counts. A skill's variants hang off `children` and are never counted a second time. */
 export const SKILL_LIST: readonly Skill[] = deriveSkills();
+/** Every skill including variants, for anything that looks one up by key or id. */
+export const ALL_SKILLS: readonly Skill[] = SKILL_LIST.flatMap((s) => [s, ...s.children]);
 
 /** The first workout behind a check: the earliest RX workout on or before the end that includes the skill. */
 interface FirstDone {
@@ -78,6 +99,8 @@ export interface SkillOverride {
 
 export interface SkillResult {
   skill: Skill;
+  /** The variants' own results, under this one; empty for most skills. A skill with variants is done when its own movement or any variant is. */
+  children: SkillResult[];
   first: FirstDone | null;
   /**
    * Set when the coach added this skill and no RX workout through the end backs it. It stands in for `first`, which stays null: a claim has
@@ -92,8 +115,12 @@ export interface SkillResult {
   isNew: boolean;
 }
 
+/** The result and every variant's, flat: for anything that looks a skill up by key. */
+export const flattenResults = (results: readonly SkillResult[]): SkillResult[] => results.flatMap((r) => [r, ...r.children]);
+
 export interface SkillGroup {
   modality: Modality;
+  /** Top-level skills only; their variants are `children`. Every count below counts these. */
   results: SkillResult[];
   done: number;
   newCount: number;
@@ -109,6 +136,8 @@ export interface SkillsData {
   newCount: number;
   /** Skills counted as done only because the coach added them. Included in `done`. */
   addedCount: number;
+  /** Every claim in use, variants included, which `addedCount` does not count when the skill is done by a workout anyway. For the note. */
+  claimedCount: number;
   /** The newest workout on or before the end, from the whole log, for the footer's basis. */
   lastLogged: string | null;
 }
@@ -119,7 +148,8 @@ export interface SkillsData {
  * Null when nothing is new.
  */
 export function highestNewSkills(data: SkillsData, cap = 3): { level: SkillLevel; labels: string[]; more: number } | null {
-  const fresh = data.groups.flatMap((g) => g.results).filter((r) => r.isNew);
+  // A variant is the more specific name, so a new parent that has a new variant is named by the variant instead.
+  const fresh = flattenResults(data.groups.flatMap((g) => g.results)).filter((r) => r.isNew && !r.children.some((c) => c.isNew));
   if (fresh.length === 0) return null;
   const rank = (l: SkillLevel) => SKILL_LEVELS.indexOf(l);
   const level = fresh.reduce((best, r) => (rank(r.skill.level) > rank(best) ? r.skill.level : best), fresh[0]!.skill.level);
@@ -138,7 +168,7 @@ export function highestNewSkills(data: SkillsData, cap = 3): { level: SkillLevel
  */
 export function buildSkills(allRows: readonly ParsedRow[], start: string | null, end: string, overrides: readonly SkillOverride[] = []): SkillsData {
   const bySkill = new Map<string, Skill[]>();
-  for (const s of SKILL_LIST) for (const id of s.ids) bySkill.set(id, [...(bySkill.get(id) ?? []), s]);
+  for (const s of ALL_SKILLS) for (const id of s.ids) bySkill.set(id, [...(bySkill.get(id) ?? []), s]);
 
   const first = new Map<string, FirstDone>();
   let lastLogged: string | null = null;
@@ -162,12 +192,19 @@ export function buildSkills(allRows: readonly ParsedRow[], start: string | null,
     if (date <= end && !first.has(o.key)) claimed.set(o.key, date);
   }
 
+  const earliest = <T,>(items: readonly T[], at: (t: T) => string): T | null => items.reduce<T | null>((best, t) => (best === null || at(t) < at(best) ? t : best), null);
+
   const resultFor = (s: Skill): SkillResult => {
-    const f = first.get(s.key) ?? null;
-    const claim = f === null ? claimed.get(s.key) ?? null : null;
+    const children = s.children.map(resultFor);
+    // A skill with variants is done by its own movement or any variant, on the earliest of them.
+    const evidence = [first.get(s.key), ...children.map((c) => c.first)].filter((f): f is FirstDone => f !== undefined && f !== null);
+    const f = earliest(evidence, (e) => e.date);
+    // With no workout behind it, a claim on the skill or on any variant makes it done on the earliest claim's date.
+    const claims = f === null ? [claimed.get(s.key), ...children.map((c) => c.override?.date)].filter((d): d is string => d !== undefined && d !== null) : [];
+    const claim = claims.length > 0 ? claims.reduce((a, b) => (a < b ? a : b)) : null;
     const date = f?.date ?? claim;
     const before = date !== null && start !== null && date < start;
-    return { skill: s, first: f, override: claim === null ? null : { date: claim }, before, through: date !== null, isNew: date !== null && start !== null && !before };
+    return { skill: s, children, first: f, override: claim === null ? null : { date: claim }, before, through: date !== null, isNew: date !== null && start !== null && !before };
   };
 
   const groups: SkillGroup[] = SKILL_MODALITY_ORDER.map((modality) => {
@@ -185,6 +222,7 @@ export function buildSkills(allRows: readonly ParsedRow[], start: string | null,
     total: SKILL_LIST.length,
     newCount: groups.reduce((n, g) => n + g.newCount, 0),
     addedCount: groups.reduce((n, g) => n + g.addedCount, 0),
+    claimedCount: flattenResults(groups.flatMap((g) => g.results)).filter((r) => r.override).length,
     lastLogged,
   };
 }

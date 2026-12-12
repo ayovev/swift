@@ -11,4 +11,9 @@ export interface SkillRef {
   /** Shown in the report. May differ from a movement's own label ("Chest-to-bar pull-ups"). */
   label: string;
   level: SkillLevel;
+  /**
+   * The key of the skill this one is a variant of ("pull-ups" for strict, kipping and butterfly). A child is its own row and its own check,
+   * under the parent, which is done when the parent's own movement or any child is. Absent for a top-level skill. One level deep.
+   */
+  parent?: string;
 }

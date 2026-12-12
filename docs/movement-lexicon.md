@@ -86,7 +86,7 @@ barbell labels from the text (one of the dumbbell labels is a stray "carry" in "
 
 ## Skills
 
-The Skills report (`docs/reports.md`) counts a movement toward a skill, and the decision lives on the lexicon's own entries so there is one list. `MovementEntry.skill` is a `SkillRef` from the `SKILLS` table at the top of `movementLexicon.ts` (`skill: SKILLS.pullUps`), or `null` for "decided, not a skill". Absent means no decision, which is fine for a movement no skill is near. A skill's label and level are defined once in `SKILLS` and referenced, never retyped, and `skills.ts` derives the report's list from the entries.
+The Skills report (`docs/reports.md`) counts a movement toward a skill, and the decision lives on the lexicon's own entries so there is one list. `MovementEntry.skill` is a `SkillRef` from the `SKILLS` table at the top of `movementLexicon.ts` (`skill: SKILLS.pullUps`), or `null` for "decided, not a skill". Absent means no decision, which is fine for a movement no skill is near. A skill's label and level are defined once in `SKILLS` and referenced, never retyped, and `skills.ts` derives the report's list from the entries. A variant that is its own row under a skill is a `variant()` ref (`SkillRef.parent`, one level deep): `strict-pull-ups`, `kipping-pull-ups` and `butterfly-pull-ups` are variants of Pull-ups, and a bare "pull-up" counts toward the parent only (R-31 in `docs/reports.md`). `SKILL_LIST` is the top level that the report counts; `ALL_SKILLS` includes variants.
 
 What to do when you add a movement:
 

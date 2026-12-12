@@ -48,6 +48,8 @@ export interface MovementEntry extends MatchRule {
 }
 
 const skill = (level: SkillLevel, key: string, label: string): SkillRef => ({ key, label, level });
+/** A variant that is its own row under the skill whose key is `parent`; the parent is done when its own movement or any variant is. */
+const variant = (parent: string, level: SkillLevel, key: string, label: string): SkillRef => ({ key, label, level, parent });
 
 /**
  * The skills, defined once, and referenced from the entries below (`skill: SKILLS.pullUps`), so a label or a level is never retyped and a
@@ -92,6 +94,11 @@ const SKILLS = {
   boxJumps: skill("beginner", "box-jumps", "Box jumps"),
   ringRows: skill("beginner", "ring-rows", "Ring rows"),
   pullUps: skill("intermediate", "pull-ups", "Pull-ups"),
+  // Variants of Pull-ups: each its own row under it. A bare "pull-up" in a log counts toward the parent only, since it cannot say which.
+  // Strict is a different skill rather than a lesser one, so no variant implies another; butterfly is the hardest.
+  strictPullUps: variant("pull-ups", "intermediate", "strict-pull-ups", "Strict pull-ups"),
+  kippingPullUps: variant("pull-ups", "intermediate", "kipping-pull-ups", "Kipping pull-ups"),
+  butterflyPullUps: variant("pull-ups", "advanced", "butterfly-pull-ups", "Butterfly pull-ups"),
   toesToBar: skill("intermediate", "toes-to-bar", "Toes-to-bar"),
   kneesToElbows: skill("intermediate", "knees-to-elbows", "Knees-to-elbows"),
   chestToBar: skill("intermediate", "chest-to-bar", "Chest-to-bar pull-ups"),
@@ -319,15 +326,15 @@ export const MOVEMENT_LEXICON: readonly MovementEntry[] = [
   { id: "pull-overs", phrase: "pull over", modality: "G", label: "Pull-overs" },
   { id: "pull-overs", phrase: "pull-over", modality: "G", label: "Pull-overs" },
   // Variants named on CrossFit's movement list (see the note above the barbell variants).
-  { id: "strict-pull-ups", phrase: "strict pull-up", modality: "G", label: "Strict pull-ups", skill: SKILLS.pullUps },
-  { id: "strict-pull-ups", phrase: "strict pull up", modality: "G", label: "Strict pull-ups", skill: SKILLS.pullUps },
-  { id: "strict-pull-ups", phrase: "strict pullup", modality: "G", label: "Strict pull-ups", skill: SKILLS.pullUps },
-  { id: "kipping-pull-ups", phrase: "kipping pull-up", modality: "G", label: "Kipping pull-ups", skill: SKILLS.pullUps },
-  { id: "kipping-pull-ups", phrase: "kipping pull up", modality: "G", label: "Kipping pull-ups", skill: SKILLS.pullUps },
-  { id: "kipping-pull-ups", phrase: "kipping pullup", modality: "G", label: "Kipping pull-ups", skill: SKILLS.pullUps },
-  { id: "butterfly-pull-ups", phrase: "butterfly pull-up", modality: "G", label: "Butterfly pull-ups", skill: SKILLS.pullUps },
-  { id: "butterfly-pull-ups", phrase: "butterfly pull up", modality: "G", label: "Butterfly pull-ups", skill: SKILLS.pullUps },
-  { id: "butterfly-pull-ups", phrase: "butterfly pullup", modality: "G", label: "Butterfly pull-ups", skill: SKILLS.pullUps },
+  { id: "strict-pull-ups", phrase: "strict pull-up", modality: "G", label: "Strict pull-ups", skill: SKILLS.strictPullUps },
+  { id: "strict-pull-ups", phrase: "strict pull up", modality: "G", label: "Strict pull-ups", skill: SKILLS.strictPullUps },
+  { id: "strict-pull-ups", phrase: "strict pullup", modality: "G", label: "Strict pull-ups", skill: SKILLS.strictPullUps },
+  { id: "kipping-pull-ups", phrase: "kipping pull-up", modality: "G", label: "Kipping pull-ups", skill: SKILLS.kippingPullUps },
+  { id: "kipping-pull-ups", phrase: "kipping pull up", modality: "G", label: "Kipping pull-ups", skill: SKILLS.kippingPullUps },
+  { id: "kipping-pull-ups", phrase: "kipping pullup", modality: "G", label: "Kipping pull-ups", skill: SKILLS.kippingPullUps },
+  { id: "butterfly-pull-ups", phrase: "butterfly pull-up", modality: "G", label: "Butterfly pull-ups", skill: SKILLS.butterflyPullUps },
+  { id: "butterfly-pull-ups", phrase: "butterfly pull up", modality: "G", label: "Butterfly pull-ups", skill: SKILLS.butterflyPullUps },
+  { id: "butterfly-pull-ups", phrase: "butterfly pullup", modality: "G", label: "Butterfly pull-ups", skill: SKILLS.butterflyPullUps },
   { id: "l-pull-ups", phrase: "l pull-up", modality: "G", label: "L pull-ups", mode: "token", skill: null },
   { id: "l-pull-ups", phrase: "l pull up", modality: "G", label: "L pull-ups", mode: "token", skill: null },
   { id: "strict-chest-to-bar", phrase: "strict chest-to-bar pull-up", modality: "G", label: "Strict chest-to-bar", skill: SKILLS.chestToBar },

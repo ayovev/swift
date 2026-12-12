@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import dayjs from "dayjs";
 import { Square, SquareCheckBig } from "lucide-react";
 import { modalityKeyLabel } from "@/components/dashboard/charts/chartUtils";
@@ -17,6 +18,43 @@ function Mark({ done }: { done: boolean }) {
       <Square className="size-4" aria-hidden="true" />
       <span className="sr-only">Not yet</span>
     </span>
+  );
+}
+
+/** One skill's row: its name, level, marks and the workout (or the coach's claim) behind it. A variant is indented under its skill. */
+function SkillRow({ r, hasStart, child = false }: { r: SkillResult; hasStart: boolean; child?: boolean }) {
+  const variantsDone = r.children.filter((c) => c.through).length;
+  return (
+    <tr className="report-row border-b border-border align-top" data-testid={child ? "skill-variant" : undefined}>
+      <th scope="row" className={`py-1.5 pr-2 ${child ? "pl-5 font-normal" : "font-medium"}`}>
+        {r.skill.label}
+        {r.isNew ? (
+          // A small chip in the sheet's accent (the brand color for a coach who set one). "New" is all that shows; the rest is for a screen reader.
+          <span
+            data-testid="skill-new"
+            className="ml-2 inline-flex items-center rounded-full border border-accent-border bg-accent-subtle px-1.5 align-middle text-[10px] leading-4 font-semibold text-accent-link"
+          >
+            New<span className="sr-only"> in this period</span>
+          </span>
+        ) : null}
+        {r.children.length > 0 ? (
+          <span className="ml-2 text-xs font-normal text-muted-foreground" data-testid="skill-variant-count">
+            {variantsDone} of {r.children.length} variants
+          </span>
+        ) : null}
+        {/* On a phone the level and the first workout sit under the name instead of in columns that would not fit. */}
+        <span className="block text-xs font-normal text-muted-foreground break-words sm:hidden">
+          {SKILL_LEVEL_LABEL[r.skill.level]}
+          {r.first ? ` · ${day(r.first.date)}` : r.override ? ` · Added by coach, ${day(r.override.date)}` : ""}
+        </span>
+      </th>
+      <td className="hidden py-1.5 pr-2 text-muted-foreground sm:table-cell">{SKILL_LEVEL_LABEL[r.skill.level]}</td>
+      {hasStart ? <td className="py-1.5 pr-2 text-center"><Mark done={r.before} /></td> : null}
+      <td className="py-1.5 pr-2 text-center"><Mark done={r.through} /></td>
+      <td className="hidden py-1.5 text-muted-foreground break-words sm:table-cell">
+        {r.first ? day(r.first.date) : r.override ? <span data-testid="skill-added">Added by coach, {day(r.override.date)}</span> : ""}
+      </td>
+    </tr>
   );
 }
 
@@ -43,31 +81,13 @@ function Group({ group, data, showOpen }: { group: SkillGroup; data: SkillsData;
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.skill.key} className="report-row border-b border-border align-top">
-              <th scope="row" className="py-1.5 pr-2 font-medium">
-                {r.skill.label}
-                {r.isNew ? (
-                  // A small chip in the sheet's accent (the brand color for a coach who set one). "New" is all that shows; the rest is for a screen reader.
-                  <span
-                    data-testid="skill-new"
-                    className="ml-2 inline-flex items-center rounded-full border border-accent-border bg-accent-subtle px-1.5 align-middle text-[10px] leading-4 font-semibold text-accent-link"
-                  >
-                    New<span className="sr-only"> in this period</span>
-                  </span>
-                ) : null}
-                {/* On a phone the level and the first workout sit under the name instead of in columns that would not fit. */}
-                <span className="block text-xs font-normal text-muted-foreground break-words sm:hidden">
-                  {SKILL_LEVEL_LABEL[r.skill.level]}
-                  {r.first ? ` · ${day(r.first.date)}` : r.override ? ` · Added by coach, ${day(r.override.date)}` : ""}
-                </span>
-              </th>
-              <td className="hidden py-1.5 pr-2 text-muted-foreground sm:table-cell">{SKILL_LEVEL_LABEL[r.skill.level]}</td>
-              {hasStart ? <td className="py-1.5 pr-2 text-center"><Mark done={r.before} /></td> : null}
-              <td className="py-1.5 pr-2 text-center"><Mark done={r.through} /></td>
-              <td className="hidden py-1.5 text-muted-foreground break-words sm:table-cell">
-                {r.first ? day(r.first.date) : r.override ? <span data-testid="skill-added">Added by coach, {day(r.override.date)}</span> : ""}
-              </td>
-            </tr>
+            <Fragment key={r.skill.key}>
+              <SkillRow r={r} hasStart={hasStart} />
+              {/* A variant is its own check under its skill. With "Show skills not yet done" off, only the variants done are printed. */}
+              {(showOpen ? r.children : r.children.filter((c) => c.through)).map((c) => (
+                <SkillRow key={c.skill.key} r={c} hasStart={hasStart} child />
+              ))}
+            </Fragment>
           ))}
         </tbody>
       </table>
@@ -174,7 +194,7 @@ export function SkillsReport({ data, showOpen }: { data: SkillsData; showOpen: b
 
       <p className="text-xs text-muted-foreground" data-testid="skills-note">
         A check means a workout that includes the movement was logged RX in SugarWOD. The RX flag covers the whole workout, and movements are read from the workout&apos;s text, so a check can be wrong either way. No check means none was logged RX, not that the athlete cannot do it.
-        {data.addedCount > 0 ? " Skills marked Added by coach were not read from the log." : ""}
+        {data.claimedCount > 0 ? " Skills marked Added by coach were not read from the log." : ""}
       </p>
     </>
   );

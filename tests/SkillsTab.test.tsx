@@ -163,6 +163,51 @@ describe("the coach's report and printing", () => {
   });
 });
 
+describe("variants under a skill", () => {
+  const withVariants = () => {
+    const r = buildInsights([
+      workoutRow({ date: "02/10/2025", title: "K", description: "5 Kipping pull-ups", rx_or_scaled: "RX" }),
+      workoutRow({ date: "03/10/2025", title: "B", description: "5 Butterfly pull-ups", rx_or_scaled: "RX" }),
+    ]).allRows;
+    render(
+      <ThemeProvider>
+        <SkillsTab parsedRows={r} asOf={AS_OF} />
+      </ThemeProvider>
+    );
+  };
+
+  it("shows each variant as its own check under Pull-ups, with how many are done, and the family counted once", () => {
+    withVariants();
+    const page = within(sheet());
+    const variants = page.getAllByTestId("skill-variant");
+    expect(variants.map((v) => within(v).getByRole("rowheader").childNodes[0]!.textContent)).toEqual(["Strict pull-ups", "Kipping pull-ups", "Butterfly pull-ups"]);
+    expect(within(variants[0]!).getByText("Not yet")).toBeInTheDocument();
+    expect(within(variants[1]!).getByText("Done")).toBeInTheDocument();
+    expect(variants[1]).toHaveTextContent("Feb 10, 2025");
+    expect(rowOf("Pull-ups")).toHaveTextContent("2 of 3 variants");
+    // Pull-ups is one skill in G's count: the variants add none.
+    expect(page.getByTestId("skills-G")).toHaveTextContent(new RegExp(`1 of ${SKILL_LIST.filter((s) => s.modality === "G").length} done as prescribed`));
+  });
+
+  it("prints only the variants done when 'Show skills not yet done' is off", () => {
+    withVariants();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Show skills not yet done" }));
+    expect(within(sheet()).getAllByTestId("skill-variant").map((v) => within(v).getByRole("rowheader").childNodes[0]!.textContent)).toEqual(["Kipping pull-ups", "Butterfly pull-ups"]);
+  });
+
+  it("lets the coach claim a variant, which makes the parent done and shows as added", () => {
+    localStorage.setItem("swift.audience", "coach");
+    renderReport();
+    const field = screen.getByTestId("skill-overrides");
+    fireEvent.change(within(field).getByLabelText("Skill"), { target: { value: "butterfly-pull-ups" } });
+    fireEvent.click(within(field).getByRole("button", { name: "Add skill" }));
+    expect(within(rowOf("Butterfly pull-ups")).getByTestId("skill-added")).toBeInTheDocument();
+    // Pull-ups is already done by a bare pull-up in this log, so the claim adds no skill to the totals, but the note still explains the row.
+    expect(within(sheet()).queryByTestId("skills-added-count")).toBeNull();
+    expect(within(sheet()).getByTestId("skills-note")).toHaveTextContent("Skills marked Added by coach were not read from the log.");
+  });
+});
+
 describe("overrides on the coach's report", () => {
   const coach = () => {
     localStorage.setItem("swift.audience", "coach");

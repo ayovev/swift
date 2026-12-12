@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import dayjs from "dayjs";
 import { Button } from "@/components/ui/button";
-import { SKILL_LIST, type SkillOverride, type SkillResult } from "@/lib/analytics/skills";
+import { ALL_SKILLS, type SkillOverride, type SkillResult } from "@/lib/analytics/skills";
 
 const day = (iso: string): string => dayjs(iso).format("MMM D, YYYY");
 
@@ -28,7 +28,7 @@ export function SkillOverridesField({
   const [date, setDate] = useState("");
 
   const options = results.filter((r) => r.first === null && r.override === null);
-  const labelOf = (k: string): string => SKILL_LIST.find((s) => s.key === k)?.label ?? k;
+  const labelOf = (k: string): string => ALL_SKILLS.find((s) => s.key === k)?.label ?? k;
   const resultOf = (k: string): SkillResult | undefined => results.find((r) => r.skill.key === k);
   const dateInvalid = date !== "" && date > end;
 
