@@ -21,7 +21,7 @@ describe("the skills on the lexicon", () => {
 
   it("nests a variant under its skill once, never at the top level, and counts the top level only", () => {
     const pull = SKILL_LIST.find((s) => s.key === "pull-ups")!;
-    expect(pull.children.map((c) => c.key)).toEqual(["strict-pull-ups", "kipping-pull-ups", "butterfly-pull-ups"]);
+    expect(pull.children.map((c) => c.key)).toEqual(["kipping-pull-ups", "strict-pull-ups", "butterfly-pull-ups"]);
     expect(pull.children.map((c) => c.level)).toEqual(["intermediate", "intermediate", "advanced"]);
     expect(pull.ids).toEqual(["pull-ups"]);
     for (const c of pull.children) {
@@ -35,7 +35,7 @@ describe("the skills on the lexicon", () => {
     expect(c2b.children.map((c) => [c.key, c.level])).toEqual([["kipping-chest-to-bar", "intermediate"], ["strict-chest-to-bar", "advanced"], ["butterfly-chest-to-bar", "advanced"]]);
     // A bare mention counts toward one variant of a parent at most: the kipping one.
     for (const s of SKILL_LIST) expect(s.children.filter((c) => c.default).length, s.key).toBeLessThanOrEqual(1);
-    expect(ALL_SKILLS.filter((s) => s.default).map((s) => s.key).sort()).toEqual(["kipping-chest-to-bar", "kipping-pull-ups", "kipping-toes-to-bar"]);
+    expect(ALL_SKILLS.filter((s) => s.default).map((s) => s.key).sort()).toEqual(["kipping-bar-muscle-ups", "kipping-chest-to-bar", "kipping-knees-to-elbows", "kipping-muscle-ups", "kipping-pull-ups", "kipping-toes-to-bar"]);
     expect(c2b.ids).toEqual(["chest-to-bar"]);
     const t2b = SKILL_LIST.find((s) => s.key === "toes-to-bar")!;
     expect(t2b.children.map((c) => [c.key, c.level])).toEqual([["kipping-toes-to-bar", "intermediate"], ["strict-toes-to-bar", "advanced"]]);
@@ -283,6 +283,36 @@ describe("buildSkills", () => {
       expect(find(strict, "kipping-chest-to-bar").through).toBe(false);
     });
 
+    it("nests knees-to-elbows and each muscle-up the same way: a bare one is kipping, a bare muscle-up is a ring one, strict is its own", () => {
+      const k2e = buildSkills(log([row("02/01/2025", "a", "15 Knees-to-elbows", "RX")]), null, "2025-12-31");
+      expect(find(k2e, "knees-to-elbows").throughState).toBe("some");
+      expect(find(k2e, "kipping-knees-to-elbows").through).toBe(true);
+      expect(find(k2e, "strict-knees-to-elbows").through).toBe(false);
+      const strictK2e = buildSkills(log([row("02/01/2025", "b", "5 Strict knees-to-elbows", "RX")]), null, "2025-12-31");
+      expect(find(strictK2e, "strict-knees-to-elbows").through).toBe(true);
+      expect(find(strictK2e, "kipping-knees-to-elbows").through).toBe(false);
+
+      const bare = buildSkills(log([row("02/01/2025", "c", "3 Muscle-ups", "RX")]), null, "2025-12-31");
+      expect(find(bare, "ring-muscle-ups").throughState).toBe("some");
+      expect(find(bare, "kipping-muscle-ups").through).toBe(true);
+      expect(find(bare, "strict-muscle-ups").through).toBe(false);
+      for (const k of ["bar-muscle-ups", "kipping-bar-muscle-ups", "strict-bar-muscle-ups"]) expect(find(bare, k).through, k).toBe(false);
+
+      const bar = buildSkills(log([row("02/01/2025", "d", "10 Bar muscle-ups", "RX")]), null, "2025-12-31");
+      expect(find(bar, "bar-muscle-ups").throughState).toBe("some");
+      expect(find(bar, "kipping-bar-muscle-ups").through).toBe(true);
+      for (const k of ["ring-muscle-ups", "kipping-muscle-ups", "strict-bar-muscle-ups"]) expect(find(bar, k).through, k).toBe(false);
+
+      const strictBar = buildSkills(log([row("02/01/2025", "e", "3 Strict bar muscle-ups", "RX")]), null, "2025-12-31");
+      expect(find(strictBar, "strict-bar-muscle-ups").through).toBe(true);
+      expect(find(strictBar, "kipping-bar-muscle-ups").through).toBe(false);
+
+      // An explicit "ring" with a style names that ring variant, and is not left as a bare ring muscle-up plus a stray word.
+      const ringStrict = buildSkills(log([row("02/01/2025", "f", "3 Strict ring muscle-ups", "RX")]), null, "2025-12-31");
+      expect(find(ringStrict, "strict-muscle-ups").through).toBe(true);
+      expect(find(ringStrict, "kipping-muscle-ups").through).toBe(false);
+    });
+
     it("nests toes-to-bar the same way: a bare one is kipping, a strict one is only its own, and toes-to-rings is not a variant", () => {
       const bare = buildSkills(log([row("02/01/2025", "a", "15 Toes-to-bar", "RX")]), null, "2025-12-31");
       expect(find(bare, "toes-to-bar").throughState).toBe("some");
@@ -308,16 +338,16 @@ describe("buildSkills", () => {
     const find = (d: ReturnType<typeof buildSkills>, key: string) => d.groups.flatMap((g) => g.results).find((r) => r.skill.key === key)!;
 
     it("counts a claim as done, with no workout behind it, dated at the period's end unless given a date", () => {
-      const d = buildSkills(rows(), "2025-02-01", "2025-06-30", [{ key: "bar-muscle-ups", date: null }]);
-      expect(find(d, "bar-muscle-ups")).toMatchObject({ first: null, override: { date: "2025-06-30" }, before: false, through: true, isNew: true });
+      const d = buildSkills(rows(), "2025-02-01", "2025-06-30", [{ key: "pistols", date: null }]);
+      expect(find(d, "pistols")).toMatchObject({ first: null, override: { date: "2025-06-30" }, before: false, through: true, isNew: true });
       expect(d.addedCount).toBe(1);
       expect(d.newCount).toBe(1);
       expect(d.done).toBe(buildSkills(rows(), "2025-02-01", "2025-06-30").done + 1);
     });
 
     it("lets a dated claim fall before the start, so it is not new", () => {
-      const d = buildSkills(rows(), "2025-02-01", "2025-06-30", [{ key: "bar-muscle-ups", date: "2025-01-05" }]);
-      expect(find(d, "bar-muscle-ups")).toMatchObject({ before: true, through: true, isNew: false });
+      const d = buildSkills(rows(), "2025-02-01", "2025-06-30", [{ key: "pistols", date: "2025-01-05" }]);
+      expect(find(d, "pistols")).toMatchObject({ before: true, through: true, isNew: false });
       expect(d.newCount).toBe(0);
     });
 
@@ -328,8 +358,8 @@ describe("buildSkills", () => {
     });
 
     it("ignores a claim dated after the end, as it ignores a workout after the end", () => {
-      const d = buildSkills(rows(), null, "2025-06-30", [{ key: "bar-muscle-ups", date: "2025-09-01" }]);
-      expect(find(d, "bar-muscle-ups")).toMatchObject({ override: null, through: false });
+      const d = buildSkills(rows(), null, "2025-06-30", [{ key: "pistols", date: "2025-09-01" }]);
+      expect(find(d, "pistols")).toMatchObject({ override: null, through: false });
       expect(d.addedCount).toBe(0);
     });
 

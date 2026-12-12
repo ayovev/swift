@@ -40,6 +40,7 @@ export const MOVEMENT_FAMILIES: readonly MovementFamily[] = [
   { id: "push-up", label: "Push-up", members: ["push-ups", "ring-push-ups", "pike-push-ups"] },
   { id: "handstand", label: "Handstand", members: ["handstand-work", "handstand-walk", "handstand-hold", "handstand-pirouette", "straddle-press-to-handstand", "handstand-push-ups", "strict-handstand-push-ups", "kipping-handstand-push-ups", "deficit-handstand-push-ups", "freestanding-handstand-push-ups", "chest-to-wall-handstand-push-ups"] },
   { id: "dip", label: "Dip", members: ["dips", "ring-dips"] },
+  { id: "knees-to-elbows", label: "Knees-to-elbows", members: ["knees-to-elbows", "strict-knees-to-elbows", "kipping-knees-to-elbows"] },
   { id: "toes-to-bar", label: "Toes-to-bar", members: ["toes-to-bar", "strict-toes-to-bar", "kipping-toes-to-bar", "toes-to-rings"] },
   { id: "sit-up", label: "Sit-up", members: ["sit-ups", "abmat-sit-ups", "ghd-sit-ups"] },
   { id: "ghd", label: "GHD", members: ["ghd-work", "ghd-sit-ups", "ghd-back-extensions", "ghd-hip-extensions", "ghd-hip-and-back-extensions"] },

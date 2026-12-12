@@ -187,10 +187,10 @@ describe("variants under a skill", () => {
     withVariants();
     const page = within(sheet());
     const variants = pullUpVariants();
-    expect(variants.map((v) => within(v).getByRole("rowheader").childNodes[0]!.textContent)).toEqual(["Strict pull-ups", "Kipping pull-ups", "Butterfly pull-ups"]);
-    expect(within(variants[0]!).getByText("Not yet")).toBeInTheDocument();
-    expect(within(variants[1]!).getByText("Done")).toBeInTheDocument();
-    expect(variants[1]).toHaveTextContent("Feb 10, 2025");
+    expect(variants.map((v) => within(v).getByRole("rowheader").childNodes[0]!.textContent)).toEqual(["Kipping pull-ups", "Strict pull-ups", "Butterfly pull-ups"]);
+    expect(within(variants[1]!).getByText("Not yet")).toBeInTheDocument();
+    expect(within(variants[0]!).getByText("Done")).toBeInTheDocument();
+    expect(variants[0]).toHaveTextContent("Feb 10, 2025");
     expect(rowOf("Pull-ups")).toHaveTextContent("2 of 3 variants");
     // G counts the two boxes that are checked (kipping and butterfly), not the parent's summary box.
     expect(page.getByTestId("skills-G")).toHaveTextContent(new RegExp(`2 of ${boxes("G")} done as prescribed`));
@@ -245,18 +245,18 @@ describe("overrides on the coach's report", () => {
     coach();
     const options = within(within(field()).getByLabelText("Skill")).getAllByRole("option").map((o) => o.textContent);
     expect(options).not.toContain("Pull-ups");
-    expect(options).toContain("Bar muscle-ups");
+    expect(options).toContain("Pistols");
 
     const before = within(sheet()).getByTestId("skills-summary").textContent;
-    add("Bar muscle-ups");
-    const row = rowOf("Bar muscle-ups");
+    add("Pistols");
+    const row = rowOf("Pistols");
     expect(within(row).getByText("Done")).toBeInTheDocument();
     expect(within(row).getByTestId("skill-added")).toHaveTextContent("Added by coach, Sep 11, 2026");
     expect(within(sheet()).getByTestId("skills-added-count")).toHaveTextContent("Includes 1 added by the coach, not read from the log.");
     expect(within(sheet()).getByTestId("skills-summary").textContent).not.toBe(before);
     expect(within(sheet()).getByTestId("skills-note")).toHaveTextContent("Skills marked Added by coach were not read from the log.");
     // Added, so it is no longer offered.
-    expect(within(within(field()).getByLabelText("Skill")).queryByRole("option", { name: "Bar muscle-ups" })).toBeNull();
+    expect(within(within(field()).getByLabelText("Skill")).queryByRole("option", { name: "Pistols" })).toBeNull();
   });
 
   it("takes a date, refuses one after the end, removes a claim, and follows the period when it has no date", () => {

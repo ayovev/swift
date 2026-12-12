@@ -66,7 +66,7 @@ function deriveSkills(): Skill[] {
     entries
       .filter((v) => v.ref.parent === key)
       .map((v) => make(v, []))
-      .sort((a, b) => LEVEL_RANK.get(a.level)! - LEVEL_RANK.get(b.level)!);
+      .sort((a, b) => LEVEL_RANK.get(a.level)! - LEVEL_RANK.get(b.level)! || Number(b.default) - Number(a.default));
   return entries
     .filter((v) => v.ref.parent === undefined)
     .map((v) => make(v, childrenOf(v.ref.key)))
