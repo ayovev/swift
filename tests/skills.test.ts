@@ -35,7 +35,7 @@ describe("the skills on the lexicon", () => {
     expect(c2b.children.map((c) => [c.key, c.level])).toEqual([["kipping-chest-to-bar", "intermediate"], ["strict-chest-to-bar", "advanced"], ["butterfly-chest-to-bar", "advanced"]]);
     // A bare mention counts toward one variant of a parent at most: the kipping one.
     for (const s of SKILL_LIST) expect(s.children.filter((c) => c.default).length, s.key).toBeLessThanOrEqual(1);
-    expect(ALL_SKILLS.filter((s) => s.default).map((s) => s.key).sort()).toEqual(["kipping-bar-muscle-ups", "kipping-chest-to-bar", "kipping-knees-to-elbows", "kipping-muscle-ups", "kipping-pull-ups", "kipping-toes-to-bar"]);
+    expect(ALL_SKILLS.filter((s) => s.default).map((s) => s.key).sort()).toEqual(["kipping-bar-muscle-ups", "kipping-chest-to-bar", "kipping-handstand-push-ups", "kipping-knees-to-elbows", "kipping-muscle-ups", "kipping-pull-ups", "kipping-toes-to-bar"]);
     expect(c2b.ids).toEqual(["chest-to-bar"]);
     const t2b = SKILL_LIST.find((s) => s.key === "toes-to-bar")!;
     expect(t2b.children.map((c) => [c.key, c.level])).toEqual([["kipping-toes-to-bar", "intermediate"], ["strict-toes-to-bar", "advanced"]]);
@@ -311,6 +311,25 @@ describe("buildSkills", () => {
       const ringStrict = buildSkills(log([row("02/01/2025", "f", "3 Strict ring muscle-ups", "RX")]), null, "2025-12-31");
       expect(find(ringStrict, "strict-muscle-ups").through).toBe(true);
       expect(find(ringStrict, "kipping-muscle-ups").through).toBe(false);
+    });
+
+    it("nests handstand push-ups: a bare one is kipping, strict and freestanding are their own, and deficit, chest-to-wall, walk and hold are not variants", () => {
+      const hspu = SKILL_LIST.find((s) => s.key === "handstand-push-ups")!;
+      expect(hspu.children.map((c) => [c.key, c.level])).toEqual([["kipping-handstand-push-ups", "intermediate"], ["strict-handstand-push-ups", "advanced"], ["freestanding-handstand-push-ups", "advanced"]]);
+      const bare = buildSkills(log([row("02/01/2025", "a", "10 Handstand push-ups", "RX")]), null, "2025-12-31");
+      expect(find(bare, "handstand-push-ups").throughState).toBe("some");
+      expect(find(bare, "kipping-handstand-push-ups").through).toBe(true);
+      for (const k of ["strict-handstand-push-ups", "freestanding-handstand-push-ups"]) expect(find(bare, k).through, k).toBe(false);
+      const strict = buildSkills(log([row("02/01/2025", "b", "5 Strict HSPU", "RX")]), null, "2025-12-31");
+      expect(find(strict, "strict-handstand-push-ups").through).toBe(true);
+      expect(find(strict, "kipping-handstand-push-ups").through).toBe(false);
+      const free = buildSkills(log([row("02/01/2025", "c", "3 Freestanding handstand push-ups", "RX")]), null, "2025-12-31");
+      expect(find(free, "freestanding-handstand-push-ups").through).toBe(true);
+      expect(find(free, "strict-handstand-push-ups").through).toBe(false);
+      const others = buildSkills(log([row("02/01/2025", "d", "5 Deficit handstand push-ups, 5 chest-to-wall handstand push-ups, 20 ft handstand walk, 30 sec handstand hold", "RX")]), null, "2025-12-31");
+      expect(find(others, "handstand-push-ups").throughState).toBe("none");
+      expect(find(others, "handstand-walk").through).toBe(true);
+      expect(find(others, "handstand-hold").through).toBe(true);
     });
 
     it("nests toes-to-bar the same way: a bare one is kipping, a strict one is only its own, and toes-to-rings is not a variant", () => {
