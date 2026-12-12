@@ -194,7 +194,7 @@ export function BodyTrainingReport({ data, sections, view }: { data: BodyTrainin
       )}
 
       {sections.weight ? (
-        <div data-testid="body-weight">
+        <div data-testid="body-weight" className="flex flex-col gap-6">
           {data.readings.length === 0 ? (
             <section className="report-card">
               <h3 className="report-heading text-lg font-semibold">Body weight</h3>

@@ -173,6 +173,23 @@ describe("the whole period's split and the month labels", () => {
   });
 });
 
+describe("a part month on the days-trained chart", () => {
+  it("keys the hatch that marks a month the period cuts, as Overview does, so it does not read as a drop", () => {
+    renderReport();
+    const days = within(sheet()).getByTestId("mix-days");
+    // The default period starts and ends inside a month, and the chart says so beside the bars.
+    expect(within(days).getByTestId("mix-days-key")).toHaveTextContent("Part of a month");
+    // The M/W/G split below it is a share of a month's workouts, not an amount, so it is not hatched and has no key.
+    expect(within(sheet()).getByTestId("mix-modalities").querySelector("[data-testid=mix-days-key]")).toBeNull();
+  });
+
+  it("names no hatch in the table twin, where the row already says (part)", () => {
+    localStorage.setItem("swift.chartView", "table");
+    renderReport();
+    expect(within(sheet()).queryByTestId("mix-days-key")).toBeNull();
+  });
+});
+
 describe("the period", () => {
   it("uses the app's presets and narrows the report to the period", () => {
     renderReport();

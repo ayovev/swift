@@ -185,20 +185,21 @@ export function ProgressReport({ data, since, endsToday, sections }: { data: Pro
                         <th scope="row" className="py-1.5 pr-2 font-medium break-words">{displayName(row.subject)}</th>
                         <td className="py-1.5 pr-2"><StateMark state={s.then} /></td>
                         <td className="py-1.5 pr-2"><StateMark state={s.now} /></td>
-                        <td className="py-1.5 pr-2 text-muted-foreground">
+                        {/* The change is the figure this column is for, so it is in ink; the windows it was measured over are the small print under it. text-pretty keeps a trailing "+15.4%" from sitting alone on a line. */}
+                        <td className="py-1.5 pr-2 text-pretty">
                           {text ? (
                             <>
                               <p>{text.change}</p>
-                              <p className="text-xs">{text.windows}</p>
+                              <p className="text-xs text-muted-foreground">{text.windows}</p>
                             </>
                           ) : aged && row.moveUp ? (
-                            <p>
+                            <p className="text-muted-foreground">
                               {moveUpText(row.moveUp)} That was over {Math.round(PV_MOVE_UP_VOTE_DAYS / 30.4)} months ago, so it no longer counts toward the headline.
                             </p>
                           ) : row.moveUp && row.moveUpVotes ? (
                             <p>{moveUpText(row.moveUp)}</p>
                           ) : (
-                            <p>{sinceStateLabel(s.now)}</p>
+                            <p className="text-muted-foreground">{sinceStateLabel(s.now)}</p>
                           )}
                         </td>
                         <td className="py-1.5 text-right tabular-nums">{s.sessionsSince}</td>
