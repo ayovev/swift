@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import dayjs from "dayjs";
 import { CircleAlert, SquareCheckBig, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ALL_SKILLS, type SkillOverride, type SkillResult } from "@/lib/analytics/skills";
+import { modalityKeyLabel } from "@/components/dashboard/charts/chartUtils";
+import { ALL_SKILLS, SKILL_MODALITY_ORDER, type SkillOverride, type SkillResult } from "@/lib/analytics/skills";
 
 const day = (iso: string): string => dayjs(iso).format("MMM D, YYYY");
 const FIELD = "rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground";
@@ -10,7 +11,7 @@ const FIELD = "rounded-md border border-border bg-background px-2 py-1 text-sm t
 /**
  * The coach's overrides on the Skills report (docs/reports.md, "Overrides"): a skill the athlete has that the log does not show yet. For the
  * coach audience only, like the coach note, and like it view state: gone when the view is, never stored, synced or sent. The choices are the
- * skills with no RX workout through the period's end and no claim yet, so a skill the log shows is never offered, grouped by family. A claim
+ * skills with no RX workout through the period's end and no claim yet, so a skill the log shows is never offered, grouped and ordered as the report is. A claim
  * without a date follows the period's end; a coach can give it one, when adding it or later on its row. A claim the report cannot use (a
  * workout now backs the skill, or its date is after the end) stays in the list, marked "Not used", so it is never silently dropped.
  */
@@ -41,11 +42,9 @@ export function SkillOverridesField({
   const resultOf = (k: string): SkillResult | undefined => results.find((r) => r.skill.key === k);
   const dateInvalid = withDate && date !== "" && date > end;
 
-  const groups = new Map<string, SkillResult[]>();
-  for (const r of options) {
-    const g = familyOf(r.skill.key) ?? "";
-    groups.set(g, [...(groups.get(g) ?? []), r]);
-  }
+  // Grouped and ordered as the report is: its modality headings, then its own order inside each (level, with a family's variants together).
+  // `results` arrives in the report's order, so filtering it keeps that order.
+  const groups = SKILL_MODALITY_ORDER.map((m) => ({ modality: m, rs: options.filter((r) => r.skill.modality === m) })).filter((g) => g.rs.length > 0);
   const optionEl = (r: SkillResult) => <option key={r.skill.key} value={r.skill.key}>{r.skill.label}</option>;
 
   useEffect(() => {
@@ -96,10 +95,9 @@ export function SkillOverridesField({
             className={`${FIELD} w-full`}
           >
             <option value="">{options.length === 0 ? "Every skill is done" : "Choose a skill"}</option>
-            {[...groups].filter(([g]) => g !== "").map(([g, rs]) => (
-              <optgroup key={g} label={g}>{rs.map(optionEl)}</optgroup>
+            {groups.map((g) => (
+              <optgroup key={g.modality} label={modalityKeyLabel(g.modality)}>{g.rs.map(optionEl)}</optgroup>
             ))}
-            {groups.get("") ? <optgroup label="Other skills">{groups.get("")!.map(optionEl)}</optgroup> : null}
           </select>
         </div>
         {withDate ? (

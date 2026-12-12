@@ -312,11 +312,14 @@ describe("overrides on the coach's report", () => {
     expect(within(sheet()).getByTestId("skill-added")).toHaveTextContent("Manually added, Jun 30, 2025");
   });
 
-  it("groups the choices by family, previews the claim on its row, and lets the date change there", () => {
+  it("groups the choices and orders them as the report does, previews the claim on its row, and lets the date change there", () => {
     coach();
     const select = within(field()).getByLabelText("Skill");
-    expect(within(select).getByRole("group", { name: "Pull-ups" })).toContainElement(within(select).getByRole("option", { name: "Butterfly pull-ups" }));
-    expect(within(select).getByRole("group", { name: "Other skills" })).toContainElement(within(select).getByRole("option", { name: "Pistols" }));
+    expect(within(select).getByRole("group", { name: "W · Weightlifting" })).toContainElement(within(select).getByRole("option", { name: "Snatch" }));
+    // Every option, in order, is the report's own order of the skills the picker offers.
+    const offered = new Set(within(select).getAllByRole("option").slice(1).map((o) => o.textContent));
+    const reportOrder = within(sheet()).getAllByRole("rowheader").map((h) => h.childNodes[0]!.textContent).filter((t) => t !== null && offered.has(t));
+    expect(within(select).getAllByRole("option").slice(1).map((o) => o.textContent)).toEqual(reportOrder);
 
     add("Butterfly pull-ups");
     const list = within(field()).getByRole("list", { name: "Skills added manually" });
