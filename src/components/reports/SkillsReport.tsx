@@ -35,10 +35,11 @@ function Mark({ state }: { state: CheckState }) {
 }
 
 /** One skill's row: its name, level, marks and the workout (or the coach's claim) behind it. A variant is indented under its skill. */
-function SkillRow({ r, hasStart, child = false }: { r: SkillResult; hasStart: boolean; child?: boolean }) {
+function SkillRow({ r, child = false }: { r: SkillResult; child?: boolean }) {
   const variantsDone = r.children.filter((c) => c.through).length;
   return (
     <tr className="report-row border-b border-border align-top" data-testid={child ? "skill-variant" : undefined}>
+      <td className="py-1.5 pr-2 text-center"><Mark state={r.throughState} /></td>
       <th scope="row" className={`py-1.5 pr-2 ${child ? "pl-5 font-normal" : "font-medium"}`}>
         {r.skill.label}
         {r.isNew ? (
@@ -62,8 +63,6 @@ function SkillRow({ r, hasStart, child = false }: { r: SkillResult; hasStart: bo
         </span>
       </th>
       <td className="hidden py-1.5 pr-2 text-muted-foreground sm:table-cell">{SKILL_LEVEL_LABEL[r.skill.level]}</td>
-      {hasStart ? <td className="py-1.5 pr-2 text-center"><Mark state={r.beforeState} /></td> : null}
-      <td className="py-1.5 pr-2 text-center"><Mark state={r.throughState} /></td>
       <td className="hidden py-1.5 text-muted-foreground break-words sm:table-cell">
         {r.first ? day(r.first.date) : r.override ? <span data-testid="skill-added">Added by coach, {day(r.override.date)}</span> : ""}
       </td>
@@ -83,30 +82,28 @@ function Group({ group, data, showOpen }: { group: SkillGroup; data: SkillsData;
       </p>
       <table className="mt-2 w-full table-fixed border-collapse text-left text-sm">
         <caption className="sr-only">{modalityKeyLabel(group.modality)} skills and whether each was done as prescribed</caption>
-        {/* Fixed widths, the same in M, W and G, so the columns line up from one group's table to the next. The skill column takes the rest. */}
+        {/* The mark leads, as on a checklist. Fixed widths, the same in M, W and G, so the columns line up from one group's table to the next. A skill first done inside the period carries the "New" chip beside its name; there is no separate "before" column, since checked without the chip means done before the start. */}
         <colgroup>
+          <col className="w-14" />
           <col />
-          <col className="hidden w-24 sm:table-column" />
-          {hasStart ? <col className="w-20 sm:w-24" /> : null}
-          <col className={hasStart ? "w-20 sm:w-24" : "w-16 sm:w-20"} />
+          <col className="hidden w-28 sm:table-column" />
           <col className="hidden w-32 sm:table-column" />
         </colgroup>
         <thead>
           <tr className="border-b border-border text-xs text-muted-foreground">
+            <th scope="col" className="py-1 pr-2 text-center font-medium">Done</th>
             <th scope="col" className="py-1 pr-2 font-medium">Skill</th>
             <th scope="col" className="hidden py-1 pr-2 font-medium sm:table-cell">Level</th>
-            {hasStart ? <th scope="col" className="py-1 pr-2 text-center font-medium">Before {day(data.start!)}</th> : null}
-            <th scope="col" className="py-1 pr-2 text-center font-medium">{hasStart ? `Through ${day(data.end)}` : "Done"}</th>
             <th scope="col" className="hidden py-1 font-medium sm:table-cell">First done</th>
           </tr>
         </thead>
         {/* One row group per skill, so a skill and its variants stay together on a printed page (a parent alone at the foot of one page with its variants on the next measured as a real break). */}
         {rows.map((r) => (
           <tbody key={r.skill.key} className="report-family">
-            <SkillRow r={r} hasStart={hasStart} />
+            <SkillRow r={r} />
             {/* A variant is its own check under its skill. With "Show skills not yet done" off, only the variants done are printed. */}
             {(showOpen ? r.children : r.children.filter((c) => c.through)).map((c) => (
-              <SkillRow key={c.skill.key} r={c} hasStart={hasStart} child />
+              <SkillRow key={c.skill.key} r={c} child />
             ))}
           </tbody>
         ))}

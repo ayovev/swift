@@ -75,6 +75,15 @@ describe("the Skills report", () => {
     expect(rope).not.toHaveTextContent("Scaled rope");
   });
 
+  it("leads each row with its mark, as on a checklist, before the skill's name", () => {
+    renderReport();
+    const cells = Array.from(rowOf("Rope climbs").children);
+    expect(cells[0]!.tagName).toBe("TD");
+    expect(cells[0]).toHaveTextContent("Not yet");
+    expect(cells[1]!.tagName).toBe("TH");
+    expect(cells[1]).toHaveTextContent("Rope climbs");
+  });
+
   it("has one mark for all time, and no 'new'", () => {
     renderReport();
     // One table per group, so one such header each for M, W and G.
@@ -83,19 +92,20 @@ describe("the Skills report", () => {
     expect(within(sheet()).queryByTestId("skill-new")).toBeNull();
   });
 
-  it("shows what was done before a period's start and what is new in it, through its end", () => {
+  it("shows one mark through the period's end, and marks what is new in it with a chip, not a second box", () => {
     renderReport();
     closedPeriod("2025-02-01", "2025-06-30");
     const page = within(sheet());
-    expect(page.getAllByRole("columnheader", { name: "Before Feb 1, 2025" })).toHaveLength(3);
-    expect(page.getAllByRole("columnheader", { name: "Through Jun 30, 2025" })).toHaveLength(3);
+    // The same single "Done" column as All time: checked without the chip is done before the start, with it is new.
+    expect(page.getAllByRole("columnheader", { name: "Done" })).toHaveLength(3);
+    expect(page.queryByRole("columnheader", { name: /^(Before|Through) / })).toBeNull();
 
     const pull = rowOf("Pull-ups");
-    expect(within(pull).getAllByText("Partly done")).toHaveLength(2);
+    expect(within(pull).getAllByText("Partly done")).toHaveLength(1);
     expect(within(pull).queryByTestId("skill-new")).toBeNull();
 
     const t2b = rowOf("Toes-to-bar");
-    expect(within(t2b).getAllByText(/^(Done|Partly done|Not yet)$/).map((e) => e.textContent)).toEqual(["Not yet", "Partly done"]);
+    expect(within(t2b).getAllByText(/^(Done|Partly done|Not yet)$/).map((e) => e.textContent)).toEqual(["Partly done"]);
     const chip = within(t2b).getByTestId("skill-new");
     // A terse chip: "New" is what shows, the rest is for a screen reader, and it takes the sheet's accent.
     expect(chip).toHaveTextContent("New in this period");
@@ -104,7 +114,7 @@ describe("the Skills report", () => {
     expect(chip.className).toMatch(/text-accent-link/);
 
     // Done after the end, so not counted.
-    expect(within(rowOf("Chest-to-bar pull-ups")).getAllByText("Not yet")).toHaveLength(2);
+    expect(within(rowOf("Chest-to-bar pull-ups")).getAllByText("Not yet")).toHaveLength(1);
     const summary = page.getByTestId("skills-summary");
     // The change leads, as a large accent number; the total follows in words, then the bar's key, a row per modality and the highest new level.
     expect(page.getByTestId("skills-headline-number")).toHaveTextContent("1");

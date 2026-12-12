@@ -36,7 +36,7 @@ export function SkillsTab({ parsedRows, asOf }: SkillsTabProps) {
         <PeriodControl
           state={period}
           today={today}
-          hint="A skill counts as done when a workout with it was logged RX on or before the end. A period also shows what was done before its start, and what is new in it."
+          hint="A skill counts as done when a workout with it was logged RX on or before the end. With a period, a skill first done inside it is marked New."
         />
 
         <fieldset className="flex flex-col gap-2">
