@@ -32,7 +32,10 @@ describe("the skills on the lexicon", () => {
     // Every variant names a parent that exists, and none is nested more than one level.
     for (const e of MOVEMENT_LEXICON) if (e.skill?.parent) expect(SKILL_LIST.some((s) => s.key === e.skill!.parent), e.skill.key).toBe(true);
     const c2b = SKILL_LIST.find((s) => s.key === "chest-to-bar")!;
-    expect(c2b.children.map((c) => [c.key, c.level])).toEqual([["kipping-chest-to-bar", "intermediate"], ["strict-chest-to-bar", "advanced"]]);
+    expect(c2b.children.map((c) => [c.key, c.level])).toEqual([["kipping-chest-to-bar", "intermediate"], ["strict-chest-to-bar", "advanced"], ["butterfly-chest-to-bar", "advanced"]]);
+    // A bare mention counts toward one variant of a parent at most: the kipping one.
+    for (const s of SKILL_LIST) expect(s.children.filter((c) => c.default).length, s.key).toBeLessThanOrEqual(1);
+    expect(ALL_SKILLS.filter((s) => s.default).map((s) => s.key).sort()).toEqual(["kipping-chest-to-bar", "kipping-pull-ups"]);
     expect(c2b.ids).toEqual(["chest-to-bar"]);
     expect(new Set(ALL_SKILLS.map((s) => s.label)).size).toBe(ALL_SKILLS.length);
   });
@@ -199,10 +202,18 @@ describe("buildSkills", () => {
       expect(find(d, "pull-ups")).toMatchObject({ through: true, first: { date: "2025-02-01", title: "Earlier" } });
     });
 
-    it("counts a bare pull-up toward the parent only, since it cannot say which kind", () => {
+    it("reads a bare pull-up as kipping, the sport's default, and as no other variant", () => {
       const d = buildSkills(log([row("02/01/2025", "Plain", "10 Pull-ups", "RX")]), null, "2025-12-31");
+      expect(find(d, "pull-ups")).toMatchObject({ through: true, first: { date: "2025-02-01", title: "Plain" } });
+      expect(find(d, "kipping-pull-ups")).toMatchObject({ through: true, first: { date: "2025-02-01", title: "Plain" } });
+      for (const k of ["strict-pull-ups", "butterfly-pull-ups"]) expect(find(d, k).through, k).toBe(false);
+    });
+
+    it("does not read a named variant as the default: a strict pull-up is not a kipping one", () => {
+      const d = buildSkills(log([row("02/01/2025", "S", "5 Strict pull-ups", "RX")]), null, "2025-12-31");
+      expect(find(d, "strict-pull-ups").through).toBe(true);
+      expect(find(d, "kipping-pull-ups").through).toBe(false);
       expect(find(d, "pull-ups").through).toBe(true);
-      for (const k of ["strict-pull-ups", "kipping-pull-ups", "butterfly-pull-ups"]) expect(find(d, k).through, k).toBe(false);
     });
 
     it("implies nothing between variants: a butterfly pull-up does not check a kipping one", () => {
@@ -239,11 +250,16 @@ describe("buildSkills", () => {
       for (const k of ["strict-pull-ups", "kipping-pull-ups", "butterfly-pull-ups"]) expect(find(viaParent, k).through, k).toBe(false);
     });
 
-    it("nests chest-to-bar the same way: a bare one checks the parent only, a strict one the parent and itself", () => {
+    it("nests chest-to-bar the same way: a bare one is kipping, a strict or butterfly one is only its own", () => {
       const bare = buildSkills(log([row("02/01/2025", "a", "5 Chest-to-bar pull-ups", "RX")]), null, "2025-12-31");
       expect(find(bare, "chest-to-bar").through).toBe(true);
+      expect(find(bare, "kipping-chest-to-bar").through).toBe(true);
       expect(find(bare, "strict-chest-to-bar").through).toBe(false);
-      expect(find(bare, "kipping-chest-to-bar").through).toBe(false);
+      expect(find(bare, "butterfly-chest-to-bar").through).toBe(false);
+      const fly = buildSkills(log([row("02/01/2025", "f", "5 Butterfly chest-to-bar", "RX")]), null, "2025-12-31");
+      expect(find(fly, "butterfly-chest-to-bar").through).toBe(true);
+      expect(find(fly, "chest-to-bar").through).toBe(true);
+      expect(find(fly, "kipping-chest-to-bar").through).toBe(false);
       const strict = buildSkills(log([row("02/01/2025", "b", "5 Strict chest-to-bar", "RX")]), null, "2025-12-31");
       expect(find(strict, "chest-to-bar").through).toBe(true);
       expect(find(strict, "strict-chest-to-bar").through).toBe(true);

@@ -193,7 +193,7 @@ export function SkillsReport({ data, showOpen }: { data: SkillsData; showOpen: b
       ))}
 
       <p className="text-xs text-muted-foreground" data-testid="skills-note">
-        A check means a workout that includes the movement was logged RX in SugarWOD. The RX flag covers the whole workout, and movements are read from the workout&apos;s text, so a check can be wrong either way. No check means none was logged RX, not that the athlete cannot do it.
+        A check means a workout that includes the movement was logged RX in SugarWOD. The RX flag covers the whole workout, and movements are read from the workout&apos;s text, so a check can be wrong either way. No check means none was logged RX, not that the athlete cannot do it. Where a workout names no variant (plain pull-ups, or chest-to-bar), it is read as the kipping one, the sport&apos;s default.
         {data.claimedCount > 0 ? " Skills marked Added by coach were not read from the log." : ""}
       </p>
     </>

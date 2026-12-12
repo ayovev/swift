@@ -30,6 +30,8 @@ export interface Skill {
   modality: Modality;
   /** Movement ids (`MOVEMENT_LEXICON`); any one of them counts. A parent's are its own only: its variants' ids count through them. */
   ids: readonly string[];
+  /** On a variant: a bare mention of the parent's movement also counts toward it (`SkillRef.default`). */
+  default: boolean;
   /** Variants shown under this skill, each its own check (`SkillRef.parent`). Empty for most skills. */
   children: readonly Skill[];
 }
@@ -55,6 +57,7 @@ function deriveSkills(): Skill[] {
     level: v.ref.level,
     modality: v.modality,
     ids: [...v.ids],
+    default: v.ref.default === true,
     children,
   });
   const entries = [...byKey.values()];
@@ -169,6 +172,11 @@ export function highestNewSkills(data: SkillsData, cap = 3): { level: SkillLevel
 export function buildSkills(allRows: readonly ParsedRow[], start: string | null, end: string, overrides: readonly SkillOverride[] = []): SkillsData {
   const bySkill = new Map<string, Skill[]>();
   for (const s of ALL_SKILLS) for (const id of s.ids) bySkill.set(id, [...(bySkill.get(id) ?? []), s]);
+  // A bare mention of a parent's movement ("pull-ups") is also its default variant's: the sport reads the unnamed version as kipping.
+  for (const s of SKILL_LIST) {
+    const d = s.children.find((c) => c.default);
+    if (d) for (const id of s.ids) bySkill.set(id, [...(bySkill.get(id) ?? []), d]);
+  }
 
   const first = new Map<string, FirstDone>();
   let lastLogged: string | null = null;

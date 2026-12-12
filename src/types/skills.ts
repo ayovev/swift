@@ -16,4 +16,9 @@ export interface SkillRef {
    * under the parent, which is done when the parent's own movement or any child is. Absent for a top-level skill. One level deep.
    */
   parent?: string;
+  /**
+   * On a variant: a bare mention of the parent's movement ("pull-ups", "chest-to-bar") counts toward this variant too, because in CrossFit the
+   * unnamed version is the kipping one. Reads the log's silence as the sport's default, so the report says so. At most one variant per parent.
+   */
+  default?: true;
 }

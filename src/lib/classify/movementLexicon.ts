@@ -48,8 +48,9 @@ export interface MovementEntry extends MatchRule {
 }
 
 const skill = (level: SkillLevel, key: string, label: string): SkillRef => ({ key, label, level });
-/** A variant that is its own row under the skill whose key is `parent`; the parent is done when its own movement or any variant is. */
-const variant = (parent: string, level: SkillLevel, key: string, label: string): SkillRef => ({ key, label, level, parent });
+/** A variant that is its own row under the skill whose key is `parent`; the parent is done when its own movement or any variant is. `isDefault` marks the one a bare mention also counts toward (`SkillRef.default`). */
+const variant = (parent: string, level: SkillLevel, key: string, label: string, isDefault = false): SkillRef =>
+  isDefault ? { key, label, level, parent, default: true } : { key, label, level, parent };
 
 /**
  * The skills, defined once, and referenced from the entries below (`skill: SKILLS.pullUps`), so a label or a level is never retyped and a
@@ -94,17 +95,19 @@ const SKILLS = {
   boxJumps: skill("beginner", "box-jumps", "Box jumps"),
   ringRows: skill("beginner", "ring-rows", "Ring rows"),
   pullUps: skill("intermediate", "pull-ups", "Pull-ups"),
-  // Variants of Pull-ups: each its own row under it. A bare "pull-up" in a log counts toward the parent only, since it cannot say which.
-  // Strict is a different skill rather than a lesser one, so no variant implies another; butterfly is the hardest.
+  // Variants of Pull-ups: each its own row under it. A bare "pull-up" in a log counts toward the parent and the kipping variant, because in
+  // CrossFit the unnamed version is the kipping one. Strict is a different skill rather than a lesser one, and a bare mention is not butterfly,
+  // so no other variant is implied.
   strictPullUps: variant("pull-ups", "intermediate", "strict-pull-ups", "Strict pull-ups"),
-  kippingPullUps: variant("pull-ups", "intermediate", "kipping-pull-ups", "Kipping pull-ups"),
+  kippingPullUps: variant("pull-ups", "intermediate", "kipping-pull-ups", "Kipping pull-ups", true),
   butterflyPullUps: variant("pull-ups", "advanced", "butterfly-pull-ups", "Butterfly pull-ups"),
   toesToBar: skill("intermediate", "toes-to-bar", "Toes-to-bar"),
   kneesToElbows: skill("intermediate", "knees-to-elbows", "Knees-to-elbows"),
   chestToBar: skill("intermediate", "chest-to-bar", "Chest-to-bar pull-ups"),
-  // Variants of Chest-to-bar, as for Pull-ups. A bare "chest-to-bar" counts toward the parent only. Strict is the harder one.
-  kippingChestToBar: variant("chest-to-bar", "intermediate", "kipping-chest-to-bar", "Kipping chest-to-bar"),
+  // Variants of Chest-to-bar, as for Pull-ups: a bare "chest-to-bar" counts toward the parent and the kipping variant. Strict is the harder one.
+  kippingChestToBar: variant("chest-to-bar", "intermediate", "kipping-chest-to-bar", "Kipping chest-to-bar", true),
   strictChestToBar: variant("chest-to-bar", "advanced", "strict-chest-to-bar", "Strict chest-to-bar"),
+  butterflyChestToBar: variant("chest-to-bar", "advanced", "butterfly-chest-to-bar", "Butterfly chest-to-bar"),
   handstandPushUps: skill("intermediate", "handstand-push-ups", "Handstand push-ups"),
   dips: skill("intermediate", "dips", "Dips"),
   ropeClimbs: skill("intermediate", "rope-climbs", "Rope climbs"),
@@ -355,6 +358,10 @@ export const MOVEMENT_LEXICON: readonly MovementEntry[] = [
   { id: "kipping-chest-to-bar", phrase: "kipping chest to bar pull-up", modality: "G", label: "Kipping chest-to-bar", skill: SKILLS.kippingChestToBar },
   { id: "kipping-chest-to-bar", phrase: "kipping chest-to-bar", modality: "G", label: "Kipping chest-to-bar", skill: SKILLS.kippingChestToBar },
   { id: "kipping-chest-to-bar", phrase: "kipping chest to bar", modality: "G", label: "Kipping chest-to-bar", skill: SKILLS.kippingChestToBar },
+  { id: "butterfly-chest-to-bar", phrase: "butterfly chest-to-bar pull-up", modality: "G", label: "Butterfly chest-to-bar", skill: SKILLS.butterflyChestToBar },
+  { id: "butterfly-chest-to-bar", phrase: "butterfly chest to bar pull-up", modality: "G", label: "Butterfly chest-to-bar", skill: SKILLS.butterflyChestToBar },
+  { id: "butterfly-chest-to-bar", phrase: "butterfly chest-to-bar", modality: "G", label: "Butterfly chest-to-bar", skill: SKILLS.butterflyChestToBar },
+  { id: "butterfly-chest-to-bar", phrase: "butterfly chest to bar", modality: "G", label: "Butterfly chest-to-bar", skill: SKILLS.butterflyChestToBar },
   { id: "kipping-muscle-ups", phrase: "kipping muscle-up", modality: "G", label: "Kipping muscle-ups", skill: SKILLS.ringMuscleUps },
   { id: "kipping-muscle-ups", phrase: "kipping muscle up", modality: "G", label: "Kipping muscle-ups", skill: SKILLS.ringMuscleUps },
   { id: "kipping-bar-muscle-ups", phrase: "kipping bar muscle-up", modality: "G", label: "Kipping bar muscle-ups", skill: SKILLS.barMuscleUps },

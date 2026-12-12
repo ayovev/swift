@@ -35,7 +35,7 @@ export const MOVEMENT_FAMILIES: readonly MovementFamily[] = [
   { id: "squat", label: "Squat", members: ["squat", "back-squat", "front-squat", "overhead-squat", "goblet-squat", "zercher-squat"], generic: "squat" },
   { id: "press", label: "Press", members: ["press", "shoulder-press", "push-press", "sots-press"], generic: "press" },
   { id: "deadlift", label: "Deadlift", members: ["deadlift", "sumo-deadlift", "snatch-grip-deadlift", "clean-grip-deadlift"], generic: "deadlift" },
-  { id: "pull-up", label: "Pull-up", members: ["pull-ups", "strict-pull-ups", "kipping-pull-ups", "butterfly-pull-ups", "l-pull-ups", "chest-to-bar", "strict-chest-to-bar", "kipping-chest-to-bar", "burpee-pull-ups", "chin-ups"] },
+  { id: "pull-up", label: "Pull-up", members: ["pull-ups", "strict-pull-ups", "kipping-pull-ups", "butterfly-pull-ups", "l-pull-ups", "chest-to-bar", "strict-chest-to-bar", "kipping-chest-to-bar", "butterfly-chest-to-bar", "burpee-pull-ups", "chin-ups"] },
   { id: "muscle-up", label: "Muscle-up", members: ["muscle-ups", "strict-muscle-ups", "kipping-muscle-ups", "bar-muscle-ups", "strict-bar-muscle-ups", "kipping-bar-muscle-ups", "ring-muscle-ups"] },
   { id: "push-up", label: "Push-up", members: ["push-ups", "ring-push-ups", "pike-push-ups"] },
   { id: "handstand", label: "Handstand", members: ["handstand-work", "handstand-walk", "handstand-hold", "handstand-pirouette", "straddle-press-to-handstand", "handstand-push-ups", "strict-handstand-push-ups", "kipping-handstand-push-ups", "deficit-handstand-push-ups", "freestanding-handstand-push-ups", "chest-to-wall-handstand-push-ups"] },
