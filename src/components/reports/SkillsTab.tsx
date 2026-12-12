@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ParsedRow } from "@/lib/analytics/buildDashboardData";
-import { buildSkills } from "@/lib/analytics/skills";
+import { buildSkills, flattenResults, type SkillOverride } from "@/lib/analytics/skills";
+import { SkillOverridesField } from "./SkillOverridesField";
 import { ReportSheet } from "./ReportSheet";
 import { SkillsReport } from "./SkillsReport";
 import { CoachNoteField, PeriodControl, PrintRow, basisText, fmtDate, useReportContext, useReportPeriod } from "./reportShared";
@@ -22,8 +23,11 @@ export function SkillsTab({ parsedRows, asOf }: SkillsTabProps) {
   const { start, end, endsToday } = period;
   const [showOpen, setShowOpen] = useState(true);
   const [note, setNote] = useState("");
+  // The coach's claims (docs/reports.md, "Overrides"): view state like the note, gone with the view, never stored, synced or sent.
+  const [overrides, setOverrides] = useState<SkillOverride[]>([]);
 
-  const data = useMemo(() => buildSkills(parsedRows, start, end), [parsedRows, start, end]);
+  const data = useMemo(() => buildSkills(parsedRows, start, end, overrides), [parsedRows, start, end, overrides]);
+  const results = useMemo(() => flattenResults(data.groups.flatMap((g) => g.results)), [data]);
   const periodLabel = start ? `${fmtDate(start)} – ${fmtDate(end)}` : `All time, through ${fmtDate(end)}`;
 
   return (
@@ -32,7 +36,7 @@ export function SkillsTab({ parsedRows, asOf }: SkillsTabProps) {
         <PeriodControl
           state={period}
           today={today}
-          hint="A skill counts as done when a workout with it was logged RX on or before the end. A period also shows what was done before its start, and what is new in it."
+          hint="A skill counts as done when a workout with it was logged RX on or before the end. With a period, a skill first done inside it is marked New."
         />
 
         <fieldset className="flex flex-col gap-2">
@@ -42,6 +46,8 @@ export function SkillsTab({ parsedRows, asOf }: SkillsTabProps) {
             Show skills not yet done
           </label>
         </fieldset>
+
+        {audience === "coach" ? <SkillOverridesField results={results} overrides={overrides} end={end} onChange={setOverrides} /> : null}
 
         {audience === "coach" ? <CoachNoteField value={note} onChange={setNote} /> : null}
 
