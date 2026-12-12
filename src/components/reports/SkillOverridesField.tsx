@@ -81,7 +81,7 @@ export function SkillOverridesField({
   return (
     <fieldset className="flex max-w-xl flex-col gap-3 rounded-lg border border-border p-3" data-testid="skill-overrides" aria-labelledby={ids.heading}>
       <div>
-        <legend id={ids.heading} className="float-left w-full p-0 text-sm font-medium text-foreground">Added by coach</legend>
+        <legend id={ids.heading} className="float-left w-full p-0 text-sm font-medium text-foreground">Manually added</legend>
         <p className="clear-both text-xs text-muted-foreground">Skills the log does not show yet. Each counts as done in the report. Not saved: gone when you leave this page.</p>
       </div>
 
@@ -120,7 +120,7 @@ export function SkillOverridesField({
 
       {overrides.length > 0 ? (
         <>
-          <ul ref={listRef} aria-label="Skills added by the coach" className="flex flex-col divide-y divide-border rounded-md border border-border text-sm" id={ids.list}>
+          <ul ref={listRef} aria-label="Skills added manually" className="flex flex-col divide-y divide-border rounded-md border border-border text-sm" id={ids.list}>
             {overrides.map((o) => {
               const why = reason(o);
               const family = familyOf(o.key);

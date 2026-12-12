@@ -60,12 +60,12 @@ function SkillRow({ r, child = false }: { r: SkillResult; child?: boolean }) {
         {/* On a phone the level and the first workout sit under the name instead of in columns that would not fit. */}
         <span className="block text-xs font-normal text-muted-foreground break-words sm:hidden">
           {SKILL_LEVEL_LABEL[r.skill.level]}
-          {r.first ? ` · ${day(r.first.date)}` : r.override ? ` · Added by coach, ${day(r.override.date)}` : ""}
+          {r.first ? ` · ${day(r.first.date)}` : r.override ? ` · Manually added, ${day(r.override.date)}` : ""}
         </span>
       </th>
       <td className="hidden py-1.5 pr-2 text-muted-foreground sm:table-cell">{SKILL_LEVEL_LABEL[r.skill.level]}</td>
       <td className="hidden py-1.5 text-muted-foreground break-words sm:table-cell">
-        {r.first ? day(r.first.date) : r.override ? <span data-testid="skill-added">Added by coach, {day(r.override.date)}</span> : ""}
+        {r.first ? day(r.first.date) : r.override ? <span data-testid="skill-added">Manually added, {day(r.override.date)}</span> : ""}
       </td>
     </tr>
   );
@@ -171,7 +171,7 @@ function Headline({ data }: { data: SkillsData }) {
       </ul>
       {data.addedCount > 0 ? (
         <p className="mt-1 text-xs text-muted-foreground" data-testid="skills-added-count">
-          Includes {data.addedCount} added by the coach, not read from the log.
+          Includes {data.addedCount} added manually, not read from the log.
         </p>
       ) : null}
 
@@ -212,7 +212,7 @@ export function SkillsReport({ data, showOpen }: { data: SkillsData; showOpen: b
 
       <p className="text-xs text-muted-foreground" data-testid="skills-note">
         A check means a workout that includes the movement was logged RX in SugarWOD. The RX flag covers the whole workout, and movements are read from the workout&apos;s text, so a check can be wrong either way. No check means none was logged RX, not that the athlete cannot do it. Where a workout names no variant (plain pull-ups, or chest-to-bar), it is read as the kipping one, the sport&apos;s default.
-        {data.claimedCount > 0 ? " Skills marked Added by coach were not read from the log." : ""}
+        {data.claimedCount > 0 ? " Skills marked Manually added were not read from the log." : ""}
       </p>
     </>
   );

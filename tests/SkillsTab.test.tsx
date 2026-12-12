@@ -251,8 +251,8 @@ describe("variants under a skill", () => {
     fireEvent.change(within(field).getByLabelText("Skill"), { target: { value: "butterfly-pull-ups" } });
     fireEvent.click(within(field).getByRole("button", { name: "Add skill" }));
     expect(within(rowOf("Butterfly pull-ups")).getByTestId("skill-added")).toBeInTheDocument();
-    expect(within(sheet()).getByTestId("skills-added-count")).toHaveTextContent("Includes 1 added by the coach");
-    expect(within(sheet()).getByTestId("skills-note")).toHaveTextContent("Skills marked Added by coach were not read from the log.");
+    expect(within(sheet()).getByTestId("skills-added-count")).toHaveTextContent("Includes 1 added manually");
+    expect(within(sheet()).getByTestId("skills-note")).toHaveTextContent("Skills marked Manually added were not read from the log.");
   });
 });
 
@@ -286,10 +286,10 @@ describe("overrides on the coach's report", () => {
     add("Pistols");
     const row = rowOf("Pistols");
     expect(within(row).getByText("Done")).toBeInTheDocument();
-    expect(within(row).getByTestId("skill-added")).toHaveTextContent("Added by coach, Sep 11, 2026");
-    expect(within(sheet()).getByTestId("skills-added-count")).toHaveTextContent("Includes 1 added by the coach, not read from the log.");
+    expect(within(row).getByTestId("skill-added")).toHaveTextContent("Manually added, Sep 11, 2026");
+    expect(within(sheet()).getByTestId("skills-added-count")).toHaveTextContent("Includes 1 added manually, not read from the log.");
     expect(within(sheet()).getByTestId("skills-summary").textContent).not.toBe(before);
-    expect(within(sheet()).getByTestId("skills-note")).toHaveTextContent("Skills marked Added by coach were not read from the log.");
+    expect(within(sheet()).getByTestId("skills-note")).toHaveTextContent("Skills marked Manually added were not read from the log.");
     // Added, so it is no longer offered.
     expect(within(within(field()).getByLabelText("Skill")).queryByRole("option", { name: "Pistols" })).toBeNull();
   });
@@ -297,7 +297,7 @@ describe("overrides on the coach's report", () => {
   it("takes a date, refuses one after the end, removes a claim, and follows the period when it has no date", () => {
     coach();
     add("Snatch", "2025-01-05");
-    expect(within(sheet()).getByTestId("skill-added")).toHaveTextContent("Added by coach, Jan 5, 2025");
+    expect(within(sheet()).getByTestId("skill-added")).toHaveTextContent("Manually added, Jan 5, 2025");
     fireEvent.click(within(field()).getByRole("button", { name: "Remove Snatch" }));
     expect(within(sheet()).queryByTestId("skill-added")).toBeNull();
 
@@ -309,7 +309,7 @@ describe("overrides on the coach's report", () => {
 
     add("Snatch");
     closedPeriod("2025-02-01", "2025-06-30");
-    expect(within(sheet()).getByTestId("skill-added")).toHaveTextContent("Added by coach, Jun 30, 2025");
+    expect(within(sheet()).getByTestId("skill-added")).toHaveTextContent("Manually added, Jun 30, 2025");
   });
 
   it("groups the choices by family, previews the claim on its row, and lets the date change there", () => {
@@ -319,14 +319,14 @@ describe("overrides on the coach's report", () => {
     expect(within(select).getByRole("group", { name: "Other skills" })).toContainElement(within(select).getByRole("option", { name: "Pistols" }));
 
     add("Butterfly pull-ups");
-    const list = within(field()).getByRole("list", { name: "Skills added by the coach" });
+    const list = within(field()).getByRole("list", { name: "Skills added manually" });
     expect(within(list).getByText("Pull-ups")).toBeInTheDocument();
     expect(within(field()).getByText("1 added")).toBeInTheDocument();
     expect(within(field()).getByRole("status")).toHaveTextContent("Butterfly pull-ups added");
     expect(list.querySelector("[data-override]")).toBe(document.activeElement);
 
     fireEvent.change(within(list).getByLabelText("Date done, Butterfly pull-ups"), { target: { value: "2025-03-02" } });
-    expect(within(sheet()).getByTestId("skill-added")).toHaveTextContent("Added by coach, Mar 2, 2025");
+    expect(within(sheet()).getByTestId("skill-added")).toHaveTextContent("Manually added, Mar 2, 2025");
     fireEvent.click(within(field()).getByRole("button", { name: "Remove Butterfly pull-ups" }));
     expect(within(field()).getByRole("status")).toHaveTextContent("Butterfly pull-ups removed");
   });
