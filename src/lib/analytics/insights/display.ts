@@ -18,6 +18,21 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const MINUS = "−";
 
 const monthOf = (iso: string): string => MONTHS[Number(iso.slice(5, 7)) - 1] as string;
+/**
+ * A workout title as a PR line prints it. SugarWOD keeps a title as typed, so a benchmark can be "GRACE" in one place and "Grace" in
+ * another, and a list that mixes both reads as two kinds of thing. A title with no lowercase letter at all is set in title case; one
+ * the athlete typed with any lowercase is left exactly as logged.
+ */
+export function displayPrTitle(title: string): string {
+  // Inter draws "5 x 3" as "5 × 3", so an x between numbers is not a lowercase letter here.
+  const letters = title.replace(/(\d\s*)x(?=\s*\d)/g, "$1");
+  if (!/[A-Z]/.test(letters) || /[a-z]/.test(letters)) return title;
+  return title
+    .toLowerCase()
+    .replace(/(^|[\s(/-])([a-z])/g, (_m, edge: string, c: string) => edge + c.toUpperCase())
+    .replace(/(\d\s*)X(?=\s*\d)/g, "$1x");
+}
+
 export const monthYear = (iso: string): string => `${monthOf(iso)} ${iso.slice(0, 4)}`;
 
 /** "Aug 2026" inside one month, "Mar to Aug 2026" inside one year, "Mar 2024 to Mar 2025" across years. */

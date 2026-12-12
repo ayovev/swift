@@ -254,7 +254,7 @@ describe("a heading that stays with what follows it on a printed page", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Last year" }));
     const sheet = screen.getByRole("article", { name: "Progress report" });
-    for (const name of ["Lifts and benchmarks", /^Changes made$/, /^PRs since /, /^Since /]) {
+    for (const name of ["Lifts and benchmarks", /^Changes made$/, "PRs in the period"]) {
       const group = within(sheet).getByRole("heading", { name }).parentElement!;
       expect(group).toHaveClass("report-card", "report-keep-next");
     }

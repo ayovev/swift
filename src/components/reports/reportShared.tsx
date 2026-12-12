@@ -176,10 +176,10 @@ export function AthleteField({ value, onChange }: { value: string; onChange: (v:
  * A report section's on/off switch: the app's own `Checkbox` (a 24 by 24 target), with its label. A switch that cannot apply (no period,
  * no entries) shows unticked as well as disabled, because a grayed tick reads as "on" and the section is not printed.
  */
-export function SectionCheckbox({ checked, onChange, disabled = false, children }: { checked: boolean; onChange: () => void; disabled?: boolean; children: ReactNode }) {
+export function SectionCheckbox({ checked, onChange, disabled = false, className, children }: { checked: boolean; onChange: () => void; disabled?: boolean; className?: string; children: ReactNode }) {
   const id = useId();
   return (
-    <div className="flex items-center gap-2 text-sm">
+    <div className={cn("flex items-center gap-2 text-sm", className)}>
       <Checkbox id={id} checked={checked && !disabled} onCheckedChange={onChange} disabled={disabled} />
       <label htmlFor={id} className={disabled ? "text-muted-foreground" : undefined}>{children}</label>
     </div>

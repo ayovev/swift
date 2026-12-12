@@ -4,7 +4,7 @@ import type { InBodyRow } from "@/types/inbody";
 import type { SugarWodRow } from "@/types/sugarwod";
 import type { TimelineEntry } from "@/types/timeline";
 import type { WeighIn } from "@/types/weighIn";
-import { ProgressReport, type ProgressSections } from "./ProgressReport";
+import { PRS_SHOWN, ProgressReport, type ProgressSections } from "./ProgressReport";
 import { ReportSheet } from "./ReportSheet";
 import { AthleteField, CoachNoteField, PeriodControl, PeriodPrompt, ReportControls, ReportLayout, SectionCheckbox, basisText, fmtDate, useReportAthlete, useReportContext, useReportPeriod } from "./reportShared";
 
@@ -34,7 +34,7 @@ export function ReportsTab({ workouts, timeline = NO_ENTRIES, scans = NO_SCANS, 
   const { today, audience, sheetAccent } = useReportContext(asOf);
   const period = useReportPeriod(today);
   const { start: since, end, endsToday } = period;
-  const [sections, setSections] = useState<ProgressSections>({ since: true, prs: true, verdicts: true, changes: true, body: false, notJudged: false });
+  const [sections, setSections] = useState<ProgressSections>({ since: true, prs: true, allPrs: false, verdicts: true, changes: true, body: false, notJudged: false });
   const [note, setNote] = useState("");
   const { athlete, setAthlete } = useReportAthlete();
 
@@ -61,6 +61,11 @@ export function ReportsTab({ workouts, timeline = NO_ENTRIES, scans = NO_SCANS, 
             <SectionCheckbox checked={sections.prs} onChange={() => toggle("prs")} disabled={since === null}>
               PRs in the period{since === null ? " (choose a period first)" : ""}
             </SectionCheckbox>
+            {since !== null && data.prs.length > PRS_SHOWN ? (
+              <SectionCheckbox className="ml-6" checked={sections.allPrs} onChange={() => toggle("allPrs")} disabled={!sections.prs}>
+                Every PR, not only the newest {PRS_SHOWN} ({data.prs.length})
+              </SectionCheckbox>
+            ) : null}
             <SectionCheckbox checked={sections.changes} onChange={() => toggle("changes")} disabled={timeline.length === 0}>
               Changes made (Timeline entries){timeline.length === 0 ? " (none on your Timeline)" : ""}
             </SectionCheckbox>

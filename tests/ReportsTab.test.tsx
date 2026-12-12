@@ -93,7 +93,8 @@ describe("the Progress report", () => {
     // The full-history caveat lives in the body now, under the headline, not in the header.
     expect(page.getByTestId("report-history-note")).toHaveTextContent("Verdicts use the full history, up to Jun 30, 2025, not only the period.");
     expect(page.getByText("Compared from Jan 6, 2025 to Jun 30, 2025.")).toBeInTheDocument();
-    expect(page.getByRole("heading", { name: "From Jan 6, 2025 to Jun 30, 2025" })).toBeInTheDocument();
+    // The date is printed once, in the band: no section repeats it.
+    expect(page.getAllByText(/Jan 6, 2025/)).toHaveLength(2);
     expect(page.getByText(/Report covers through Jun 30, 2025\./)).toBeInTheDocument();
     // Nothing logged after the end is in it: the footer's basis is the last workout on or before it.
     expect(page.getByText(/Workout log through (?:Jun \d+|May \d+), 2025\./)).toBeInTheDocument();
@@ -117,9 +118,9 @@ describe("PRs since the comparison date", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Last 6 months" }));
     const prs = within(sheet()).getByTestId("report-prs");
-    expect(within(prs).getByRole("heading", { name: "PRs since Mar 11, 2026" })).toBeInTheDocument();
+    expect(within(prs).getByRole("heading", { name: "PRs in the period" })).toBeInTheDocument();
     expect(within(prs).getAllByRole("listitem").length).toBeGreaterThan(0);
-    expect(within(prs).getByText(/PRs as flagged in SugarWOD/)).toBeInTheDocument();
+    expect(within(prs).getByText(/flagged in SugarWOD/)).toBeInTheDocument();
   });
 
   it("leaves the section out when it is switched off", () => {
@@ -127,6 +128,100 @@ describe("PRs since the comparison date", () => {
     fireEvent.click(screen.getByRole("button", { name: "Last 6 months" }));
     fireEvent.click(screen.getByRole("checkbox", { name: /^PRs in the period/ }));
     expect(within(sheet()).queryByTestId("report-prs")).toBeNull();
+  });
+});
+
+describe("one table for a period's lifts and benchmarks", () => {
+  // The comparison and the verdict list used to print every changed lift twice (a "then and now" table, then the same lifts again as
+  // verdicts), with the comparison date repeated in each heading. With a period chosen they are one table.
+  const lastYear = () => fireEvent.click(screen.getByRole("button", { name: "Last year" }));
+
+  it("lists each lift once, with its then, its now, what changed and its sessions in the period", () => {
+    renderReport();
+    lastYear();
+    const section = within(sheet()).getByTestId("report-verdicts");
+    expect(within(section).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Lift or benchmark", "Then", "Now", "What changed", "Sessions"]);
+    const names = within(section).getAllByRole("rowheader").map((h) => h.textContent);
+    expect(new Set(names).size).toBe(names.length);
+    // No second section lists the same lifts as "then and now".
+    expect(within(sheet()).queryByRole("heading", { name: "What changed in the period" })).toBeNull();
+    // A lift that changed carries its est. 1RM change in the same row.
+    const row = within(section).getAllByRole("row").find((r) => /Back Squat/.test(r.textContent ?? ""));
+    expect(row).toBeDefined();
+    expect(row).toHaveTextContent(/est\. 1RM/);
+  });
+
+  it("leads with the lifts that changed", () => {
+    renderReport();
+    lastYear();
+    const rows = within(within(sheet()).getByTestId("report-verdicts")).getAllByRole("row").slice(1);
+    const firstUnchanged = rows.findIndex((r) => {
+      const [then, now] = within(r).getAllByRole("cell");
+      return then?.textContent === now?.textContent;
+    });
+    expect(firstUnchanged).toBeGreaterThan(0);
+    // After the first row that did not change, no later row changed.
+    for (const r of rows.slice(firstUnchanged)) {
+      const [then, now] = within(r).getAllByRole("cell");
+      expect(then?.textContent).toBe(now?.textContent);
+    }
+  });
+
+  it("says a move up to RX has aged out, so a lift does not look as if it fell", () => {
+    renderReport();
+    lastYear();
+    // A vote for a move up to RX lasts a year; past it the lift reads as thin, which on a then and now looks like a regression.
+    expect(within(sheet()).getAllByText(/Moved up to RX in [A-Z][a-z]{2} \d{4}, after \d+ Scaled sessions?\. That was over 12 months ago, so it no longer counts toward the headline\./).length).toBeGreaterThan(0);
+  });
+
+  it("falls back to a then-and-now table, with the date once, when the verdict list is switched off", () => {
+    renderReport();
+    lastYear();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Lifts and benchmarks" }));
+    const since = within(sheet()).getByTestId("report-since");
+    expect(within(since).getByRole("heading", { name: "What changed in the period" })).toBeInTheDocument();
+    expect(within(since).getByRole("columnheader", { name: "Sessions since" })).toBeInTheDocument();
+    expect(sheet().textContent?.match(/Sep 11, 2025/g)).toHaveLength(2); // the header's period and the band's "Compared since"
+  });
+});
+
+describe("the PR list", () => {
+  const lastYear = () => fireEvent.click(screen.getByRole("button", { name: "Last year" }));
+
+  it("says how many PRs there are and how many it lists, newest first", () => {
+    renderReport();
+    lastYear();
+    const prs = within(sheet()).getByTestId("report-prs");
+    const total = Number(/(\d+) flagged in SugarWOD/.exec(prs.textContent ?? "")?.[1]);
+    expect(total).toBeGreaterThan(20);
+    expect(prs).toHaveTextContent(`${total} flagged in SugarWOD. The newest 20 are listed.`);
+    expect(within(prs).getAllByRole("listitem")).toHaveLength(20);
+  });
+
+  it("lists every PR when asked, and offers that only when there are more than it lists", () => {
+    renderReport();
+    expect(screen.queryByRole("checkbox", { name: /^Every PR/ })).toBeNull();
+    lastYear();
+    const every = screen.getByRole("checkbox", { name: /^Every PR, not only the newest 20/ });
+    fireEvent.click(every);
+    const prs = within(sheet()).getByTestId("report-prs");
+    const total = Number(/(\d+) flagged in SugarWOD/.exec(prs.textContent ?? "")?.[1]);
+    expect(within(prs).getAllByRole("listitem")).toHaveLength(total);
+    expect(prs).not.toHaveTextContent(/are listed/);
+    // With the PR section off the sub-option cannot apply, so it shows unticked as well as disabled.
+    fireEvent.click(screen.getByRole("checkbox", { name: /^PRs in the period/ }));
+    expect(screen.getByRole("checkbox", { name: /^Every PR/ })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: /^Every PR/ })).not.toBeChecked();
+  });
+
+  it("sets a title SugarWOD holds in capitals the way the other titles read, and leaves a typed title alone", () => {
+    renderReport();
+    lastYear();
+    const text = within(sheet()).getByTestId("report-prs").textContent ?? "";
+    expect(text).toMatch(/Hang Power Clean/);
+    expect(text).not.toMatch(/HANG POWER CLEAN/);
+    expect(text).toMatch(/Snatch Balance 5 x 3/);
+    expect(text).toMatch(/Push Press 8x2/);
   });
 });
 
@@ -141,22 +236,27 @@ describe("Changes made", () => {
     const short: TimelineEntry = { id: "s", initiation: "changed", area: "training", name: "Two-week test", startDate: "2025-06-02", endDate: "2025-06-15" };
     renderReport({ timeline: [short] });
     const item = within(within(sheet()).getByTestId("report-changes")).getByTestId("report-change");
-    expect(item).toHaveTextContent(/No before and after yet: \d+ of the 3 lifts or benchmarks it needs (?:has|have) enough sessions on both sides\. The Timeline shows what is missing\./);
+    expect(item).toHaveTextContent(/Not enough sessions on both sides to compare: \d+ of the 3 lifts or benchmarks it needs\./);
     expect(item).not.toHaveTextContent(/Closest|sessions before|more$/);
   });
 
-  it("gives an entry the athlete changed a before and after, and an entry that happened only a context line", () => {
-    renderReport({ timeline: [changed, happened] });
+  it("gives an entry with a result a card, and lists the entries without one together, so a line with nothing to say does not sit between results", () => {
+    // Fixed from the sample: Mar 2024's 5/3/1 block has enough sessions on both sides for a result; the others here have none to compare.
+    const withResult: TimelineEntry = { id: "r", initiation: "changed", area: "training", name: "Started 5/3/1", startDate: "2024-02-21", endDate: "2024-05-14" };
+    renderReport({ timeline: [changed, withResult, happened] });
     const section = within(sheet()).getByTestId("report-changes");
-    const items = within(section).getAllByTestId("report-change");
-    expect(items).toHaveLength(2);
+    const cards = section.querySelectorAll("li.report-card");
+    expect(cards).toHaveLength(1);
+    expect(within(cards[0] as HTMLElement).getByRole("heading", { name: "Started 5/3/1" })).toBeInTheDocument();
+    expect(cards[0]).toHaveTextContent(/Improving|Steady|Declining/);
 
-    expect(within(items[0]!).getByRole("heading", { name: "Strength block" })).toBeInTheDocument();
-    expect(items[0]).toHaveTextContent(/Improving|Steady|Declining|No before and after yet/);
-
-    expect(within(items[1]!).getByRole("heading", { name: "Two weeks abroad" })).toBeInTheDocument();
-    expect(items[1]).toHaveTextContent("Shown for context, with no before and after.");
-    expect(items[1]).not.toHaveTextContent(/Improving|Declining|No before and after yet/);
+    const rest = within(within(section).getByTestId("report-uncompared"));
+    expect(rest.getByRole("heading", { name: "No before and after" })).toBeInTheDocument();
+    const items = rest.getAllByTestId("report-change");
+    expect(items.map((i) => i.querySelector(".font-medium")?.textContent)).toEqual(["Strength block", "Two weeks abroad"]);
+    // Something that happened is context only; it carries no shortfall line.
+    expect(items[1]).toHaveTextContent("Happened · Travel");
+    expect(items[1]).not.toHaveTextContent(/Not enough sessions/);
   });
 
   it("limits the entries to those that touch the chosen period", () => {
