@@ -6,8 +6,10 @@ import { CONTRAST_UI, contrastRatio, isOutOfGamut, type Oklch } from "@/lib/them
 import { ACCENT_SWATCHES, accentRoles } from "@/lib/theme/palette";
 
 /**
- * The dashed "Partly done" box on the Skills report is a fixed amber (--partial, index.css), not the accent. It is a graphical mark, so
- * it needs 3:1 on the page (WCAG 1.4.11), and it is never the only cue (the shape and the words stay). These read the real tokens.
+ * The fixed amber (--partial, index.css) marks a "Not used" claim in the Skills report's Manually added list. It is not the accent, so a
+ * brand color never makes it read as done. (It once also drew a dashed "Partly done" box on a skill with variants; that box is gone, the
+ * skill is a sub-header with its count, docs/reports.md R-23 and R-46.) It is a graphical mark, so it needs 3:1 on the page (WCAG 1.4.11),
+ * and it is never the only cue (the icon shape and the words stay). These read the real tokens.
  */
 
 const CSS = readFileSync(join(process.cwd(), "src/index.css"), "utf8");
@@ -25,15 +27,15 @@ describe("the partly done amber", () => {
     expect(contrastRatio(color, PAGE)).toBeGreaterThanOrEqual(CONTRAST_UI);
   });
 
-  it("is the class the dashed box uses, never the accent", () => {
-    const report = readFileSync(join(process.cwd(), "src/components/reports/SkillsReport.tsx"), "utf8");
-    expect(report).toMatch(/text-partial[\s\S]{0,80}SquareMinus/);
+  it("is the class the \"Not used\" alert uses, never the accent", () => {
+    const field = readFileSync(join(process.cwd(), "src/components/reports/SkillOverridesField.tsx"), "utf8");
+    expect(field).toMatch(/CircleAlert[^>]*text-partial/);
     expect(CSS).toContain("--color-partial: var(--partial);");
   });
 
   it("stays clear of the stock accents' button colors, except the amber one, a known overlap", () => {
-    // Measured in OKLab x100, as brand.test.ts measures the destructive red. A coach whose brand color is amber gets a partial box that is
-    // near their checked one; the shape and the words ("Partly done") are what still tell them apart. A redesign of the swatches should
+    // Measured in OKLab x100, as brand.test.ts measures the destructive red. A coach whose brand color is amber gets a "Not used" icon that is
+    // near their checked one; the shape and the words ("Not used") are what still tell them apart. A redesign of the swatches should
     // keep every other accent at least 8 away, and move this list rather than loosen the number.
     const color = found[0]!;
     const near = ACCENT_SWATCHES.filter((s) => oklabDistance(accentRoles(s, "light").primary, color) < 8).map((s) => s.id);

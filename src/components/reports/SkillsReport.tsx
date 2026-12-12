@@ -1,30 +1,21 @@
 import dayjs from "dayjs";
-import { Square, SquareCheckBig, SquareMinus } from "lucide-react";
+import { Square, SquareCheckBig } from "lucide-react";
 import { modalityKeyLabel } from "@/components/dashboard/charts/chartUtils";
 import { HEADLINE_FIGURE_CLASS, HEADLINE_LABEL_CLASS } from "./reportShared";
-import { SKILL_LEVEL_LABEL, highestNewSkills, type CheckState, type SkillGroup, type SkillResult, type SkillsData } from "@/lib/analytics/skills";
+import { SKILL_LEVEL_LABEL, highestNewSkills, type SkillGroup, type SkillResult, type SkillsData } from "@/lib/analytics/skills";
 
 const day = (iso: string): string => dayjs(iso).format("MMM D, YYYY");
 
 /**
- * A mark that never rests on color: a checked box and "Done", an empty one and "Not yet", and for a skill with variants a box with a dash
- * and "Partly done" when some but not all of its variants are checked. A skill with variants is only a summary of them. The dash is amber
- * (`--partial`), not the accent, so it reads apart from the checked box at a glance and a brand color never makes it look done.
+ * A mark that never rests on color: a checked box and "Done", or an empty one and "Not yet". Only a box that counts gets one: a skill with
+ * variants is a sub-header over its variants (`SkillRow`), because a box on it was a ninth of the rows that no count included.
  */
-function Mark({ state }: { state: CheckState }) {
-  if (state === "all") {
+function Mark({ done }: { done: boolean }) {
+  if (done) {
     return (
       <span className="inline-flex items-center text-accent-link">
         <SquareCheckBig className="size-4" aria-hidden="true" />
         <span className="sr-only">Done</span>
-      </span>
-    );
-  }
-  if (state === "some") {
-    return (
-      <span className="inline-flex items-center text-partial">
-        <SquareMinus className="size-4" aria-hidden="true" />
-        <span className="sr-only">Partly done</span>
       </span>
     );
   }
@@ -36,15 +27,21 @@ function Mark({ state }: { state: CheckState }) {
   );
 }
 
-/** One skill's row: its name, level, marks and the workout (or the coach's claim) behind it. A variant is indented under its skill. */
+/**
+ * One row: a box, the skill's name, its movement level, and the date of the first workout (or the coach's claim) behind it. A variant is
+ * indented under its skill. A skill that has variants is not a box of its own but a sub-header over them with "2 of 3 variants", so every
+ * box on the sheet is one unit in the counts ("25 of 31" and 31 boxes) and the variants carry the dates and the "New" chip.
+ */
 function SkillRow({ r, child = false }: { r: SkillResult; child?: boolean }) {
+  const parent = r.children.length > 0;
   const variantsDone = r.children.filter((c) => c.through).length;
+  const level = SKILL_LEVEL_LABEL[r.skill.level];
   return (
-    <tr className="report-row border-b border-border align-top" data-testid={child ? "skill-variant" : undefined}>
-      <td className="py-1.5 pr-2 text-center"><Mark state={r.throughState} /></td>
+    <tr className={`report-row border-b border-border align-top ${parent ? "bg-muted/50" : ""}`} data-testid={child ? "skill-variant" : parent ? "skill-parent" : undefined}>
+      <td className="py-1.5 pr-2 text-center">{parent ? null : <Mark done={r.through} />}</td>
       <th scope="row" className={`py-1.5 pr-2 ${child ? "pl-5 font-normal" : "font-medium"}`}>
         {r.skill.label}
-        {r.isNew ? (
+        {r.isNew && !parent ? (
           // A small chip in the sheet's accent (the brand color for a coach who set one). "New" is all that shows; the rest is for a screen reader.
           <span
             data-testid="skill-new"
@@ -53,20 +50,20 @@ function SkillRow({ r, child = false }: { r: SkillResult; child?: boolean }) {
             New<span className="sr-only"> in this period</span>
           </span>
         ) : null}
-        {r.children.length > 0 ? (
+        {parent ? (
           <span className="ml-2 text-xs font-normal text-muted-foreground" data-testid="skill-variant-count">
             {variantsDone} of {r.children.length} variants
           </span>
         ) : null}
         {/* On a phone the level and the first workout sit under the name instead of in columns that would not fit. */}
         <span className="block text-xs font-normal text-muted-foreground break-words sm:hidden">
-          {SKILL_LEVEL_LABEL[r.skill.level]}
-          {r.first ? ` · ${day(r.first.date)}` : r.override ? ` · Manually added, ${day(r.override.date)}` : ""}
+          {level} movement
+          {parent ? "" : r.first ? ` · ${day(r.first.date)}` : r.override ? ` · Manually added, ${day(r.override.date)}` : ""}
         </span>
       </th>
-      <td className="hidden py-1.5 pr-2 text-muted-foreground sm:table-cell">{SKILL_LEVEL_LABEL[r.skill.level]}</td>
+      <td className="hidden py-1.5 pr-2 text-muted-foreground sm:table-cell">{level}</td>
       <td className="hidden py-1.5 text-muted-foreground break-words sm:table-cell">
-        {r.first ? day(r.first.date) : r.override ? <span data-testid="skill-added">Manually added, {day(r.override.date)}</span> : ""}
+        {parent ? null : r.first ? day(r.first.date) : r.override ? <span data-testid="skill-added">Manually added, {day(r.override.date)}</span> : ""}
       </td>
     </tr>
   );
@@ -100,7 +97,7 @@ function Group({ group, data, showOpen }: { group: SkillGroup; data: SkillsData;
           <tr className="border-b border-border text-xs text-muted-foreground">
             <th scope="col" className="py-1 pr-2 text-center font-medium">Done</th>
             <th scope="col" className="py-1 pr-2 font-medium">Skill</th>
-            <th scope="col" className="hidden py-1 pr-2 font-medium sm:table-cell">Level</th>
+            <th scope="col" className="hidden py-1 pr-2 font-medium sm:table-cell">Movement level</th>
             <th scope="col" className="hidden py-1 font-medium sm:table-cell">First done</th>
           </tr>
         </thead>
@@ -108,7 +105,7 @@ function Group({ group, data, showOpen }: { group: SkillGroup; data: SkillsData;
         {rows.map((r) => (
           <tbody key={r.skill.key} className="report-family">
             <SkillRow r={r} />
-            {/* A variant is its own check under its skill. With "Show skills not yet done" off, only the variants done are printed. */}
+            {/* A variant is its own check under its skill (the skill itself is a sub-header, not a box). With "Show skills not yet done" off, only the variants done are printed. */}
             {(showOpen ? r.children : r.children.filter((c) => c.through)).map((c) => (
               <SkillRow key={c.skill.key} r={c} child />
             ))}
@@ -195,10 +192,15 @@ function Headline({ data }: { data: SkillsData }) {
 
       {top ? (
         <p className="mt-3 text-sm" data-testid="skills-newest">
-          <span className="text-muted-foreground">Newest at {SKILL_LEVEL_LABEL[top.level]}:</span> {top.labels.join(", ")}
+          <span className="text-muted-foreground">Newest {SKILL_LEVEL_LABEL[top.level]} movements:</span> {top.labels.join(", ")}
           {top.more > 0 ? ` and ${top.more} more` : ""}
         </p>
       ) : null}
+
+      {/* Said here, with the figures it qualifies, not at the foot of the last page. */}
+      <p className="mt-3 text-xs text-muted-foreground" data-testid="skills-note">
+        A check means a workout that includes the movement was logged RX in SugarWOD. The RX flag covers the whole workout, and movements are read from the workout&apos;s text, so a check can be wrong either way. No check means none was logged RX, not that the athlete cannot do it. Movement level is the movement&apos;s, not the athlete&apos;s.
+      </p>
     </section>
   );
 }
@@ -216,8 +218,8 @@ export function SkillsReport({ data, showOpen }: { data: SkillsData; showOpen: b
         <Group key={g.modality} group={g} data={data} showOpen={showOpen} />
       ))}
 
-      <p className="text-xs text-muted-foreground" data-testid="skills-note">
-        A check means a workout that includes the movement was logged RX in SugarWOD. The RX flag covers the whole workout, and movements are read from the workout&apos;s text, so a check can be wrong either way. No check means none was logged RX, not that the athlete cannot do it. Where a workout names no variant (plain pull-ups, or chest-to-bar), it is read as the kipping one, the sport&apos;s default.
+      <p className="text-xs text-muted-foreground" data-testid="skills-footnote">
+        Where a workout names no variant (plain pull-ups, or chest-to-bar), it is read as the kipping one, the sport&apos;s default. A skill with variants counts as its variants, each once.
         {data.claimedCount > 0 ? " Skills marked Manually added were not read from the log." : ""}
       </p>
     </>

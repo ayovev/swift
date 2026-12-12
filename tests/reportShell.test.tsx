@@ -236,7 +236,7 @@ describe("a Skills group that runs onto a second printed page", () => {
       expect(within(head).getByRole("heading", { level: 3 })).toHaveTextContent(new RegExp(`^${modality} · `));
       expect(head).toHaveTextContent(/done as prescribed/);
       // The column names follow the group's name in the same header, so both repeat together.
-      expect(within(head).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Done", "Skill", "Level", "First done"]);
+      expect(within(head).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Done", "Skill", "Movement level", "First done"]);
     }
   });
 });
