@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import dayjs from "dayjs";
 import { Square, SquareCheckBig, SquareMinus } from "lucide-react";
 import { modalityKeyLabel } from "@/components/dashboard/charts/chartUtils";
@@ -93,17 +92,16 @@ function Group({ group, data, showOpen }: { group: SkillGroup; data: SkillsData;
             <th scope="col" className="hidden py-1 font-medium sm:table-cell">First done</th>
           </tr>
         </thead>
-        <tbody>
-          {rows.map((r) => (
-            <Fragment key={r.skill.key}>
-              <SkillRow r={r} hasStart={hasStart} />
-              {/* A variant is its own check under its skill. With "Show skills not yet done" off, only the variants done are printed. */}
-              {(showOpen ? r.children : r.children.filter((c) => c.through)).map((c) => (
-                <SkillRow key={c.skill.key} r={c} hasStart={hasStart} child />
-              ))}
-            </Fragment>
-          ))}
-        </tbody>
+        {/* One row group per skill, so a skill and its variants stay together on a printed page (a parent alone at the foot of one page with its variants on the next measured as a real break). */}
+        {rows.map((r) => (
+          <tbody key={r.skill.key} className="report-family">
+            <SkillRow r={r} hasStart={hasStart} />
+            {/* A variant is its own check under its skill. With "Show skills not yet done" off, only the variants done are printed. */}
+            {(showOpen ? r.children : r.children.filter((c) => c.through)).map((c) => (
+              <SkillRow key={c.skill.key} r={c} hasStart={hasStart} child />
+            ))}
+          </tbody>
+        ))}
       </table>
     </section>
   );

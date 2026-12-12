@@ -196,6 +196,14 @@ describe("variants under a skill", () => {
     expect(page.getByTestId("skills-G")).toHaveTextContent(new RegExp(`2 of ${boxes("G")} done as prescribed`));
   });
 
+  it("keeps a skill and its variants in one row group that does not break across a printed page", () => {
+    withVariants();
+    const group = rowOf("Pull-ups").closest("tbody")!;
+    expect(group.className).toContain("report-family");
+    expect(within(group as HTMLElement).getAllByTestId("skill-variant")).toHaveLength(3);
+    expect(rowOf("Strict pull-ups").closest("tbody")).toBe(group);
+  });
+
   it("marks a skill with variants as partly done when some are done, done when all are, and not yet when none", () => {
     withVariants();
     // Kipping and butterfly are logged, strict is not: the parent is in between, in words and in shape.

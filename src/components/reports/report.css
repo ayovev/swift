@@ -14,6 +14,10 @@
   break-inside: avoid;
 }
 
+.report-family {
+  break-inside: avoid;
+}
+
 .report-row {
   break-inside: avoid;
 }
