@@ -56,7 +56,8 @@
   --negative: oklch(0.5 0.17 27);
   --negative-subtle: oklch(0.95 0.02 25);
   /*
-   * The dashed box on the Skills report: a skill with variants where some but not all are done. A fixed burnt amber, never the accent,
+   * The dashed box on the Skills report: a skill with variants where some but not all are done. One value for both modes, on purpose: a report
+   * always renders and prints on the light page (`.report-sheet` re-declares this block), so a dark value would never be used. A fixed burnt amber, never the accent,
    * so a coach's brand color cannot turn "partly done" into "done"; a graphical mark, so it needs 3:1 on the page, not 4.5
    * (tests/partialColor.test.ts, which also pins the stock accents that come near it). The mark is also a shape and words, never color alone.
    */
@@ -110,7 +111,6 @@
   --positive-subtle: oklch(0.3 0.06 150);
   --negative: oklch(0.78 0.12 22);
   --negative-subtle: oklch(0.3 0.07 25);
-  --partial: oklch(0.78 0.14 75);
 
   --primary: oklch(0.72 0 0);
   --primary-foreground: oklch(0.145 0 0);
