@@ -96,6 +96,8 @@ describe("pageTitleOf", () => {
     expect(pageTitleOf(OVERVIEW_TAB)).toBe("Overview");
     expect(pageTitleOf(TIMELINE_TAB)).toBe("Timeline");
     expect(pageTitleOf(LIFTS_TAB)).toBe("Progress");
+    // The four reports share one heading, so it does not change as the tab does; the tab and the sheet name the report (R-64).
+    for (const t of ALL_TABS.filter((t) => t.group === "Reports")) expect(pageTitleOf(t.value)).toBe("Reports");
   });
 });
 
