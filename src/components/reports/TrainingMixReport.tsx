@@ -18,7 +18,7 @@ export interface TrainingMixSections {
 
 // A month is "Nov 2022", never "Nov 22", which reads as a day (and the rest of the sheet writes dates as "Nov 22, 2022").
 const monthLabel = (month: string): string => dayjs(`${month}-01`).format("MMM YYYY");
-const monthName = (month: string, partial: boolean): string => `${monthLabel(month)}${partial ? " (part)" : ""}`;
+const monthName = (month: string, partial: boolean): string => `${monthLabel(month)}${partial ? " (partial)" : ""}`;
 const pct = (v: number): string => `${v.toFixed(0)}%`;
 
 /** About this many month labels along an axis before they crowd; past it the axis names fewer months (`monthAxisTicks`). */
@@ -126,7 +126,7 @@ export function DaysTrainedBlock({ months, view }: { months: TrainingMixData["mo
           </ResponsiveContainer>
         </div>
         {/* A period that cuts a month, or the month still running, is not a full month: drawn as a hatch, as on Overview, so it does not read as a drop. */}
-        {points.some((p) => p.partial) ? <div className="mt-1" data-testid="mix-days-key"><InProgressKey label="Part of a month" /></div> : null}
+        {points.some((p) => p.partial) ? <div className="mt-1" data-testid="mix-days-key"><InProgressKey label="Partial month" /></div> : null}
       </ChartBlock>
     </div>
   );
@@ -150,11 +150,11 @@ export function TrainingMixReport({ data, sections, view }: { data: TrainingMixD
 
   const mixRows = data.mix.map((m) => ({ month: m.month, label: monthName(m.month, m.partial), axis: monthLabel(m.month), partial: m.partial, split: m.split, workouts: m.workouts }));
   const mixPatternId = useSvgId("mix-part");
-  // The axis names a month plainly and the hatch marks a part one, so the words are in the chart's text and its table (not only a mark).
+  // The axis names a month plainly and the hatch marks a partial one, so the words are in the chart's text and its table (not only a mark).
   const partNames = mixRows.filter((r) => r.partial).map((r) => monthLabel(r.month));
   const mixLead = data.split ? `Period average: ${splitText(data.split)}.` : null;
   const mixSummary = data.split
-    ? `Average split of a classified workout in each month, ${span}. Each month adds to 100.${partNames.length > 0 ? ` ${partNames.join(" and ")} ${partNames.length === 1 ? "is a part month" : "are part months"}, drawn hatched.` : ""}`
+    ? `Average split of a classified workout in each month, ${span}. Each month adds to 100.${partNames.length > 0 ? ` ${partNames.join(" and ")} ${partNames.length === 1 ? "is a partial month" : "are partial months"}, drawn hatched.` : ""}`
     : "No workout in this period had a recognized movement, so there is no M/W/G split.";
 
   const top = data.domains[0]!;
@@ -212,8 +212,8 @@ export function TrainingMixReport({ data, sections, view }: { data: TrainingMixD
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            {/* The same mark as on days trained: a part month's split rests on fewer workouts, so it is drawn as a different kind of bar. */}
-            {mixRows.some((r) => r.partial) ? <div className="mt-1" data-testid="mix-split-key"><PartOverlayKey label="Part of a month" /></div> : null}
+            {/* The same mark as on days trained: a partial month's split rests on fewer workouts, so it is drawn as a different kind of bar. */}
+            {mixRows.some((r) => r.partial) ? <div className="mt-1" data-testid="mix-split-key"><PartOverlayKey label="Partial month" /></div> : null}
           </ChartBlock>
         </div>
       ) : null}

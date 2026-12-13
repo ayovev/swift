@@ -160,7 +160,7 @@ describe("the whole period's split and the month labels", () => {
     const days = within(sheet()).getByRole("region", { name: "Days trained per month" });
     const labels = within(days).getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[0]!.textContent ?? "");
     expect(labels.length).toBeGreaterThan(12);
-    expect(labels.every((l) => /^[A-Z][a-z]{2} \d{4}( \(part\))?$/.test(l))).toBe(true);
+    expect(labels.every((l) => /^[A-Z][a-z]{2} \d{4}( \(partial\))?$/.test(l))).toBe(true);
     expect(sheet().textContent).not.toMatch(/\b[A-Z][a-z]{2} \d{2}\b(?!,)(?! \d)/);
   });
 
@@ -170,32 +170,32 @@ describe("the whole period's split and the month labels", () => {
     const table = within(sheet()).getByRole("region", { name: "M/W/G split per month" });
     const rows = within(table).getAllByRole("row").slice(1);
     expect(within(rows[0]!).getAllByRole("cell")[0]).toHaveTextContent("Whole period");
-    expect(within(rows[1]!).getAllByRole("cell")[0]).toHaveTextContent("Sep 2026 (part)");
+    expect(within(rows[1]!).getAllByRole("cell")[0]).toHaveTextContent("Sep 2026 (partial)");
   });
 });
 
-describe("a part month on the month charts", () => {
+describe("a partial month on the month charts", () => {
   it("keys the hatch that marks a month the period cuts, on both month charts, so it does not read as a drop", () => {
     renderReport();
-    expect(within(within(sheet()).getByTestId("mix-days")).getByTestId("mix-days-key")).toHaveTextContent("Part of a month");
-    expect(within(within(sheet()).getByTestId("mix-modalities")).getByTestId("mix-split-key")).toHaveTextContent("Part of a month");
+    expect(within(within(sheet()).getByTestId("mix-days")).getByTestId("mix-days-key")).toHaveTextContent("Partial month");
+    expect(within(within(sheet()).getByTestId("mix-modalities")).getByTestId("mix-split-key")).toHaveTextContent("Partial month");
   });
 
-  it("says which months are part months in words, since the axis names a month plainly and the hatch is a mark", () => {
+  it("says which months are partial months in words, since the axis names a month plainly and the hatch is a mark", () => {
     renderReport();
     const page = within(sheet());
-    expect(page.getByRole("img", { name: /Days trained per month, .*\(part\)/ })).toBeInTheDocument();
-    expect(page.getByRole("img", { name: /Each month adds to 100\. .*(is a part month|are part months), drawn hatched\./ })).toBeInTheDocument();
+    expect(page.getByRole("img", { name: /Days trained per month, .*\(partial\)/ })).toBeInTheDocument();
+    expect(page.getByRole("img", { name: /Each month adds to 100\. .*(is a partial month|are partial months), drawn hatched\./ })).toBeInTheDocument();
   });
 
-  it("names no hatch in the table twin, where the row already says (part)", () => {
+  it("names no hatch in the table twin, where the row already says (partial)", () => {
     localStorage.setItem("swift.chartView", "table");
     renderReport();
     expect(within(sheet()).queryByTestId("mix-days-key")).toBeNull();
     expect(within(sheet()).queryByTestId("mix-split-key")).toBeNull();
   });
 
-  it("draws a part month's segment as its own color hatched and outlined, and any other month's solid", () => {
+  it("draws a partial month's segment as its own color hatched and outlined, and any other month's solid", () => {
     const { container, rerender } = render(<svg><PartMonthBar patternId="p" x={0} y={0} width={10} height={20} fill="#2a9d3a" payload={{ partial: true }} /></svg>);
     const rect = container.querySelector("rect")!;
     expect(rect).toHaveAttribute("fill", "url(#p)");

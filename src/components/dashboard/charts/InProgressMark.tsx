@@ -51,7 +51,7 @@ export function InProgressKey({ label = "This month so far" }: { label?: string 
 /**
  * The same mark for a stacked bar whose segments are three fixed colors: each segment's own color as the hatch over a faint wash of that
  * color, outlined, which is what the days-trained bar is (ink hatch over a wash of the ink). Used by the Training mix report's M/W/G split
- * for a month the period cuts, so a part month reads as the same kind of bar on both charts: hollow where a full month is solid.
+ * for a month the period cuts, so a partial month reads as the same kind of bar on both charts: hollow where a full month is solid.
  */
 export function PartHatchPattern({ id, color }: { id: string; color: string }) {
   return (
@@ -62,7 +62,7 @@ export function PartHatchPattern({ id, color }: { id: string; color: string }) {
   );
 }
 
-/** A Recharts bar shape: the segment solid, or hatched and outlined in its own color when the row is a part month (`payload.partial`). */
+/** A Recharts bar shape: the segment solid, or hatched and outlined in its own color when the row is a partial month (`payload.partial`). */
 export function PartMonthBar(props: { patternId: string; x?: number; y?: number; width?: number; height?: number; fill?: string; payload?: { partial?: boolean } }) {
   const { patternId, x = 0, y = 0, width = 0, height = 0, fill, payload } = props;
   if (height <= 0 || width <= 0) return null;
@@ -82,7 +82,7 @@ export function PartMonthBar(props: { patternId: string; x?: number; y?: number;
 }
 
 /** The key for the split's hatch: the same swatch in a neutral gray, since the three colors cannot all be in it. */
-export function PartOverlayKey({ label = "Part of a month" }: { label?: string }) {
+export function PartOverlayKey({ label = "Partial month" }: { label?: string }) {
   const id = useSvgId("part-overlay-key");
   return (
     <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
