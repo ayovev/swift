@@ -5,7 +5,7 @@ import { FIXED_MODALITY_COLORS, MODALITY_DRAW_ORDER, TIME_AXIS_PROPS, modalityKe
 import { DAYS_INK, InProgressKey, InProgressPattern, PartHatchPattern, PartMonthBar, PartOverlayKey, useSvgId } from "@/components/dashboard/charts/InProgressMark";
 import type { TrainingMixData } from "@/lib/analytics/trainingMix";
 import { DOMAIN_SHORT_LABELS } from "@/types/dashboard";
-import { MODALITY_NAMES, type Modality } from "@/types/modality";
+import { MODALITY_LIST, MODALITY_NAMES, type Modality } from "@/types/modality";
 import { HeadlineBand } from "./reportShared";
 
 /** Which sections of the Training mix report are printed (docs/reports.md, R-3). The summary line is always there. */
@@ -36,10 +36,10 @@ export const MONTH_CHART_MARGIN = { top: 16, right: 8, bottom: 8, left: 0 } as c
 /**
  * The figures on the bars. Each is drawn only where it fits, so a long period or a phone shows the bars alone and the table twin has every
  * figure (the same rule as the axis labels: name what fits, never a smear). A days figure needs about 16px of bar, and the three split
- * figures ("47.9") about 28px.
+ * figures ("48") about 22px.
  */
 export const showBarFigure = (width: number): boolean => width >= 16;
-export const showSplitFigures = (width: number): boolean => width >= 28;
+export const showSplitFigures = (width: number): boolean => width >= 22;
 
 /** The split chart's top margin: three lines of figures stand above its bars, one per modality, 12px apart. */
 export const SPLIT_CHART_MARGIN = { ...MONTH_CHART_MARGIN, top: 44 } as const;
@@ -66,15 +66,33 @@ function DaysFigure({ x = 0, y = 0, width = 0, value }: BarBox) {
   );
 }
 
-/** A month's three shares above its bar, each in its modality's color, one decimal as in the table twin so the three still add to 100.0. */
+/**
+ * A month's shares as whole numbers that still add to 100: each is floored and the points left over go to the largest remainders (the
+ * rule `sharesTo100` uses, here on the tenths the split already carries), so no figure is more than a point from the table's and a month's
+ * three never read 99 or 101 under "Each month adds to 100".
+ */
+export function wholeShares(split: Record<Modality, number>): Record<Modality, number> {
+  const floored = Object.fromEntries(MODALITY_LIST.map((m) => [m, Math.floor(split[m] + 1e-9)])) as Record<Modality, number>;
+  let left = 100 - MODALITY_LIST.reduce((n, m) => n + floored[m], 0);
+  const byRemainder = [...MODALITY_LIST].sort((a, b) => split[b] - floored[b] - (split[a] - floored[a]));
+  for (const m of byRemainder) {
+    if (left <= 0) break;
+    floored[m] += 1;
+    left -= 1;
+  }
+  return floored;
+}
+
+/** A month's three shares above its bar, each in its modality's color, in whole numbers that add to 100 (the table twin has the tenths). */
 function SplitFigures({ x = 0, y = 0, width = 0, split }: BarBox & { split: Record<Modality, number> | null }) {
   if (!split || !showSplitFigures(Number(width))) return null;
   const cx = Number(x) + Number(width) / 2;
+  const whole = wholeShares(split);
   return (
     <g data-figure="split">
       {SPLIT_FIGURE_ORDER.map((m, i) => (
         <text key={m} x={cx} y={Number(y) - 4 - (SPLIT_FIGURE_ORDER.length - 1 - i) * SPLIT_FIGURE_STEP} textAnchor="middle" fontSize={11} className="tabular-nums" fill={SPLIT_FIGURE_COLOR[m]}>
-          {split[m].toFixed(1)}
+          {whole[m]}
         </text>
       ))}
     </g>
@@ -212,7 +230,7 @@ export function TrainingMixReport({ data, sections, view }: { data: TrainingMixD
   const partNames = mixRows.filter((r) => r.partial).map((r) => monthLabel(r.month));
   const mixLead = data.split ? `Period average: ${splitText(data.split)}.` : null;
   const mixSummary = data.split
-    ? `Average split of a classified workout in each month, ${span}. Each month adds to 100. Figures above each bar read M, G, W from the top, as the bar stacks; the table has every one.${partNames.length > 0 ? ` ${partNames.join(" and ")} ${partNames.length === 1 ? "is a partial month" : "are partial months"}.` : ""}`
+    ? `Average split of a classified workout in each month, ${span}. Each month adds to 100. Figures above each bar, M, G, W from the top, are whole numbers adding to 100; the table has tenths.${partNames.length > 0 ? ` ${partNames.join(" and ")} ${partNames.length === 1 ? "is a partial month" : "are partial months"}.` : ""}`
     : "No workout in this period had a recognized movement, so there is no M/W/G split.";
 
   const top = data.domains[0]!;

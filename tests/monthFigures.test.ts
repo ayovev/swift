@@ -2,9 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FIXED_MODALITY_COLORS } from "@/components/dashboard/charts/chartUtils";
-import { MONTH_CHART_MARGIN, MONTH_Y_AXIS_WIDTH, SPLIT_CHART_MARGIN, SPLIT_FIGURE_COLOR, showBarFigure, showSplitFigures } from "@/components/reports/TrainingMixReport";
+import { MONTH_CHART_MARGIN, MONTH_Y_AXIS_WIDTH, SPLIT_CHART_MARGIN, SPLIT_FIGURE_COLOR, showBarFigure, showSplitFigures, wholeShares } from "@/components/reports/TrainingMixReport";
 import { WHITE, contrastRatio, type Oklch } from "@/lib/theme/contrast";
+import { buildInsights } from "@/lib/analytics/buildInsights";
+import { buildTrainingMix } from "@/lib/analytics/trainingMix";
 import { MODALITY_LIST } from "@/types/modality";
+import { loadSampleRows } from "./fixtures/sampleRows";
 
 /**
  * The figures on the Training mix report's month charts: where one is drawn, what color it is, and that the two charts share one plot so a
@@ -20,6 +23,8 @@ function lightToken(name: string): Oklch {
   return { l: Number(m![1]), c: Number(m![2]), h: Number(m![3]) };
 }
 
+const insights = buildInsights(await loadSampleRows());
+
 describe("the figures on the month charts", () => {
   it("draws a days figure only on a bar wide enough to hold it", () => {
     expect(showBarFigure(40)).toBe(true);
@@ -29,8 +34,27 @@ describe("the figures on the month charts", () => {
 
   it("draws the three split figures only above a bar wide enough to hold them", () => {
     expect(showSplitFigures(40)).toBe(true);
-    expect(showSplitFigures(28)).toBe(true);
-    expect(showSplitFigures(20)).toBe(false);
+    expect(showSplitFigures(22)).toBe(true);
+    expect(showSplitFigures(18)).toBe(false);
+  });
+
+  it("rounds a month's shares to whole numbers that still add to 100, never a point from the table's tenths", () => {
+    // 33.3 / 33.3 / 33.4 is the case independent rounding gets wrong (33 + 33 + 33 = 99); 47.6 / 36.4 / 16.0 must not lose its 48.
+    expect(wholeShares({ M: 33.3, W: 33.3, G: 33.4 })).toEqual({ M: 33, W: 33, G: 34 });
+    expect(wholeShares({ M: 16.0, W: 47.6, G: 36.4 })).toEqual({ M: 16, W: 48, G: 36 });
+    expect(wholeShares({ M: 0, W: 100, G: 0 })).toEqual({ M: 0, W: 100, G: 0 });
+    // A tie (two shares ending .5, one point to give) goes to either; it still adds to 100.
+    const tie = wholeShares({ M: 12.5, W: 62.5, G: 25 });
+    expect(tie.M + tie.W + tie.G).toBe(100);
+    expect(tie.G).toBe(25);
+    // Every month of the sample: three whole numbers that add to 100, each within a point of its tenth.
+    const months = buildTrainingMix(insights.allRows, null, "2026-09-11").mix.flatMap((m) => (m.split ? [m.split] : []));
+    expect(months.length).toBeGreaterThan(12);
+    for (const row of months) {
+      const w = wholeShares(row);
+      expect(w.M + w.W + w.G).toBe(100);
+      for (const k of MODALITY_LIST) expect(Math.abs(w[k] - row[k])).toBeLessThan(1);
+    }
   });
 
   it("reads each split figure at 4.5:1 or better on the white page, in its modality's hue", () => {
