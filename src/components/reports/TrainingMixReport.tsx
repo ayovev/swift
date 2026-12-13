@@ -355,11 +355,13 @@ export function TrainingMixReport({ data, sections, view }: { data: TrainingMixD
           <h3 className="report-heading text-lg font-semibold">Most-used movements</h3>
           <ul className="mt-2 divide-y divide-border text-sm">
             {data.movements.map((m) => (
-              <li key={m.id} className="report-row flex items-baseline justify-between gap-4 py-1.5">
+              // Two fixed figure columns, right-aligned, so the counts and the shares line up down the list and can be compared by eye (R-62).
+              <li key={m.id} className="report-row grid grid-cols-[minmax(0,1fr)_6.5rem_3rem] items-baseline gap-x-3 py-1.5">
                 <span className="font-medium">{m.label}</span>
-                <span className="text-muted-foreground tabular-nums">
-                  {m.count} {m.count === 1 ? "workout" : "workouts"} · {m.pct.toFixed(0)}%
+                <span className="text-right text-muted-foreground tabular-nums">
+                  {m.count} {m.count === 1 ? "workout" : "workouts"}
                 </span>
+                <span className="text-right text-muted-foreground tabular-nums">{m.pct.toFixed(0)}%</span>
               </li>
             ))}
           </ul>

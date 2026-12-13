@@ -100,6 +100,12 @@ describe("the Training mix report", () => {
   it("lists the most-used movements, and leaves a section out when it is switched off", () => {
     renderReport();
     expect(within(within(sheet()).getByTestId("mix-movements")).getAllByRole("listitem").length).toBeGreaterThan(0);
+    // A count and a share each have a column of their own, right-aligned, so they line up down the list (R-62).
+    for (const li of within(within(sheet()).getByTestId("mix-movements")).getAllByRole("listitem")) {
+      expect(li.className).toMatch(/grid-cols-\[minmax\(0,1fr\)_6\.5rem_3rem\]/);
+      expect([...li.children].slice(1).every((c) => /text-right/.test(c.className) && /tabular-nums/.test(c.className))).toBe(true);
+      expect(li.textContent).toMatch(/\d+ workouts?\d+%$/);
+    }
     fireEvent.click(screen.getByRole("checkbox", { name: "Most-used movements" }));
     expect(within(sheet()).queryByTestId("mix-movements")).toBeNull();
     fireEvent.click(screen.getByRole("checkbox", { name: "The ten domains" }));
