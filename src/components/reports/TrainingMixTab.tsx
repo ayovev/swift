@@ -33,6 +33,7 @@ export function TrainingMixTab({ parsedRows, asOf }: TrainingMixTabProps) {
 
   return (
     <ReportLayout
+      today={today}
       controls={
         <ReportControls kind="training-mix" audience={audience}>
           <PeriodControl state={period} today={today} hint="All time covers every workout up to today." />

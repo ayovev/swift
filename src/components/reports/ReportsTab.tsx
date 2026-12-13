@@ -44,6 +44,7 @@ export function ReportsTab({ workouts, timeline = NO_ENTRIES, scans = NO_SCANS, 
 
   return (
     <ReportLayout
+      today={today}
       controls={
         <ReportControls kind="progress" audience={audience}>
           <PeriodControl

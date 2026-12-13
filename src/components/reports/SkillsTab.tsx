@@ -33,6 +33,7 @@ export function SkillsTab({ parsedRows, asOf }: SkillsTabProps) {
 
   return (
     <ReportLayout
+      today={today}
       controls={
         <ReportControls kind="skills" audience={audience}>
           <PeriodControl

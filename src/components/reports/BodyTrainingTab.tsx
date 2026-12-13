@@ -65,6 +65,7 @@ export function BodyTrainingTab({ parsedRows, scans, weighIns, timeline, asOf, o
 
   return (
     <ReportLayout
+      today={today}
       controls={
         <ReportControls kind="body-training" audience={audience} printNote="This report prints body weight. A saved copy is yours to protect: it holds health data.">
           <PeriodControl state={period} today={today} hint="Progress is shown as of the end of the period." />

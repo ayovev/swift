@@ -85,7 +85,11 @@ export function basisText(lastLogged: string | null, end: string, endsToday: boo
   return `${lastLogged ? `Workout log through ${fmtDate(lastLogged)}.` : "Workout log is empty."}${endsToday ? "" : ` Report covers through ${fmtDate(end)}.`}`;
 }
 
-export function PeriodControl({ state, today, hint }: { state: ReportPeriodState; today: string; hint: string }) {
+/**
+ * The period control's fields. Inside the dashboard they are drawn once, above the panel and the sheet (`ReportScope`, R-65), because the
+ * period is shared by all four reports; rendered on its own (a test), a report keeps them in its own panel through `PeriodControl`.
+ */
+function PeriodFields({ state, today, hint }: { state: ReportPeriodState; today: string; hint?: string }) {
   const ids = { from: useId(), to: useId() };
   const { preset, setPreset, custom, setCustom, invalid } = state;
   return (
@@ -127,6 +131,21 @@ export function PeriodControl({ state, today, hint }: { state: ReportPeriodState
       {preset === "custom" && !invalid && (custom.start === "" || custom.end === "") ? (
         <p role="status" data-testid="period-incomplete" className="text-sm text-muted-foreground">Choose both dates. Until then the report covers all time.</p>
       ) : null}
+      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+    </div>
+  );
+}
+
+/**
+ * A report panel's period slot. In the dashboard the period itself is above (`ReportScope`), so the panel keeps only what the period means for
+ * this report; on its own, a report shows the whole control.
+ */
+export function PeriodControl({ state, today, hint }: { state: ReportPeriodState; today: string; hint: string }) {
+  const shared = useReportSession() !== null;
+  if (!shared) return <PeriodFields state={state} today={today} hint={hint} />;
+  return (
+    <div className="flex flex-col gap-1" data-testid="report-period-note">
+      <span className="text-xs font-medium text-muted-foreground">Period in this report</span>
       <p className="text-xs text-muted-foreground">{hint}</p>
     </div>
   );
@@ -153,10 +172,10 @@ export function CoachNoteField({ value, onChange }: { value: string; onChange: (
 }
 
 /** The athlete's name, printed under the report's title. Optional, plain text, never stored; shared by the four reports (R-32). */
-export function AthleteField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+function AthleteInput({ value, onChange, className }: { value: string; onChange: (v: string) => void; className?: string }) {
   const id = useId();
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className={cn("flex flex-col gap-1.5", className)}>
       <label htmlFor={id} className="text-xs font-medium text-muted-foreground">Athlete name (printed under the title)</label>
       <input
         id={id}
@@ -169,6 +188,30 @@ export function AthleteField({ value, onChange }: { value: string; onChange: (v:
       />
       <span className="text-xs text-muted-foreground">Optional. Not saved: it is gone when you leave Reports or replace the log.</span>
     </div>
+  );
+}
+
+/** A report panel's athlete slot: nothing in the dashboard, where the name is set once above (`ReportScope`); the field itself on its own. */
+export function AthleteField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  if (useReportSession() !== null) return null;
+  return <AthleteInput value={value} onChange={onChange} />;
+}
+
+/**
+ * What all four reports share, set once above the panel and the sheet (R-65): the period and the athlete's name. They were repeated in every
+ * report's panel, which made the panel long, put Print and the sections lower, and read as per-report settings when they are not. Rendered
+ * only inside the dashboard, where the session exists.
+ */
+export function ReportScope({ today }: { today: string }) {
+  const session = useReportSession();
+  const period = useReportPeriod(today);
+  const { athlete, setAthlete } = useReportAthlete();
+  if (!session) return null;
+  return (
+    <section aria-label="Settings for all four reports" data-testid="report-scope" className="flex flex-wrap items-start gap-x-10 gap-y-4 border-b border-border pb-4 print:hidden">
+      <PeriodFields state={period} today={today} />
+      <AthleteInput value={athlete} onChange={setAthlete} className="w-full sm:w-64" />
+    </section>
   );
 }
 
@@ -208,13 +251,16 @@ export function PrintRow({ kind, audience, note }: { kind: ReportKind; audience:
  * The page of a report's view (R-33): the controls and the sheet side by side from `lg`, so a change shows where it is made, with the
  * controls sticky and Print inside them. Narrower than that they stack, controls first. In print only the sheet is left.
  */
-export function ReportLayout({ controls, children }: { controls: ReactNode; children: ReactNode }) {
+export function ReportLayout({ controls, today, children }: { controls: ReactNode; today: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-8">
-      {controls}
-      {/* On screen from `sm` the sheet lies on a tinted surround, so it reads as a page; a phone keeps the width, and paper has no surround (R-61). */}
-      <div className="flex min-w-0 flex-col gap-3 sm:rounded-lg sm:bg-muted/60 sm:p-5 print:rounded-none print:bg-transparent print:p-0" data-testid="report-surround">
-        {children}
+    <div className="flex flex-col gap-6">
+      <ReportScope today={today} />
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+        {controls}
+        {/* On screen from `sm` the sheet lies on a tinted surround, so it reads as a page; a phone keeps the width, and paper has no surround (R-61). */}
+        <div className="flex min-w-0 flex-col gap-3 sm:rounded-lg sm:bg-muted/60 sm:p-5 print:rounded-none print:bg-transparent print:p-0" data-testid="report-surround">
+          {children}
+        </div>
       </div>
     </div>
   );

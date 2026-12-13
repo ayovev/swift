@@ -90,6 +90,40 @@ describe("one period and one athlete for all four reports", () => {
   });
 });
 
+describe("what all four reports share sits above the panel (R-65)", () => {
+  it("draws the period and the athlete's name once, above the controls, and leaves only what the period means for this report in the panel", () => {
+    render(
+      <ThemeProvider>
+        <ReportSessionProvider resetKey="a">
+          <ReportsTab workouts={workouts} asOf={AS_OF} />
+        </ReportSessionProvider>
+      </ThemeProvider>
+    );
+    const scope = screen.getByTestId("report-scope");
+    expect(within(scope).getByRole("group", { name: "Period, for all four reports" })).toBeInTheDocument();
+    expect(within(scope).getByLabelText(/^Athlete name/)).toBeInTheDocument();
+    const panel = screen.getByRole("region", { name: "Report settings" });
+    expect(within(panel).queryByRole("group", { name: /^Period/ })).toBeNull();
+    expect(within(panel).queryByLabelText(/^Athlete name/)).toBeNull();
+    expect(within(panel).getByTestId("report-period-note")).toHaveTextContent(/^Period in this report/);
+    // The row is not part of the report: it never prints, and it follows the panel in the same order a reader works (settings, then sheet).
+    expect(scope).toHaveClass("print:hidden");
+    expect(scope.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("keeps the period and the name in the panel when a report is rendered on its own", () => {
+    render(
+      <ThemeProvider>
+        <ReportsTab workouts={workouts} asOf={AS_OF} />
+      </ThemeProvider>
+    );
+    expect(screen.queryByTestId("report-scope")).toBeNull();
+    const panel = screen.getByRole("region", { name: "Report settings" });
+    expect(within(panel).getByRole("group", { name: "Period, for all four reports" })).toBeInTheDocument();
+    expect(within(panel).getByLabelText(/^Athlete name/)).toBeInTheDocument();
+  });
+});
+
 describe("the athlete's name", () => {
   it("is optional, plain text, limited in length, and never reaches analytics or storage", () => {
     render(
