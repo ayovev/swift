@@ -140,7 +140,7 @@ describe("one table for a period's lifts and benchmarks", () => {
     renderReport();
     lastYear();
     const section = within(sheet()).getByTestId("report-verdicts");
-    expect(within(section).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Lift or benchmark", "Then", "Now", "What changed", "Sessions"]);
+    expect(within(section).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Lift or benchmark", "Then", "Now", "What changed", "Sessions in period"]);
     const names = within(section).getAllByRole("rowheader").map((h) => h.textContent);
     expect(new Set(names).size).toBe(names.length);
     // No second section lists the same lifts as "then and now".
@@ -149,6 +149,29 @@ describe("one table for a period's lifts and benchmarks", () => {
     const row = within(section).getAllByRole("row").find((r) => /Back Squat/.test(r.textContent ?? ""));
     expect(row).toBeDefined();
     expect(row).toHaveTextContent(/est\. 1RM/);
+  });
+
+  it("names what the windows and the session count each count, with each window's label and months on one line", () => {
+    renderReport();
+    lastYear();
+    const section = within(sheet()).getByTestId("report-verdicts");
+    // The windows are sessions of the whole history; the last column is only what was logged inside the period. Neither is just "Sessions".
+    const windows = within(section).getAllByTestId("report-windows");
+    expect(windows.length).toBeGreaterThan(0);
+    for (const w of windows) {
+      const lines = Array.from(w.querySelectorAll("p"));
+      expect(lines.map((l) => l.textContent)).toEqual([
+        expect.stringMatching(/^Last \d+ sessions: \S/),
+        expect.stringMatching(/^Previous \d+ sessions: \S/),
+      ]);
+      // The label and the months are each unbreakable, so a narrow sheet wraps between them and never inside a date range.
+      for (const l of lines) {
+        const pieces = Array.from(l.querySelectorAll("span"));
+        expect(pieces).toHaveLength(2);
+        for (const piece of pieces) expect(piece).toHaveClass("whitespace-nowrap");
+      }
+    }
+    expect(within(section).queryByText(/·\s*Previous \d+:/)).toBeNull();
   });
 
   it("leads with the lifts that changed", () => {
@@ -180,7 +203,7 @@ describe("one table for a period's lifts and benchmarks", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Lifts and benchmarks" }));
     const since = within(sheet()).getByTestId("report-since");
     expect(within(since).getByRole("heading", { name: "What changed in the period" })).toBeInTheDocument();
-    expect(within(since).getByRole("columnheader", { name: "Sessions since" })).toBeInTheDocument();
+    expect(within(since).getByRole("columnheader", { name: "Sessions in period" })).toBeInTheDocument();
     expect(sheet().textContent?.match(/Sep 11, 2025/g)).toHaveLength(2); // the header's period and the band's "Compared since"
   });
 });

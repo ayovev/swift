@@ -47,6 +47,25 @@ function StateMark({ state }: { state: SinceState }) {
   return kind ? <VerdictPill kind={kind} className="ml-0 whitespace-nowrap" /> : <span className="text-muted-foreground">{sinceStateLabel(state)}</span>;
 }
 
+/**
+ * The two windows a verdict compared, each on a line of its own, with its label and its months each kept whole (the one-line form wrapped between "Previous 4:" and the middle of
+ * its months). The count is sessions, so it reads beside the table's "Sessions in period" without being mistaken for it: a window is the last sessions of the whole
+ * history, however long ago they were logged, and the period's own count is only what was logged inside it (R-68 in docs/reports.md).
+ */
+function WindowLines({ parts }: { parts: { count: number; span: string }[] }) {
+  const labels = ["Last", "Previous"];
+  return (
+    <div className="text-xs text-muted-foreground" data-testid="report-windows">
+      {parts.map((p, i) => (
+        // The label and the months are each unbreakable, so on a sheet too narrow for the whole line it wraps between them and never inside a date range.
+        <p key={labels[i]}>
+          <span className="whitespace-nowrap">{labels[i]} {p.count} sessions:</span> <span className="whitespace-nowrap">{p.span}</span>
+        </p>
+      ))}
+    </div>
+  );
+}
+
 function verdictKindOf(row: ProgressRow): VerdictKind | null {
   if (row.moveUpVotes) return "move-up";
   return row.group === "up" || row.group === "down" || row.group === "not-tested-since" || row.group === "no-clear-change" ? row.group : null;
@@ -126,7 +145,7 @@ export function ProgressReport({ data, since, endsToday, sections }: { data: Pro
                   <th scope="col" className="py-1 pr-2 font-medium">Lift or benchmark</th>
                   <th scope="col" className="py-1 pr-2 font-medium">Then</th>
                   <th scope="col" className="py-1 pr-2 font-medium">{nowWord}</th>
-                  <th scope="col" className="py-1 text-right font-medium">Sessions since</th>
+                  <th scope="col" className="py-1 text-right font-medium">Sessions in period</th>
                 </tr>
               </thead>
               <tbody>
@@ -158,13 +177,13 @@ export function ProgressReport({ data, since, endsToday, sections }: { data: Pro
           {merged ? (
             mergedLines.length > 0 ? (
               <table className="mt-2 w-full table-fixed border-collapse text-left text-sm">
-                <caption className="sr-only">Each lift and benchmark with a verdict or a change in the period: its verdict then and now, what changed, and the sessions logged in the period</caption>
+                <caption className="sr-only">Each lift and benchmark with a verdict or a change in the period: its verdict then and now, what changed, and the sessions it compared, and the sessions logged in the period</caption>
                 <colgroup>
                   <col className="w-[17%]" />
                   <col className="w-[19%]" />
                   <col className="w-[19%]" />
                   <col />
-                  <col className="w-[8%]" />
+                  <col className="w-[11%]" />
                 </colgroup>
                 <thead>
                   <tr className="border-b border-border text-xs text-muted-foreground">
@@ -172,7 +191,7 @@ export function ProgressReport({ data, since, endsToday, sections }: { data: Pro
                     <th scope="col" className="py-1 pr-2 font-medium">Then</th>
                     <th scope="col" className="py-1 pr-2 font-medium">{nowWord}</th>
                     <th scope="col" className="py-1 pr-2 font-medium">What changed</th>
-                    <th scope="col" className="py-1 text-right font-medium">Sessions</th>
+                    <th scope="col" className="py-1 text-right font-medium">Sessions in period</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -190,7 +209,7 @@ export function ProgressReport({ data, since, endsToday, sections }: { data: Pro
                           {text ? (
                             <>
                               <p>{text.change}</p>
-                              <p className="text-xs text-muted-foreground">{text.windows}</p>
+                              <WindowLines parts={text.windowParts} />
                             </>
                           ) : aged && row.moveUp ? (
                             <p className="text-muted-foreground">

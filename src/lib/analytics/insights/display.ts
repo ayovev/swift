@@ -88,6 +88,8 @@ function formatBare(subject: ProgressSubject, session: ProgressSession): string 
 
 export interface VerdictText {
   windows: string;
+  /** The same two windows, one per entry: how many sessions each holds and the months they span. A sheet prints them on lines of their own. */
+  windowParts: { count: number; span: string }[];
   change: string;
   /** "Recent sessions span 26 months (Jan 2024 to Mar 2026)." when the recent window is long, else null. */
   longGap: string | null;
@@ -97,7 +99,12 @@ export interface VerdictText {
 export function verdictText(subject: ProgressSubject, v: ProgressVerdict): VerdictText {
   const first = (list: ProgressSession[]): string => (list[0] as ProgressSession).date;
   const last = (list: ProgressSession[]): string => (list[list.length - 1] as ProgressSession).date;
-  const windows = `Last ${v.window}: ${monthSpan(first(v.recent), last(v.recent))} · Previous ${v.window}: ${monthSpan(first(v.previous), last(v.previous))}`;
+  const windowParts = [
+    { count: v.window, span: monthSpan(first(v.recent), last(v.recent)) },
+    { count: v.window, span: monthSpan(first(v.previous), last(v.previous)) },
+  ];
+  const [recentWindow, previousWindow] = windowParts as [(typeof windowParts)[number], (typeof windowParts)[number]];
+  const windows = `Last ${recentWindow.count}: ${recentWindow.span} · Previous ${previousWindow.count}: ${previousWindow.span}`;
   const a = formatBare(subject, v.previousBest);
   const b = formatBare(subject, v.recentBest);
   let change: string;
@@ -122,7 +129,7 @@ export function verdictText(subject: ProgressSubject, v: ProgressVerdict): Verdi
   }
   const months = Math.round(v.recentSpanDays / 30.4375);
   const longGap = v.recentSpanDays > PV_LONG_GAP_DAYS ? `Recent sessions span ${months} months (${monthSpan(first(v.recent), last(v.recent))}).` : null;
-  return { windows, change, longGap };
+  return { windows, windowParts, change, longGap };
 }
 
 /**

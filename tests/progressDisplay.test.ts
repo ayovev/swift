@@ -27,6 +27,11 @@ describe("display (A1-DSP)", () => {
     const t = verdictText(fsq, verdictOf(fsq));
     expect(t.windows).toBe("Last 4: Feb to Aug 2026 · Previous 4: Mar 2024 to Mar 2025");
     expect(t.change).toBe("+16 lb (184 to 200 lb est. 1RM), +8.7%");
+    // The same two windows, one per entry, which a report prints on lines of their own (R-68).
+    expect(t.windowParts).toEqual([
+      { count: 4, span: "Feb to Aug 2026" },
+      { count: 4, span: "Mar 2024 to Mar 2025" },
+    ]);
   });
 
   it("DSP-02 shortens a window to its months", () => {
