@@ -198,6 +198,18 @@ describe("the PR list", () => {
     expect(within(prs).getAllByRole("listitem")).toHaveLength(20);
   });
 
+  it("sets the PR list in two columns with each date under its lift, not at the far edge of the row (R-60)", () => {
+    renderReport();
+    lastYear();
+    const list = within(sheet()).getByTestId("report-pr-list");
+    expect(list.className).toMatch(/sm:columns-2/);
+    for (const li of within(list).getAllByRole("listitem")) {
+      // A row is never split across a column or a page, and its date follows the lift inside the same item.
+      expect(li.className).toMatch(/break-inside-avoid/);
+      expect(li.textContent).toMatch(/[A-Z][a-z]{2} \d{1,2}, \d{4}$/);
+    }
+  });
+
   it("lists every PR when asked, and offers that only when there are more than it lists", () => {
     renderReport();
     expect(screen.queryByRole("checkbox", { name: /^Every PR/ })).toBeNull();

@@ -247,14 +247,14 @@ export function ProgressReport({ data, since, endsToday, sections }: { data: Pro
             ) : null}
           </SectionHead>
           {data.prs.length > 0 ? (
-            <ul className="mt-2 divide-y divide-border text-sm">
+            // Two columns, newest first down the left and on into the right: a one-line row put the date at the far edge of a wide sheet, away from
+            // its lift. The date sits under the lift, so a row is two short lines and the list is about half as tall (R-60).
+            <ul className="mt-2 text-sm sm:columns-2 sm:gap-x-8" data-testid="report-pr-list">
               {data.prs.slice(0, prsShown).map((pr, i) => (
-                <li key={`${pr.date}-${pr.title}-${i}`} className="report-row flex flex-wrap items-baseline justify-between gap-x-4 py-1.5">
-                  <span>
-                    <span className="font-medium">{displayPrTitle(pr.title)}</span>
-                    {pr.display ? <span className="text-muted-foreground">: {pr.display}</span> : null}
-                  </span>
-                  <span className="text-xs text-muted-foreground">{longDate(pr.date)}</span>
+                <li key={`${pr.date}-${pr.title}-${i}`} className="report-row break-inside-avoid border-b border-border py-1.5">
+                  <span className="font-medium">{displayPrTitle(pr.title)}</span>
+                  {pr.display ? <span className="text-muted-foreground">: {pr.display}</span> : null}
+                  <span className="block text-xs text-muted-foreground">{longDate(pr.date)}</span>
                 </li>
               ))}
             </ul>
