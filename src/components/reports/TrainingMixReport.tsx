@@ -2,7 +2,7 @@ import dayjs from "dayjs";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { DataTable, seriesSummary, type ChartView } from "@/components/dashboard/charts/ChartTable";
 import { FIXED_MODALITY_COLORS, MODALITY_DRAW_ORDER, TIME_AXIS_PROPS, modalityKeyLabel, splitText } from "@/components/dashboard/charts/chartUtils";
-import { DAYS_INK, InProgressKey, InProgressPattern, PartMonthBar, PartOverlayKey, PartOverlayPattern, useSvgId } from "@/components/dashboard/charts/InProgressMark";
+import { DAYS_INK, InProgressKey, InProgressPattern, PartHatchPattern, PartMonthBar, PartOverlayKey, useSvgId } from "@/components/dashboard/charts/InProgressMark";
 import type { TrainingMixData } from "@/lib/analytics/trainingMix";
 import { DOMAIN_SHORT_LABELS } from "@/types/dashboard";
 import { MODALITY_NAMES, type Modality } from "@/types/modality";
@@ -199,13 +199,15 @@ export function TrainingMixReport({ data, sections, view }: { data: TrainingMixD
                   margin={{ top: 8, right: 8, bottom: 8, left: 0 }}
                 >
                   <defs>
-                    <PartOverlayPattern id={mixPatternId} />
+                    {MODALITY_DRAW_ORDER.map((m) => (
+                      <PartHatchPattern key={m} id={`${mixPatternId}-${m}`} color={FIXED_MODALITY_COLORS[m]} />
+                    ))}
                   </defs>
                   <CartesianGrid vertical={false} stroke="var(--border)" />
                   <XAxis dataKey="axis" {...TIME_AXIS_PROPS} interval={0} ticks={monthAxisTicks(mixRows.map((r) => ({ month: r.month, label: r.axis })))} tick={{ fontSize: 11 }} />
                   <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} interval={0} tickFormatter={(v: number) => `${v}%`} tick={{ fontSize: 11 }} width={42} />
                   {MODALITY_DRAW_ORDER.map((m) => (
-                    <Bar key={m} dataKey={m} name={modalityKeyLabel(m)} stackId="mix" fill={FIXED_MODALITY_COLORS[m]} isAnimationActive={false} shape={<PartMonthBar patternId={mixPatternId} />} />
+                    <Bar key={m} dataKey={m} name={modalityKeyLabel(m)} stackId="mix" fill={FIXED_MODALITY_COLORS[m]} isAnimationActive={false} shape={<PartMonthBar patternId={`${mixPatternId}-${m}`} />} />
                   ))}
                 </BarChart>
               </ResponsiveContainer>

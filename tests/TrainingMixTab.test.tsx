@@ -195,14 +195,16 @@ describe("a part month on the month charts", () => {
     expect(within(sheet()).queryByTestId("mix-split-key")).toBeNull();
   });
 
-  it("draws the hatch over a stacked segment only for a part month, and keeps the segment's own color", () => {
+  it("draws a part month's segment as its own color hatched and outlined, and any other month's solid", () => {
     const { container, rerender } = render(<svg><PartMonthBar patternId="p" x={0} y={0} width={10} height={20} fill="#2a9d3a" payload={{ partial: true }} /></svg>);
-    const rects = container.querySelectorAll("rect");
-    expect(rects).toHaveLength(2);
-    expect(rects[0]).toHaveAttribute("fill", "#2a9d3a");
-    expect(rects[1]).toHaveAttribute("fill", "url(#p)");
+    const rect = container.querySelector("rect")!;
+    expect(rect).toHaveAttribute("fill", "url(#p)");
+    expect(rect).toHaveAttribute("stroke", "#2a9d3a");
+    expect(rect).toHaveAttribute("data-partial", "true");
     rerender(<svg><PartMonthBar patternId="p" x={0} y={0} width={10} height={20} fill="#2a9d3a" payload={{ partial: false }} /></svg>);
-    expect(container.querySelectorAll("rect")).toHaveLength(1);
+    const solid = container.querySelector("rect")!;
+    expect(solid).toHaveAttribute("fill", "#2a9d3a");
+    expect(solid).not.toHaveAttribute("data-partial");
   });
 });
 
