@@ -76,6 +76,12 @@ describe("the Training mix report", () => {
     expect(within(sheet()).getByRole("region", { name: "Days trained per month" })).toBeInTheDocument();
   });
 
+  it("says what Display covers and does not promise the page breaks, which the preview does not show (R-67)", () => {
+    renderReport();
+    expect(within(screen.getByTestId("report-controls")).getByText("Applies to every chart, here and elsewhere in Swift. Charts and tables print as shown.")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/What you see is what prints/);
+  });
+
   it("offers charts or tables as a segmented control that shows which is selected, and reports only that it was used", () => {
     renderReport();
     const group = screen.getByRole("group", { name: "Display" });
