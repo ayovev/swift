@@ -185,7 +185,7 @@ describe("a partial month on the month charts", () => {
     renderReport();
     const page = within(sheet());
     expect(page.getByRole("img", { name: /Days trained per month, .*\(partial\)/ })).toBeInTheDocument();
-    expect(page.getByRole("img", { name: /Each month adds to 100\. .*(is a partial month|are partial months), drawn hatched\./ })).toBeInTheDocument();
+    expect(page.getByRole("img", { name: /Each month adds to 100\. .*(is a partial month|are partial months)\./ })).toBeInTheDocument();
   });
 
   it("names no hatch in the table twin, where the row already says (partial)", () => {
