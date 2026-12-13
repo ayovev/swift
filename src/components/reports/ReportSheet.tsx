@@ -42,7 +42,7 @@ export function ReportSheet({ title, period, audience, today, basis, note, athle
   const who = athlete.trim().slice(0, ATHLETE_NAME_MAX);
 
   return (
-    <article aria-label={title} className="report-sheet mx-auto w-full max-w-[8.5in] bg-background p-[0.6in] text-foreground shadow-sm max-sm:p-5" style={style}>
+    <article aria-label={title} className="report-sheet mx-auto w-full max-w-[8.5in] border border-border bg-background p-[0.6in] text-foreground shadow-sm max-sm:p-5 print:border-0" style={style}>
       <table className="report-table w-full">
         <tbody>
           <tr>

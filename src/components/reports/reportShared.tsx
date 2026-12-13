@@ -212,7 +212,10 @@ export function ReportLayout({ controls, children }: { controls: ReactNode; chil
   return (
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-8">
       {controls}
-      <div className="flex min-w-0 flex-col gap-3">{children}</div>
+      {/* On screen from `sm` the sheet lies on a tinted surround, so it reads as a page; a phone keeps the width, and paper has no surround (R-61). */}
+      <div className="flex min-w-0 flex-col gap-3 sm:rounded-lg sm:bg-muted/60 sm:p-5 print:rounded-none print:bg-transparent print:p-0" data-testid="report-surround">
+        {children}
+      </div>
     </div>
   );
 }

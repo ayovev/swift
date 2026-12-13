@@ -352,8 +352,9 @@ export function Dashboard({
         </div>
       </header>
 
-      <main id="content" tabIndex={-1} className={cn("mx-auto w-full max-w-7xl px-5 py-8 outline-none sm:px-8 sm:py-12", reportPage && "print:max-w-none print:p-0")}>
-        <div className={cn("mb-8 flex flex-col gap-6", reportPage && "print:hidden")}>
+      <main id="content" tabIndex={-1} className={cn("mx-auto w-full max-w-7xl px-5 py-8 outline-none sm:px-8 sm:py-12", reportPage && "sm:py-8 print:max-w-none print:p-0")}>
+        {/* A report's controls and sheet are the page, so its heading block is tighter than a view's (R-61): the sheet starts higher. */}
+        <div className={cn("mb-8 flex flex-col gap-6", reportPage && "mb-5 gap-4 print:hidden")}>
           <div className="flex flex-col gap-3">
             <h1 id={VIEW_TITLE_ID} className="text-3xl font-semibold tracking-[-0.03em] break-words sm:text-[44px] sm:leading-[1.05]">
               {pageTitleOf(tab)}
@@ -365,7 +366,7 @@ export function Dashboard({
           {/* A ruled row of its own: what the page is (heading, definition)
               ends above the line; how you're viewing it starts below. */}
           {settingsPage ? null : (
-          <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-border pt-5">
+          <div className={cn("flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-border pt-5", reportPage && "pt-3")}>
             {usesRange && insights.dateBounds ? (
               <ScopeLine
                 dateBounds={insights.dateBounds}
