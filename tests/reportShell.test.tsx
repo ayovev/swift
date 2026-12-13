@@ -101,6 +101,8 @@ describe("what all four reports share sits above the panel (R-65)", () => {
     );
     const scope = screen.getByTestId("report-scope");
     expect(within(scope).getByRole("group", { name: "Period, for all four reports" })).toBeInTheDocument();
+    // On a phone the period's seven buttons are a grid of equal cells, not a ragged 3, 3 and 1 (R-71).
+    expect(within(scope).getByRole("group", { name: "Period, for all four reports" }).className).toMatch(/max-sm:grid-cols-3/);
     expect(within(scope).getByLabelText(/^Athlete name/)).toBeInTheDocument();
     const panel = screen.getByRole("region", { name: "Report settings" });
     expect(within(panel).queryByRole("group", { name: /^Period/ })).toBeNull();

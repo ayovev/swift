@@ -38,6 +38,7 @@ export function SegmentedControl<T extends string>({
   options,
   ariaLabel,
   wrap = false,
+  evenOnPhone = false,
 }: {
   value: T;
   onChange: (value: T) => void;
@@ -45,13 +46,18 @@ export function SegmentedControl<T extends string>({
   ariaLabel: string;
   /** Let the options wrap onto a second row when they don't fit, rather than run past the edge. */
   wrap?: boolean;
+  /**
+   * Below `sm`, lay the options out as a grid of equal cells instead of a wrapping row of unequal ones, so seven options of different widths read as
+   * columns and not as 3, 3 and 1 with a ragged right edge (the report period control). From `sm` it is the usual single row.
+   */
+  evenOnPhone?: boolean;
 }) {
   return (
     <TooltipProvider>
       <div
         role="group"
         aria-label={ariaLabel}
-        className={cn("flex items-center gap-0.5 rounded-md border border-border p-0.5", wrap && "flex-wrap")}
+        className={cn("flex items-center gap-0.5 rounded-md border border-border p-0.5", wrap && "flex-wrap", evenOnPhone && "max-sm:grid max-sm:w-full max-sm:grid-cols-3")}
       >
         {options.map((option) => {
           const button = (
@@ -62,7 +68,7 @@ export function SegmentedControl<T extends string>({
               disabled={option.disabled}
               onClick={() => onChange(option.id)}
               aria-pressed={value === option.id}
-              className={cn("h-7 px-2.5 text-xs", value === option.id && ACTIVE_SEGMENT_CLASSES)}
+              className={cn("h-7 px-2.5 text-xs", evenOnPhone && "max-sm:w-full max-sm:px-1", value === option.id && ACTIVE_SEGMENT_CLASSES)}
             >
               {option.icon}
               <span className={cn(option.collapseLabel && option.icon && "max-sm:sr-only")}>{option.label}</span>
@@ -70,7 +76,7 @@ export function SegmentedControl<T extends string>({
           );
 
           if (!option.disabled || !option.title) {
-            return <span key={option.id}>{button}</span>;
+            return <span key={option.id} className={evenOnPhone ? "max-sm:block" : undefined}>{button}</span>;
           }
 
           return (
@@ -78,7 +84,7 @@ export function SegmentedControl<T extends string>({
               {/* A disabled <button> is pointer-events-none and never focusable, so it
                   can't be the tooltip trigger itself — the tabIndex'd wrapper span is. */}
               <TooltipTrigger asChild>
-                <span tabIndex={0} className="inline-flex rounded-md">
+                <span tabIndex={0} className={cn("inline-flex rounded-md", evenOnPhone && "max-sm:flex")}>
                   {button}
                 </span>
               </TooltipTrigger>

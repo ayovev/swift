@@ -96,7 +96,7 @@ function PeriodFields({ state, today, hint }: { state: ReportPeriodState; today:
     <div className="flex flex-col gap-2">
       <span id="report-period-label" className="text-xs font-medium text-muted-foreground">Period, for all four reports</span>
       <div className="flex flex-wrap items-center gap-3">
-        <SegmentedControl value={preset} onChange={setPreset} options={PERIOD_OPTIONS} ariaLabel="Period, for all four reports" wrap />
+        <SegmentedControl value={preset} onChange={setPreset} options={PERIOD_OPTIONS} ariaLabel="Period, for all four reports" wrap evenOnPhone />
         {preset === "custom" ? (
           <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
             <label className="flex items-center gap-1.5" htmlFor={ids.from}>
