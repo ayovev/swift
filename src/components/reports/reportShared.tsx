@@ -1,6 +1,6 @@
-import { useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import dayjs from "dayjs";
-import { Printer } from "lucide-react";
+import { ChevronDown, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SegmentedControl } from "@/components/dashboard/SegmentedControl";
@@ -202,13 +202,13 @@ export function AthleteField({ value, onChange }: { value: string; onChange: (v:
  * report's panel, which made the panel long, put Print and the sections lower, and read as per-report settings when they are not. Rendered
  * only inside the dashboard, where the session exists.
  */
-export function ReportScope({ today }: { today: string }) {
+export function ReportScope({ today, collapsed = false, id }: { today: string; collapsed?: boolean; id?: string }) {
   const session = useReportSession();
   const period = useReportPeriod(today);
   const { athlete, setAthlete } = useReportAthlete();
   if (!session) return null;
   return (
-    <section aria-label="Settings for all four reports" data-testid="report-scope" className="flex flex-wrap items-start gap-x-10 gap-y-4 border-b border-border pb-4 print:hidden">
+    <section {...(id ? { id } : {})} aria-label="Settings for all four reports" data-testid="report-scope" className={cn("flex flex-wrap items-start gap-x-10 gap-y-4 border-b border-border pb-4 print:hidden", collapsed && "max-lg:hidden")}>
       <PeriodFields state={period} today={today} />
       <AthleteInput value={athlete} onChange={setAthlete} className="w-full sm:w-64" />
     </section>
@@ -252,17 +252,55 @@ export function PrintRow({ kind, audience, note }: { kind: ReportKind; audience:
  * controls sticky and Print inside them. Narrower than that they stack, controls first. In print only the sheet is left.
  */
 export function ReportLayout({ controls, today, children }: { controls: ReactNode; today: string; children: ReactNode }) {
+  // Below `lg` the settings (the period, the name, the sections) fold behind one button, closed on arrival, so the sheet is a screen away and not
+  // four (R-66). From `lg` they are always shown, and nothing here changes. The state is a plain boolean: nothing about it is stored.
+  const [open, setOpen] = useState(false);
+  const ids = { scope: useId(), body: useId() };
+  const settings = useMemo(() => ({ open, bodyId: ids.body }), [open, ids.body]);
   return (
-    <div className="flex flex-col gap-6">
-      <ReportScope today={today} />
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-8">
-        {controls}
-        {/* On screen from `sm` the sheet lies on a tinted surround, so it reads as a page; a phone keeps the width, and paper has no surround (R-61). */}
-        <div className="flex min-w-0 flex-col gap-3 sm:rounded-lg sm:bg-muted/60 sm:p-5 print:rounded-none print:bg-transparent print:p-0" data-testid="report-surround">
-          {children}
+    <SettingsDisclosure.Provider value={settings}>
+      <div className="flex flex-col gap-6">
+        <SettingsToggle today={today} open={open} onToggle={() => setOpen((o) => !o)} controlsIds={`${ids.scope} ${ids.body}`} />
+        <ReportScope today={today} collapsed={!open} id={ids.scope} />
+        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+          {controls}
+          {/* On screen from `sm` the sheet lies on a tinted surround, so it reads as a page; a phone keeps the width, and paper has no surround (R-61). */}
+          <div className="flex min-w-0 flex-col gap-3 sm:rounded-lg sm:bg-muted/60 sm:p-5 print:rounded-none print:bg-transparent print:p-0" data-testid="report-surround">
+            {children}
+          </div>
         </div>
       </div>
-    </div>
+    </SettingsDisclosure.Provider>
+  );
+}
+
+/** Whether the settings are folded away (below `lg` only), and the id of the part of the panel that folds. Null outside a `ReportLayout`. */
+const SettingsDisclosure = createContext<{ open: boolean; bodyId: string } | null>(null);
+
+/**
+ * The phone's one button for the settings: "Report settings" and what is set, so the period is visible without opening anything. Not shown from
+ * `lg`, where the settings sit beside the sheet. A real button with `aria-expanded`, and it never prints.
+ */
+function SettingsToggle({ today, open, onToggle, controlsIds }: { today: string; open: boolean; onToggle: () => void; controlsIds: string }) {
+  const { preset } = useReportPeriod(today);
+  const { athlete } = useReportAthlete();
+  const periodLabel = PERIOD_OPTIONS.find((o) => o.id === preset)?.label ?? "All time";
+  const who = athlete.trim().slice(0, ATHLETE_NAME_MAX);
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      aria-controls={controlsIds}
+      data-testid="report-settings-toggle"
+      className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-border bg-background px-4 py-2 text-left text-sm print:hidden lg:hidden"
+    >
+      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+        <span className="font-medium">Report settings</span>
+        <span className="text-muted-foreground">{who ? `${periodLabel}, ${who}` : periodLabel}</span>
+      </span>
+      <ChevronDown className={cn("size-4 shrink-0 transition-transform", open && "rotate-180")} aria-hidden="true" />
+    </button>
   );
 }
 
@@ -273,16 +311,18 @@ export function ReportLayout({ controls, today, children }: { controls: ReactNod
  * (R-63). It is a container, so its fields lay out by the panel's own width, not the window's.
  */
 export function ReportControls({ kind, audience, printNote, children }: { kind: ReportKind; audience: Audience; printNote?: string; children: ReactNode }) {
+  const fold = useContext(SettingsDisclosure);
+  const folded = fold !== null && !fold.open;
   return (
     <section
       aria-label="Report settings"
       data-testid="report-controls"
       className="@container flex flex-col rounded-lg border border-border bg-background print:hidden lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)]"
     >
-      <div className="flex flex-col gap-2 border-b border-border p-4" data-testid="report-print">
+      <div className={cn("flex flex-col gap-2 border-b border-border p-4", folded && "max-lg:border-b-0")} data-testid="report-print">
         <PrintRow kind={kind} audience={audience} {...(printNote ? { note: printNote } : {})} />
       </div>
-      <div className="flex flex-col gap-5 p-4 lg:min-h-0 lg:overflow-y-auto">{children}</div>
+      <div {...(fold ? { id: fold.bodyId } : {})} className={cn("flex flex-col gap-5 p-4 lg:min-h-0 lg:overflow-y-auto", folded && "max-lg:hidden")}>{children}</div>
     </section>
   );
 }

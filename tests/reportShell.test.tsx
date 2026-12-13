@@ -124,6 +124,49 @@ describe("what all four reports share sits above the panel (R-65)", () => {
   });
 });
 
+describe("the settings fold away on a phone (R-66)", () => {
+  const renderOne = () =>
+    render(
+      <ThemeProvider>
+        <ReportSessionProvider resetKey="a">
+          <ReportsTab workouts={workouts} asOf={AS_OF} />
+        </ReportSessionProvider>
+      </ThemeProvider>
+    );
+
+  it("offers one button that names what is set, closed on arrival, and folds the scope row and the panel's settings but never Print", () => {
+    renderOne();
+    const toggle = screen.getByTestId("report-settings-toggle");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveTextContent("Report settings");
+    expect(toggle).toHaveTextContent("All time");
+    // From `lg` the toggle is not shown, and the folded parts are shown whatever the state (the classes are `max-lg:`, so only a phone folds).
+    expect(toggle.className).toMatch(/lg:hidden/);
+    const scope = screen.getByTestId("report-scope");
+    const panel = screen.getByTestId("report-controls");
+    const settings = panel.lastElementChild as HTMLElement;
+    expect(scope.className).toMatch(/max-lg:hidden/);
+    expect(settings.className).toMatch(/max-lg:hidden/);
+    expect(screen.getByTestId("report-print").className).not.toMatch(/(^|\s)(max-lg:)?hidden/);
+    // The button controls exactly the two parts that fold.
+    expect(toggle.getAttribute("aria-controls")?.split(" ")).toEqual([scope.id, settings.id]);
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(scope.className).not.toMatch(/max-lg:hidden/);
+    expect(settings.className).not.toMatch(/max-lg:hidden/);
+  });
+
+  it("keeps the chosen period in view on the button while the settings are folded", () => {
+    renderOne();
+    fireEvent.click(screen.getByTestId("report-settings-toggle"));
+    fireEvent.click(screen.getByRole("button", { name: "Last 6 months" }));
+    fireEvent.change(screen.getByLabelText(/^Athlete name/), { target: { value: "Jordan Lee" } });
+    fireEvent.click(screen.getByTestId("report-settings-toggle"));
+    expect(screen.getByTestId("report-settings-toggle")).toHaveTextContent("Last 6 months, Jordan Lee");
+  });
+});
+
 describe("the athlete's name", () => {
   it("is optional, plain text, limited in length, and never reaches analytics or storage", () => {
     render(
