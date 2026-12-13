@@ -119,7 +119,7 @@ export function DaysTrainedBlock({ months, view }: { months: TrainingMixData["mo
               </defs>
               <CartesianGrid vertical={false} stroke="var(--border)" />
               <XAxis dataKey="label" {...TIME_AXIS_PROPS} height={MONTH_AXIS_HEIGHT} interval={0} ticks={monthAxisTicks(points)} tick={{ fontSize: 11 }} />
-              <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+              <YAxis allowDecimals={false} interval={0} tick={{ fontSize: 11 }} />
               <Bar dataKey="value" name="Days trained" fill={DAYS_INK} isAnimationActive={false}>
                 {points.map((p) => (
                   <Cell key={p.month} fill={p.partial ? `url(#${patternId})` : DAYS_INK} stroke={p.partial ? DAYS_INK : "none"} strokeWidth={p.partial ? 1 : 0} data-partial={p.partial ? "true" : undefined} />
@@ -200,7 +200,7 @@ export function TrainingMixReport({ data, sections, view }: { data: TrainingMixD
                 >
                   <CartesianGrid vertical={false} stroke="var(--border)" />
                   <XAxis dataKey="label" {...TIME_AXIS_PROPS} height={MONTH_AXIS_HEIGHT} interval={0} ticks={monthAxisTicks(mixRows)} tick={{ fontSize: 11 }} />
-                  <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(v: number) => `${v}%`} tick={{ fontSize: 11 }} width={42} />
+                  <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} interval={0} tickFormatter={(v: number) => `${v}%`} tick={{ fontSize: 11 }} width={42} />
                   {MODALITY_DRAW_ORDER.map((m) => (
                     <Bar key={m} dataKey={m} name={modalityKeyLabel(m)} stackId="mix" fill={FIXED_MODALITY_COLORS[m]} isAnimationActive={false} />
                   ))}
