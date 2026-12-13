@@ -1,7 +1,8 @@
 import dayjs from "dayjs";
+import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { DataTable, seriesSummary, type ChartView } from "@/components/dashboard/charts/ChartTable";
-import { FIXED_MODALITY_COLORS, MODALITY_DRAW_ORDER, TIME_AXIS_PROPS, modalityKeyLabel, splitText } from "@/components/dashboard/charts/chartUtils";
+import { FIXED_MODALITY_COLORS, MODALITY_DRAW_ORDER, TIME_AXIS_PROPS, modalityKeyLabel } from "@/components/dashboard/charts/chartUtils";
 import { DAYS_INK, InProgressKey, InProgressPattern, PartHatchPattern, PartMonthBar, PartOverlayKey, useSvgId } from "@/components/dashboard/charts/InProgressMark";
 import { wholeShares } from "@/lib/classify/classifyModality";
 import type { TrainingMixData } from "@/lib/analytics/trainingMix";
@@ -44,6 +45,31 @@ export const showSplitFigures = (width: number): boolean => width >= 22;
 
 /** The split chart's top margin: three lines of figures stand above its bars, one per modality, 12px apart. */
 export const SPLIT_CHART_MARGIN = { ...MONTH_CHART_MARGIN, top: 44 } as const;
+/**
+ * Whether the split's figures fit at this chart width, from what the chart is given: the plot is the width less the y axis and the side
+ * margins, a month's slot is the plot over the months, and the bar is about four fifths of its slot (measured at 1280px, 13 months). A width
+ * not measured yet (first render, jsdom) says they fit, which is what the chart assumed before it was measured.
+ */
+export function splitFiguresFit(width: number | null, months: number): boolean {
+  if (width === null || months === 0) return true;
+  const plot = width - MONTH_Y_AXIS_WIDTH - MONTH_CHART_MARGIN.right - MONTH_CHART_MARGIN.left;
+  return showSplitFigures((plot / months) * 0.8);
+}
+
+/** An element's width, kept current as it resizes (null until measured, and where ResizeObserver is missing). Attach the returned callback ref. */
+function useElementWidth<T extends HTMLElement>(): [(el: T | null) => void, number | null] {
+  const [el, setEl] = useState<T | null>(null);
+  const [width, setWidth] = useState<number | null>(null);
+  useEffect(() => {
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const read = () => setWidth(el.getBoundingClientRect().width);
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [el]);
+  return [setEl, width];
+}
 const SPLIT_FIGURE_STEP = 12;
 
 /**
@@ -121,12 +147,19 @@ export function ChartBlock({ title, lead, summary, view, table, children }: { ti
   );
 }
 
+/** "W 58 · G 23 · M 19" in the bar's order, as whole numbers that add to 100 like each month's (the shared `wholeShares`). */
+const splitTextWhole = (split: Record<Modality, number>): string => {
+  const whole = wholeShares(split);
+  return MODALITY_DRAW_ORDER.map((m) => `${m} ${whole[m]}`).join(" · ");
+};
+
 /**
  * The whole period's split as one bar (the average a classified workout in the period had), with its figures and the colors' key beside
  * it. "This block was 60% gymnastics" is the question a block review asks, and it used to need a 12px caption: the months below it show how
  * the split moved, this shows what it came to. The segments are the same fixed M/W/G colors, drawn in the order the other bars use.
  */
 function PeriodSplitBar({ split }: { split: Record<Modality, number> }) {
+  const whole = wholeShares(split);
   return (
     <div data-testid="mix-period-split">
       <p className="text-xs font-medium text-muted-foreground">Whole period</p>
@@ -140,7 +173,7 @@ function PeriodSplitBar({ split }: { split: Record<Modality, number> }) {
           <li key={m} className="flex items-center gap-1.5">
             <span aria-hidden="true" className="size-2.5 rounded-sm" style={{ backgroundColor: FIXED_MODALITY_COLORS[m] }} />
             {modalityKeyLabel(m)} <span className="sr-only">({MODALITY_NAMES[m]})</span>
-            <span className="font-medium tabular-nums">{pct(split[m])}</span>
+            <span className="font-medium tabular-nums">{whole[m]}%</span>
           </li>
         ))}
       </ul>
@@ -198,6 +231,8 @@ export function DaysTrainedBlock({ months, view }: { months: TrainingMixData["mo
  * a workout can carry many of (shares overlap and add to well over 100%), the three modalities are one workout's split (they add to 100).
  */
 export function TrainingMixReport({ data, sections, view }: { data: TrainingMixData; sections: TrainingMixSections; view: ChartView }) {
+  const [splitRef, splitWidth] = useElementWidth<HTMLDivElement>();
+  const mixPatternId = useSvgId("mix-part");
   const span = data.start ? `${dayjs(data.start).format("MMM D, YYYY")} to ${dayjs(data.end).format("MMM D, YYYY")}` : `through ${dayjs(data.end).format("MMM D, YYYY")}`;
 
   if (data.workouts === 0) {
@@ -209,12 +244,13 @@ export function TrainingMixReport({ data, sections, view }: { data: TrainingMixD
   }
 
   const mixRows = data.mix.map((m) => ({ month: m.month, label: monthName(m.month, m.partial), axis: monthLabel(m.month), partial: m.partial, split: m.split, workouts: m.workouts }));
-  const mixPatternId = useSvgId("mix-part");
+  // With no room for the figures the split chart takes the shared margin and gives back the 28px their three lines would have taken (10.5rem to 8.75rem).
+  const figuresFit = splitFiguresFit(splitWidth, mixRows.length);
   // The axis names a month plainly and the hatch marks a partial one, so the words are in the chart's text and its table (not only a mark).
   const partNames = mixRows.filter((r) => r.partial).map((r) => monthLabel(r.month));
-  const mixLead = data.split ? `Period average: ${splitText(data.split)}.` : null;
+  const mixLead = data.split ? `Period average: ${splitTextWhole(data.split)}.` : null;
   const mixSummary = data.split
-    ? `Average split of a classified workout in each month, ${span}. Each month adds to 100. Figures above each bar, M, G, W from the top, are whole numbers adding to 100; the table has tenths.${partNames.length > 0 ? ` ${partNames.join(" and ")} ${partNames.length === 1 ? "is a partial month" : "are partial months"}.` : ""}`
+    ? `Average split of a classified workout in each month, ${span}. Each month adds to 100. ${figuresFit ? "Figures above each bar, M, G, W from the top, are whole numbers adding to 100; the table has tenths." : "The bars are too narrow to print figures here; the table has each month's split."}${partNames.length > 0 ? ` ${partNames.join(" and ")} ${partNames.length === 1 ? "is a partial month" : "are partial months"}.` : ""}`
     : "No workout in this period had a recognized movement, so there is no M/W/G split.";
 
   const top = data.domains[0]!;
@@ -256,11 +292,11 @@ export function TrainingMixReport({ data, sections, view }: { data: TrainingMixD
               {/* The same mark as on days trained: a partial month's split rests on fewer workouts, so it is drawn as a different kind of bar. Beside the label, where it costs no line. */}
               {mixRows.some((r) => r.partial) ? <div data-testid="mix-split-key"><PartOverlayKey label="Partial month" /></div> : null}
             </div>
-            <div className="h-[10.5rem] w-full">
+            <div ref={splitRef} className={`${figuresFit ? "h-[10.5rem]" : "h-[8.75rem]"} w-full`}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={mixRows.map((r) => ({ axis: r.axis, partial: r.partial, W: r.split?.W ?? 0, G: r.split?.G ?? 0, M: r.split?.M ?? 0 }))}
-                  margin={SPLIT_CHART_MARGIN}
+                  margin={figuresFit ? SPLIT_CHART_MARGIN : MONTH_CHART_MARGIN}
                 >
                   <defs>
                     {MODALITY_DRAW_ORDER.map((m) => (
@@ -273,7 +309,7 @@ export function TrainingMixReport({ data, sections, view }: { data: TrainingMixD
                   {MODALITY_DRAW_ORDER.map((m, i) => (
                     <Bar key={m} dataKey={m} name={modalityKeyLabel(m)} stackId="mix" fill={FIXED_MODALITY_COLORS[m]} isAnimationActive={false} shape={<PartMonthBar patternId={`${mixPatternId}-${m}`} />}>
                       {/* The top segment carries all three figures, above the stack, so a thin segment never has to hold its own. */}
-                      {i === MODALITY_DRAW_ORDER.length - 1 ? <LabelList dataKey={m} content={(p) => <SplitFigures {...(p as BarBox)} split={mixRows[(p as { index?: number }).index ?? -1]?.split ?? null} />} /> : null}
+                      {i === MODALITY_DRAW_ORDER.length - 1 ? <LabelList dataKey={m} content={(p) => <SplitFigures {...(p as BarBox)} split={figuresFit ? (mixRows[(p as { index?: number }).index ?? -1]?.split ?? null) : null} />} /> : null}
                     </Bar>
                   ))}
                 </BarChart>

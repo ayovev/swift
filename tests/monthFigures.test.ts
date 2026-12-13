@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FIXED_MODALITY_COLORS } from "@/components/dashboard/charts/chartUtils";
-import { MONTH_CHART_MARGIN, MONTH_Y_AXIS_WIDTH, SPLIT_CHART_MARGIN, SPLIT_FIGURE_COLOR, showBarFigure, showSplitFigures } from "@/components/reports/TrainingMixReport";
+import { MONTH_CHART_MARGIN, MONTH_Y_AXIS_WIDTH, SPLIT_CHART_MARGIN, SPLIT_FIGURE_COLOR, showBarFigure, showSplitFigures, splitFiguresFit } from "@/components/reports/TrainingMixReport";
 import { wholeShares } from "@/lib/classify/classifyModality";
 import { WHITE, contrastRatio, type Oklch } from "@/lib/theme/contrast";
 import { buildInsights } from "@/lib/analytics/buildInsights";
@@ -37,6 +37,16 @@ describe("the figures on the month charts", () => {
     expect(showSplitFigures(40)).toBe(true);
     expect(showSplitFigures(22)).toBe(true);
     expect(showSplitFigures(18)).toBe(false);
+  });
+
+  it("keeps the split's figure lines only where the chart is wide enough for them, and gives the room back where it is not", () => {
+    expect(splitFiguresFit(null, 13)).toBe(true); // not measured yet
+    expect(splitFiguresFit(1280, 13)).toBe(true);
+    expect(splitFiguresFit(375, 13)).toBe(false); // a year on a phone: about 20px a bar, too thin for a two-digit figure
+    expect(splitFiguresFit(375, 6)).toBe(true);
+    expect(splitFiguresFit(375, 24)).toBe(false);
+    expect(splitFiguresFit(700, 55)).toBe(false); // All time on the printed page
+    expect(splitFiguresFit(700, 0)).toBe(true);
   });
 
   it("rounds a month's shares to whole numbers that still add to 100, never a point from the table's tenths", () => {
@@ -78,7 +88,7 @@ describe("the figures on the month charts", () => {
     expect({ ...SPLIT_CHART_MARGIN, top: MONTH_CHART_MARGIN.top }).toEqual(MONTH_CHART_MARGIN);
     const source = readFileSync(join(process.cwd(), "src/components/reports/TrainingMixReport.tsx"), "utf8");
     expect(source.match(/margin=\{MONTH_CHART_MARGIN\}/g)).toHaveLength(1);
-    expect(source.match(/margin=\{SPLIT_CHART_MARGIN\}/g)).toHaveLength(1);
+    expect(source.match(/margin=\{figuresFit \? SPLIT_CHART_MARGIN : MONTH_CHART_MARGIN\}/g)).toHaveLength(1);
     expect(source.match(/width=\{MONTH_Y_AXIS_WIDTH\}/g)).toHaveLength(2);
   });
 });

@@ -152,6 +152,8 @@ describe("the whole period's split and the month labels", () => {
     for (const [, letter, n] of lead.matchAll(/([WGM]) (\d+)/g)) {
       expect(bar.textContent).toMatch(new RegExp(`${letter} · [^%]*[^\\d]${n}%`));
     }
+    // Whole numbers on the same rule as the monthly bars and Overview's, so the three add to 100 (independent rounding gave 99 or 101).
+    expect([...lead.matchAll(/[WGM] (\d+)/g)].reduce((t, m) => t + Number(m[1]), 0)).toBe(100);
   });
 
   it("names a month with its year, never as two digits that read as a day", () => {
