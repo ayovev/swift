@@ -154,6 +154,20 @@ describe("the Skills report", () => {
     expect(page.getByText(/Report covers through Jun 30, 2025\./)).toBeInTheDocument();
   });
 
+  it("names no new mark when nothing is new: the key drops its entry and every modality's 0 is plain (R-69)", () => {
+    renderReport();
+    // Everything checked here was done before April, so the period adds nothing.
+    closedPeriod("2025-04-01", "2025-06-30");
+    const page = within(sheet());
+    expect(page.getByTestId("skills-headline-number")).toHaveTextContent("No new skills in this period");
+    // A key names a mark that is drawn, and the bar has no new segment, so the key has no "new" entry.
+    const key = page.getByTestId("skills-bar-key");
+    expect(key).not.toHaveTextContent(/new/);
+    expect(key).toHaveTextContent(/done before/);
+    expect(key).toHaveTextContent(/not yet/);
+    for (const c of page.getAllByTestId("skills-modality-new")) expect(c).toHaveTextContent("0");
+  });
+
   it("prints only what was done when 'Show skills not yet done' is off, and leaves out an empty group", () => {
     renderReport();
     fireEvent.click(screen.getByRole("checkbox", { name: "Show skills not yet done" }));

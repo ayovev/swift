@@ -165,7 +165,8 @@ function Headline({ data }: { data: SkillsData }) {
         {hasStart ? (
           <>
             <li className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-accent-border" aria-hidden="true" />{before} done before</li>
-            <li className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-primary" aria-hidden="true" />{data.newCount} new</li>
+            {/* A key names a mark that is drawn; with nothing new the bar has no such segment, so the entry goes too. */}
+            {data.newCount > 0 ? <li className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-primary" aria-hidden="true" />{data.newCount} new</li> : null}
           </>
         ) : (
           <li className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-primary" aria-hidden="true" />{data.done} done</li>
