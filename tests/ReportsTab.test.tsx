@@ -198,6 +198,16 @@ describe("the PR list", () => {
     expect(within(prs).getAllByRole("listitem")).toHaveLength(20);
   });
 
+  it("lays the sheet on a surround on screen and takes it away in print, and the sheet's border with it (R-61)", () => {
+    renderReport();
+    const surround = screen.getByTestId("report-surround");
+    expect(surround).toContainElement(sheet());
+    expect(surround.className).toMatch(/sm:bg-muted/);
+    expect(surround.className).toMatch(/print:bg-transparent/);
+    expect(surround.className).toMatch(/print:p-0/);
+    expect(sheet().className).toMatch(/print:border-0/);
+  });
+
   it("sets the PR list in two columns with each date under its lift, not at the far edge of the row (R-60)", () => {
     renderReport();
     lastYear();
