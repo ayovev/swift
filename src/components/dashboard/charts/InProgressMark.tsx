@@ -47,3 +47,44 @@ export function InProgressKey({ label = "This month so far" }: { label?: string 
     </span>
   );
 }
+
+/**
+ * The same mark for a stacked bar whose segments are three fixed colors: a hatch of white lines drawn over each segment, since a tinted
+ * ink fill would hide the colors it is there to keep. Used by the Training mix report's M/W/G split for a month the period cuts.
+ */
+export function PartOverlayPattern({ id }: { id: string }) {
+  return (
+    <pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <path d="M0 0V6" stroke="#fff" strokeOpacity={0.75} strokeWidth="2" />
+    </pattern>
+  );
+}
+
+/** A Recharts bar shape: the segment as drawn, and over it the hatch when the row is a part month (`payload.partial`). */
+export function PartMonthBar(props: { patternId: string; x?: number; y?: number; width?: number; height?: number; fill?: string; payload?: { partial?: boolean } }) {
+  const { patternId, x = 0, y = 0, width = 0, height = 0, fill, payload } = props;
+  if (height <= 0 || width <= 0) return null;
+  return (
+    <g data-partial={payload?.partial ? "true" : undefined}>
+      <rect x={x} y={y} width={width} height={height} fill={fill} />
+      {payload?.partial ? <rect x={x} y={y} width={width} height={height} fill={`url(#${patternId})`} /> : null}
+    </g>
+  );
+}
+
+/** The key for `PartOverlayPattern`: a gray swatch with the hatch over it. */
+export function PartOverlayKey({ label = "Part of a month" }: { label?: string }) {
+  const id = useSvgId("part-overlay-key");
+  return (
+    <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+      <svg width="12" height="12" aria-hidden className="shrink-0">
+        <defs>
+          <PartOverlayPattern id={id} />
+        </defs>
+        <rect width="12" height="12" rx="2" fill="var(--muted-foreground)" />
+        <rect width="12" height="12" rx="2" fill={`url(#${id})`} />
+      </svg>
+      {label}
+    </span>
+  );
+}

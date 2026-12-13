@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { TrainingMixTab } from "@/components/reports/TrainingMixTab";
 import { monthAxisTicks } from "@/components/reports/TrainingMixReport";
+import { PartMonthBar } from "@/components/dashboard/charts/InProgressMark";
 import { buildInsights } from "@/lib/analytics/buildInsights";
 import { loadSampleRows } from "./fixtures/sampleRows";
 
@@ -173,20 +174,35 @@ describe("the whole period's split and the month labels", () => {
   });
 });
 
-describe("a part month on the days-trained chart", () => {
-  it("keys the hatch that marks a month the period cuts, as Overview does, so it does not read as a drop", () => {
+describe("a part month on the month charts", () => {
+  it("keys the hatch that marks a month the period cuts, on both month charts, so it does not read as a drop", () => {
     renderReport();
-    const days = within(sheet()).getByTestId("mix-days");
-    // The default period starts and ends inside a month, and the chart says so beside the bars.
-    expect(within(days).getByTestId("mix-days-key")).toHaveTextContent("Part of a month");
-    // The M/W/G split below it is a share of a month's workouts, not an amount, so it is not hatched and has no key.
-    expect(within(sheet()).getByTestId("mix-modalities").querySelector("[data-testid=mix-days-key]")).toBeNull();
+    expect(within(within(sheet()).getByTestId("mix-days")).getByTestId("mix-days-key")).toHaveTextContent("Part of a month");
+    expect(within(within(sheet()).getByTestId("mix-modalities")).getByTestId("mix-split-key")).toHaveTextContent("Part of a month");
+  });
+
+  it("says which months are part months in words, since the axis names a month plainly and the hatch is a mark", () => {
+    renderReport();
+    const page = within(sheet());
+    expect(page.getByRole("img", { name: /Days trained per month, .*\(part\)/ })).toBeInTheDocument();
+    expect(page.getByRole("img", { name: /Each month adds to 100\. .*(is a part month|are part months), drawn hatched\./ })).toBeInTheDocument();
   });
 
   it("names no hatch in the table twin, where the row already says (part)", () => {
     localStorage.setItem("swift.chartView", "table");
     renderReport();
     expect(within(sheet()).queryByTestId("mix-days-key")).toBeNull();
+    expect(within(sheet()).queryByTestId("mix-split-key")).toBeNull();
+  });
+
+  it("draws the hatch over a stacked segment only for a part month, and keeps the segment's own color", () => {
+    const { container, rerender } = render(<svg><PartMonthBar patternId="p" x={0} y={0} width={10} height={20} fill="#2a9d3a" payload={{ partial: true }} /></svg>);
+    const rects = container.querySelectorAll("rect");
+    expect(rects).toHaveLength(2);
+    expect(rects[0]).toHaveAttribute("fill", "#2a9d3a");
+    expect(rects[1]).toHaveAttribute("fill", "url(#p)");
+    rerender(<svg><PartMonthBar patternId="p" x={0} y={0} width={10} height={20} fill="#2a9d3a" payload={{ partial: false }} /></svg>);
+    expect(container.querySelectorAll("rect")).toHaveLength(1);
   });
 });
 

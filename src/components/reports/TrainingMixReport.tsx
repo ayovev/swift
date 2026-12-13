@@ -2,7 +2,7 @@ import dayjs from "dayjs";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { DataTable, seriesSummary, type ChartView } from "@/components/dashboard/charts/ChartTable";
 import { FIXED_MODALITY_COLORS, MODALITY_DRAW_ORDER, TIME_AXIS_PROPS, modalityKeyLabel, splitText } from "@/components/dashboard/charts/chartUtils";
-import { DAYS_INK, InProgressKey, InProgressPattern, useSvgId } from "@/components/dashboard/charts/InProgressMark";
+import { DAYS_INK, InProgressKey, InProgressPattern, PartMonthBar, PartOverlayKey, PartOverlayPattern, useSvgId } from "@/components/dashboard/charts/InProgressMark";
 import type { TrainingMixData } from "@/lib/analytics/trainingMix";
 import { DOMAIN_SHORT_LABELS } from "@/types/dashboard";
 import { MODALITY_NAMES, type Modality } from "@/types/modality";
@@ -23,9 +23,6 @@ const pct = (v: number): string => `${v.toFixed(0)}%`;
 
 /** About this many month labels along an axis before they crowd; past it the axis names fewer months (`monthAxisTicks`). */
 const MAX_MONTH_LABELS = 14;
-
-/** The month axes' height: "Dec 2025 (part)" at -35 degrees is taller than the shared 50 and its end was cut off at the foot of the chart. */
-const MONTH_AXIS_HEIGHT = 62;
 
 /**
  * The months an axis names. Every month is still drawn and still in the table; this only decides which bars are labeled, so a log of
@@ -95,7 +92,7 @@ function PeriodSplitBar({ split }: { split: Record<Modality, number> }) {
 /** Days trained per month as a chart, or its table twin, with its summary sentence. Shared by the Training mix and Body and training reports. */
 export function DaysTrainedBlock({ months, view }: { months: TrainingMixData["months"]; view: ChartView }) {
   const patternId = useSvgId("days-part");
-  const points = months.map((m) => ({ month: m.month, label: monthName(m.month, m.partial), value: m.days, partial: m.partial }));
+  const points = months.map((m) => ({ month: m.month, label: monthName(m.month, m.partial), axis: monthLabel(m.month), value: m.days, partial: m.partial }));
   const summary = seriesSummary("Days trained per month", points, (v) => `${v} ${v === 1 ? "day" : "days"}`);
   return (
     <div data-testid="mix-days">
@@ -111,14 +108,14 @@ export function DaysTrainedBlock({ months, view }: { months: TrainingMixData["mo
           />
         }
       >
-        <div className="h-40 w-full">
+        <div className="h-36 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={points} margin={{ top: 8, right: 8, bottom: 8, left: 0 }}>
               <defs>
                 <InProgressPattern id={patternId} />
               </defs>
               <CartesianGrid vertical={false} stroke="var(--border)" />
-              <XAxis dataKey="label" {...TIME_AXIS_PROPS} height={MONTH_AXIS_HEIGHT} interval={0} ticks={monthAxisTicks(points)} tick={{ fontSize: 11 }} />
+              <XAxis dataKey="axis" {...TIME_AXIS_PROPS} interval={0} ticks={monthAxisTicks(points.map((p) => ({ month: p.month, label: p.axis })))} tick={{ fontSize: 11 }} />
               <YAxis allowDecimals={false} interval={0} tick={{ fontSize: 11 }} />
               <Bar dataKey="value" name="Days trained" fill={DAYS_INK} isAnimationActive={false}>
                 {points.map((p) => (
@@ -151,10 +148,13 @@ export function TrainingMixReport({ data, sections, view }: { data: TrainingMixD
     );
   }
 
-  const mixRows = data.mix.map((m) => ({ month: m.month, label: monthName(m.month, m.partial), split: m.split, workouts: m.workouts }));
+  const mixRows = data.mix.map((m) => ({ month: m.month, label: monthName(m.month, m.partial), axis: monthLabel(m.month), partial: m.partial, split: m.split, workouts: m.workouts }));
+  const mixPatternId = useSvgId("mix-part");
+  // The axis names a month plainly and the hatch marks a part one, so the words are in the chart's text and its table (not only a mark).
+  const partNames = mixRows.filter((r) => r.partial).map((r) => monthLabel(r.month));
   const mixLead = data.split ? `Period average: ${splitText(data.split)}.` : null;
   const mixSummary = data.split
-    ? `Average split of a classified workout in each month, ${span}. Each month adds to 100.`
+    ? `Average split of a classified workout in each month, ${span}. Each month adds to 100.${partNames.length > 0 ? ` ${partNames.join(" and ")} ${partNames.length === 1 ? "is a part month" : "are part months"}, drawn hatched.` : ""}`
     : "No workout in this period had a recognized movement, so there is no M/W/G split.";
 
   const top = data.domains[0]!;
@@ -192,21 +192,26 @@ export function TrainingMixReport({ data, sections, view }: { data: TrainingMixD
           >
             {data.split ? <PeriodSplitBar split={data.split} /> : null}
             <p className="mt-3 text-xs font-medium text-muted-foreground">By month</p>
-            <div className="h-40 w-full">
+            <div className="h-36 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
-                  data={mixRows.map((r) => ({ label: r.label, W: r.split?.W ?? 0, G: r.split?.G ?? 0, M: r.split?.M ?? 0 }))}
+                  data={mixRows.map((r) => ({ axis: r.axis, partial: r.partial, W: r.split?.W ?? 0, G: r.split?.G ?? 0, M: r.split?.M ?? 0 }))}
                   margin={{ top: 8, right: 8, bottom: 8, left: 0 }}
                 >
+                  <defs>
+                    <PartOverlayPattern id={mixPatternId} />
+                  </defs>
                   <CartesianGrid vertical={false} stroke="var(--border)" />
-                  <XAxis dataKey="label" {...TIME_AXIS_PROPS} height={MONTH_AXIS_HEIGHT} interval={0} ticks={monthAxisTicks(mixRows)} tick={{ fontSize: 11 }} />
+                  <XAxis dataKey="axis" {...TIME_AXIS_PROPS} interval={0} ticks={monthAxisTicks(mixRows.map((r) => ({ month: r.month, label: r.axis })))} tick={{ fontSize: 11 }} />
                   <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} interval={0} tickFormatter={(v: number) => `${v}%`} tick={{ fontSize: 11 }} width={42} />
                   {MODALITY_DRAW_ORDER.map((m) => (
-                    <Bar key={m} dataKey={m} name={modalityKeyLabel(m)} stackId="mix" fill={FIXED_MODALITY_COLORS[m]} isAnimationActive={false} />
+                    <Bar key={m} dataKey={m} name={modalityKeyLabel(m)} stackId="mix" fill={FIXED_MODALITY_COLORS[m]} isAnimationActive={false} shape={<PartMonthBar patternId={mixPatternId} />} />
                   ))}
                 </BarChart>
               </ResponsiveContainer>
             </div>
+            {/* The same mark as on days trained: a part month's split rests on fewer workouts, so it is drawn as a different kind of bar. */}
+            {mixRows.some((r) => r.partial) ? <div className="mt-1" data-testid="mix-split-key"><PartOverlayKey label="Part of a month" /></div> : null}
           </ChartBlock>
         </div>
       ) : null}
