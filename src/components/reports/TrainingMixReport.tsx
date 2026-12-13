@@ -3,9 +3,10 @@ import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, XAx
 import { DataTable, seriesSummary, type ChartView } from "@/components/dashboard/charts/ChartTable";
 import { FIXED_MODALITY_COLORS, MODALITY_DRAW_ORDER, TIME_AXIS_PROPS, modalityKeyLabel, splitText } from "@/components/dashboard/charts/chartUtils";
 import { DAYS_INK, InProgressKey, InProgressPattern, PartHatchPattern, PartMonthBar, PartOverlayKey, useSvgId } from "@/components/dashboard/charts/InProgressMark";
+import { wholeShares } from "@/lib/classify/classifyModality";
 import type { TrainingMixData } from "@/lib/analytics/trainingMix";
 import { DOMAIN_SHORT_LABELS } from "@/types/dashboard";
-import { MODALITY_LIST, MODALITY_NAMES, type Modality } from "@/types/modality";
+import { MODALITY_NAMES, type Modality } from "@/types/modality";
 import { HeadlineBand } from "./reportShared";
 
 /** Which sections of the Training mix report are printed (docs/reports.md, R-3). The summary line is always there. */
@@ -64,23 +65,6 @@ function DaysFigure({ x = 0, y = 0, width = 0, value }: BarBox) {
       {value}
     </text>
   );
-}
-
-/**
- * A month's shares as whole numbers that still add to 100: each is floored and the points left over go to the largest remainders (the
- * rule `sharesTo100` uses, here on the tenths the split already carries), so no figure is more than a point from the table's and a month's
- * three never read 99 or 101 under "Each month adds to 100".
- */
-export function wholeShares(split: Record<Modality, number>): Record<Modality, number> {
-  const floored = Object.fromEntries(MODALITY_LIST.map((m) => [m, Math.floor(split[m] + 1e-9)])) as Record<Modality, number>;
-  let left = 100 - MODALITY_LIST.reduce((n, m) => n + floored[m], 0);
-  const byRemainder = [...MODALITY_LIST].sort((a, b) => split[b] - floored[b] - (split[a] - floored[a]));
-  for (const m of byRemainder) {
-    if (left <= 0) break;
-    floored[m] += 1;
-    left -= 1;
-  }
-  return floored;
 }
 
 /** A month's three shares above its bar, each in its modality's color, in whole numbers that add to 100 (the table twin has the tenths). */

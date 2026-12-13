@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { wholeShares } from "@/lib/classify/classifyModality";
 import dayjs from "dayjs";
 import { ArrowRight } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, XAxis, YAxis } from "recharts";
@@ -200,7 +201,7 @@ function MonthlyMixChart({ mix, picked, pick }: { mix: MonthMix[] } & MonthPick)
                 </div>
                 {p.workouts ? (
                   <div className="text-muted-foreground tabular">
-                    {MODALITY_DRAW_ORDER.map((m) => `${m} ${Math.round(p[m])}%`).join(" · ")}
+                    {MODALITY_DRAW_ORDER.map((m) => `${m} ${wholeShares({ M: p.M, W: p.W, G: p.G })[m]}%`).join(" · ")}
                   </div>
                 ) : (
                   <div className="text-muted-foreground">No classified workouts</div>
@@ -271,10 +272,11 @@ export function TrainingPanel({
               columns={[{ label: "Month" }, { label: "Days trained", numeric: true }, ...MODALITY_DRAW_ORDER.map((m) => ({ label: m, numeric: true }))]}
               rows={[...months].reverse().map((m) => {
                 const split = mixByMonth.get(m.month)?.split;
+                const whole = split ? wholeShares(split) : null;
                 return [
                   `${dayjs(`${m.month}-01`).format("MMMM YYYY")}${m.partial ? " (so far)" : ""}`,
                   m.days,
-                  ...MODALITY_DRAW_ORDER.map((k) => (split ? `${Math.round(split[k])}%` : "—")),
+                  ...MODALITY_DRAW_ORDER.map((k) => (whole ? `${whole[k]}%` : "—")),
                 ];
               })}
             />
@@ -330,7 +332,7 @@ export function TrainingPanel({
           >
             <span className="font-medium">{dayjs(`${picked}-01`).format("MMMM YYYY")}</span>: {pickedDays.days}{" "}
             {pickedDays.days === 1 ? "day" : "days"} trained{pickedDays.partial ? " so far" : ""}
-            {pickedMix?.split ? ` · ${MODALITY_DRAW_ORDER.map((m) => `${m} ${Math.round(pickedMix.split![m])}%`).join(" · ")}` : ""}
+            {pickedMix?.split ? ` · ${MODALITY_DRAW_ORDER.map((m) => `${m} ${wholeShares(pickedMix.split!)[m]}%`).join(" · ")}` : ""}
           </ChartPickNote>
         ) : null}
         <PanelLink label="See workouts" onClick={onSeeWorkouts} />
