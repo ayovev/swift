@@ -49,7 +49,7 @@ export function ReportsTab({ workouts, timeline = NO_ENTRIES, scans = NO_SCANS, 
           <PeriodControl
             state={period}
             today={today}
-            hint="All time prints Progress as of today. A period prints Progress as of its end and what changed since its start. Verdicts always use the full history up to the end."
+            hint="All time prints Progress as of today. A period prints it as of its end, with what changed since its start. Verdicts use the full history."
           />
 
           <fieldset className="flex flex-col gap-2">

@@ -67,7 +67,7 @@ export function BodyTrainingTab({ parsedRows, scans, weighIns, timeline, asOf, o
     <ReportLayout
       controls={
         <ReportControls kind="body-training" audience={audience} printNote="This report prints body weight. A saved copy is yours to protect: it holds health data.">
-          <PeriodControl state={period} today={today} hint="The period is the report's own: it does not follow the Training date range. Progress is shown as of the end of the period." />
+          <PeriodControl state={period} today={today} hint="Progress is shown as of the end of the period." />
 
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-xs font-medium text-muted-foreground">Sections</legend>

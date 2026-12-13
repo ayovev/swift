@@ -219,7 +219,7 @@ describe("a partial month on the month charts", () => {
 describe("the period", () => {
   it("uses the app's presets and narrows the report to the period", () => {
     renderReport();
-    const group = screen.getByRole("group", { name: "Period" });
+    const group = screen.getByRole("group", { name: "Period, for all four reports" });
     expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual([
       "All time", "Last month", "Last 3 months", "Last 6 months", "Last 9 months", "Last year", "Custom",
     ]);

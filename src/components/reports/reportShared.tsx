@@ -90,9 +90,9 @@ export function PeriodControl({ state, today, hint }: { state: ReportPeriodState
   const { preset, setPreset, custom, setCustom, invalid } = state;
   return (
     <div className="flex flex-col gap-2">
-      <span id="report-period-label" className="text-xs font-medium text-muted-foreground">Period</span>
+      <span id="report-period-label" className="text-xs font-medium text-muted-foreground">Period, for all four reports</span>
       <div className="flex flex-wrap items-center gap-3">
-        <SegmentedControl value={preset} onChange={setPreset} options={PERIOD_OPTIONS} ariaLabel="Period" wrap />
+        <SegmentedControl value={preset} onChange={setPreset} options={PERIOD_OPTIONS} ariaLabel="Period, for all four reports" wrap />
         {preset === "custom" ? (
           <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
             <label className="flex items-center gap-1.5" htmlFor={ids.from}>
@@ -221,9 +221,10 @@ export function ReportLayout({ controls, children }: { controls: ReactNode; chil
 }
 
 /**
- * A report's controls: what the report covers, then Print in a footer that stays put. From `lg` the panel is sticky and scrolls inside itself
- * when it is taller than the window (a coach's note and added skills can make it so), with Print always in view. It is a container, so its
- * fields lay out by the panel's own width, not the window's.
+ * A report's controls: Print first, then what the report covers. From `lg` the panel is sticky and its settings scroll inside it when it is
+ * taller than the window (a coach's note and added skills can make it so). Print leads because the panel starts below the page heading, so a
+ * footer was off screen on arrival on three of the four reports; at the top it is in view on arrival and stays in view while the panel sticks
+ * (R-63). It is a container, so its fields lay out by the panel's own width, not the window's.
  */
 export function ReportControls({ kind, audience, printNote, children }: { kind: ReportKind; audience: Audience; printNote?: string; children: ReactNode }) {
   return (
@@ -232,10 +233,10 @@ export function ReportControls({ kind, audience, printNote, children }: { kind: 
       data-testid="report-controls"
       className="@container flex flex-col rounded-lg border border-border bg-background print:hidden lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)]"
     >
-      <div className="flex flex-col gap-5 p-4 lg:min-h-0 lg:overflow-y-auto">{children}</div>
-      <div className="flex flex-col gap-2 border-t border-border p-4">
+      <div className="flex flex-col gap-2 border-b border-border p-4" data-testid="report-print">
         <PrintRow kind={kind} audience={audience} {...(printNote ? { note: printNote } : {})} />
       </div>
+      <div className="flex flex-col gap-5 p-4 lg:min-h-0 lg:overflow-y-auto">{children}</div>
     </section>
   );
 }

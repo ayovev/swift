@@ -68,7 +68,7 @@ describe("the Progress report", () => {
 
   it("offers the app's own presets, the same ones the Training date range and the Progress filter use", () => {
     renderReport();
-    const group = screen.getByRole("group", { name: "Period" });
+    const group = screen.getByRole("group", { name: "Period, for all four reports" });
     expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual([
       "All time", "Last month", "Last 3 months", "Last 6 months", "Last 9 months", "Last year", "Custom",
     ]);
@@ -196,6 +196,17 @@ describe("the PR list", () => {
     expect(total).toBeGreaterThan(20);
     expect(prs).toHaveTextContent(`${total} flagged in SugarWOD. The newest 20 are listed.`);
     expect(within(prs).getAllByRole("listitem")).toHaveLength(20);
+  });
+
+  it("leads its controls with Print, and says once, on the control, that the period is shared (R-63)", () => {
+    renderReport();
+    const panel = screen.getByTestId("report-controls");
+    // Print is the panel's first block, so it is in view on arrival and while the panel sticks.
+    expect(panel.firstElementChild).toBe(within(panel).getByTestId("report-print"));
+    expect(within(panel.firstElementChild as HTMLElement).getByRole("button", { name: /^Print or save as PDF/ })).toBeInTheDocument();
+    expect(within(panel).getByText("Period, for all four reports")).toBeInTheDocument();
+    // The old per-report wording ("the report's own") contradicted the shared period, and the page no longer repeats it.
+    expect(document.body.textContent).not.toMatch(/the report's own|One period covers all four reports|does not follow the Training date range/);
   });
 
   it("lays the sheet on a surround on screen and takes it away in print, and the sheet's border with it (R-61)", () => {

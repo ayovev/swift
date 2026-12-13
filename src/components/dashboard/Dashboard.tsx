@@ -365,8 +365,9 @@ export function Dashboard({
           </div>
           {/* A ruled row of its own: what the page is (heading, definition)
               ends above the line; how you're viewing it starts below. */}
-          {settingsPage ? null : (
-          <div className={cn("flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-border pt-5", reportPage && "pt-3")}>
+          {/* A report page has no scope row: its period is in the controls, labeled "for all four reports", so a sentence here only repeated it (R-63). */}
+          {settingsPage || (reportPage && source !== "upload") ? null : (
+          <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-border pt-5">
             {usesRange && insights.dateBounds ? (
               <ScopeLine
                 dateBounds={insights.dateBounds}
@@ -378,12 +379,10 @@ export function Dashboard({
                 dailyDisabled={dailyDisabled}
                 covers={summary.total_logged > 0 ? `${formatDate(summary.date_start)} – ${formatDate(summary.date_end)}` : null}
               />
-            ) : sectionOf(tab) === "Overview" ? (
+            ) : reportPage ? null : sectionOf(tab) === "Overview" ? (
               // Overview is where things stand now. The last logged date explains
               // low recent numbers on an old export without a stat of its own.
               <p className="text-base text-muted-foreground">{overviewScopeSentence(insights.allRows, today)}</p>
-            ) : reportPage ? (
-              <p className="text-base text-muted-foreground">One period covers all four reports. The Training date range doesn't apply here.</p>
             ) : (
               // Progress and Timeline are computed in App.tsx
               // from the full, unfiltered history as of today — saying so
@@ -399,7 +398,7 @@ export function Dashboard({
             )}
             {/* Sample mode already says so in the strip above the header. */}
             {source === "upload" ? (
-              <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+              <div className="ml-auto flex items-center gap-2 font-mono text-xs text-muted-foreground">
                 <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
                 Stored in this browser only
               </div>

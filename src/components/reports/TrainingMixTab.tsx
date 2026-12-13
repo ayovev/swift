@@ -35,7 +35,7 @@ export function TrainingMixTab({ parsedRows, asOf }: TrainingMixTabProps) {
     <ReportLayout
       controls={
         <ReportControls kind="training-mix" audience={audience}>
-          <PeriodControl state={period} today={today} hint="The period is the report's own: it does not follow the Training date range. All time covers every workout up to today." />
+          <PeriodControl state={period} today={today} hint="All time covers every workout up to today." />
 
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-xs font-medium text-muted-foreground">Sections</legend>
