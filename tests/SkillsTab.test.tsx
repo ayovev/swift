@@ -139,6 +139,17 @@ describe("the Skills report", () => {
     expect(page.getByTestId("skills-bar-key")).toHaveTextContent(/1 new/);
     expect(page.getByTestId("skills-bar-key")).toHaveTextContent(/1 done before/);
     expect(page.getByTestId("skills-by-modality")).toHaveTextContent(/1 new/);
+    // The accent marks a count above zero; a modality with nothing new reads as a plain, muted 0 (R-69).
+    const counts = page.getAllByTestId("skills-modality-new");
+    expect(counts.length).toBeGreaterThan(1);
+    for (const c of counts) {
+      if (c.textContent === "0") {
+        expect(c.className).toMatch(/text-muted-foreground/);
+        expect(c.className).not.toMatch(/accent/);
+      } else expect(c.className).toMatch(/text-accent-link/);
+    }
+    expect(counts.some((c) => c.textContent === "0")).toBe(true);
+    expect(counts.some((c) => c.textContent !== "0")).toBe(true);
     expect(page.getByTestId("skills-newest")).toHaveTextContent("Newest Intermediate movements: Kipping toes-to-bar");
     expect(page.getByText(/Report covers through Jun 30, 2025\./)).toBeInTheDocument();
   });

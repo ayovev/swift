@@ -121,7 +121,7 @@ const plural = (n: number, one: string, many: string): string => (n === 1 ? one 
 /**
  * The headline band: the change first (the report is about movement between two dates), then the total, one bar that draws the same
  * counts, a row per modality and the highest-level new skills. Counts only, in plain words; every mark in the bar is also written as a
- * number beside it, so nothing rests on color. The big number is the sheet's accent.
+ * number beside it, so nothing rests on color. The big number and a modality's new count are the sheet's accent, and only while they are above zero.
  */
 function Headline({ data }: { data: SkillsData }) {
   const hasStart = data.start !== null;
@@ -183,7 +183,8 @@ function Headline({ data }: { data: SkillsData }) {
           <div key={g.modality} className="max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-3">
             <dt className="text-xs font-medium text-muted-foreground">{modalityKeyLabel(g.modality)}</dt>
             <dd className="text-sm">
-              {hasStart ? <><span className="font-semibold text-accent-link">{g.newCount}</span> new · </> : null}
+              {/* The accent marks a count that is something; a zero is a plain number, so a row of "0 new" does not read as the page's news. */}
+              {hasStart ? <><span data-testid="skills-modality-new" className={g.newCount > 0 ? "font-semibold text-accent-link" : "text-muted-foreground"}>{g.newCount}</span> new · </> : null}
               {g.done} of {g.total}
             </dd>
           </div>
