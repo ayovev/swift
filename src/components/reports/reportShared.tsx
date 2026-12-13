@@ -341,6 +341,25 @@ export function PeriodPrompt({ start, children }: { start: string | null; childr
 }
 
 /**
+ * A table too wide for a narrow screen scrolls sideways inside a box of its own, instead of letting its cells run over each other (R-70). The box is a
+ * named, focusable region so a keyboard can scroll it, and it exists on screen only: in print the table is the sheet's own width, as before. `minWidth` is
+ * what the table needs to hold its widest cells whole (a verdict pill never wraps), measured, not chosen by eye.
+ */
+export function ReportScrollRegion({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div
+      role="region"
+      aria-label={label}
+      tabIndex={0}
+      className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring print:overflow-visible"
+      data-testid="report-scroll"
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
  * The block every report opens with (R-34): one figure that answers the report's question, what it counts, then a line or two of basis.
  * The Skills report's band is the reference and the other three follow its type. The figure takes the sheet's accent unless the caller
  * colors it (Progress's headline word is the verdict green or red).

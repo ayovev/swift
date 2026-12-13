@@ -174,6 +174,28 @@ describe("one table for a period's lifts and benchmarks", () => {
     expect(within(section).queryByText(/·\s*Previous \d+:/)).toBeNull();
   });
 
+  it("scrolls a table that is too wide for the screen, in a named region that print leaves alone (R-70)", () => {
+    renderReport();
+    lastYear();
+    // jsdom has no layout, so this pins the classes the Chromium measurement found necessary: at 375 to 1100px the pill columns overran their cells.
+    const check = (testId: string, minWidth: string) => {
+      const region = within(within(sheet()).getByTestId(testId)).getByTestId("report-scroll");
+      expect(region).toHaveAttribute("role", "region");
+      expect(region).toHaveAttribute("tabindex", "0");
+      expect(region).toHaveAccessibleName(/lift.*benchmark/i);
+      expect(region.className).toMatch(/overflow-x-auto/);
+      expect(region.className).toMatch(/print:overflow-visible/);
+      const table = region.querySelector("table")!;
+      expect(table.className).toContain(minWidth);
+      expect(table.className).toContain("print:min-w-0");
+    };
+    // The sheet's own table is fixed-layout, or its one cell grows to the inner table's floor and the whole page scrolls sideways (measured at 375 and 768px).
+    expect(sheet().querySelector("table.report-table")).toHaveClass("table-fixed");
+    check("report-verdicts", "min-w-[42rem]");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Lifts and benchmarks" }));
+    check("report-since", "min-w-[34rem]");
+  });
+
   it("leads with the lifts that changed", () => {
     renderReport();
     lastYear();

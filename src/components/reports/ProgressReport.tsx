@@ -8,7 +8,7 @@ import { PV_MOVE_UP_VOTE_DAYS } from "@/lib/analytics/insightConfig";
 import { headlineCounts, type ProgressRow } from "@/lib/analytics/insights/headline";
 import type { ProgressReportData } from "@/lib/analytics/insights/progressReport";
 import { sinceStateLabel, type SinceRow, type SinceState } from "@/lib/analytics/insights/sinceDate";
-import { HeadlineBand, REPORT_INITIATION_LABEL, SectionHead } from "./reportShared";
+import { HeadlineBand, REPORT_INITIATION_LABEL, ReportScrollRegion, SectionHead } from "./reportShared";
 
 /** Which optional sections of the Progress report are printed (docs/reports.md, R-3). The headline is always there. */
 export interface ProgressSections {
@@ -138,7 +138,8 @@ export function ProgressReport({ data, since, endsToday, sections }: { data: Pro
             </p>
           </SectionHead>
           {sinceSorted.length > 0 ? (
-            <table className="mt-2 w-full border-collapse text-left text-sm">
+            <ReportScrollRegion label="Lifts and benchmarks that changed or were logged in the period">
+            <table className="mt-2 w-full min-w-[34rem] border-collapse text-left text-sm print:min-w-0">
               <caption className="sr-only">Lifts and benchmarks that changed or were logged in the period</caption>
               <thead>
                 <tr className="border-b border-border text-xs text-muted-foreground">
@@ -159,6 +160,7 @@ export function ProgressReport({ data, since, endsToday, sections }: { data: Pro
                 ))}
               </tbody>
             </table>
+            </ReportScrollRegion>
           ) : (
             <p className="mt-2 text-sm">Nothing changed and nothing new was logged for any lift or benchmark.</p>
           )}
@@ -176,7 +178,8 @@ export function ProgressReport({ data, since, endsToday, sections }: { data: Pro
           </SectionHead>
           {merged ? (
             mergedLines.length > 0 ? (
-              <table className="mt-2 w-full table-fixed border-collapse text-left text-sm">
+              <ReportScrollRegion label="Each lift and benchmark with a verdict or a change in the period">
+              <table className="mt-2 w-full min-w-[42rem] table-fixed border-collapse text-left text-sm print:min-w-0">
                 <caption className="sr-only">Each lift and benchmark with a verdict or a change in the period: its verdict then and now, what changed, and the sessions it compared, and the sessions logged in the period</caption>
                 <colgroup>
                   <col className="w-[17%]" />
@@ -227,6 +230,7 @@ export function ProgressReport({ data, since, endsToday, sections }: { data: Pro
                   })}
                 </tbody>
               </table>
+              </ReportScrollRegion>
             ) : (
               <p className="mt-1 text-sm">No lift or benchmark has a verdict yet.</p>
             )

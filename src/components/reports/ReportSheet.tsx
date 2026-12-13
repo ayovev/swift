@@ -43,7 +43,7 @@ export function ReportSheet({ title, period, audience, today, basis, note, athle
 
   return (
     <article aria-label={title} className="report-sheet mx-auto w-full max-w-[8.5in] border border-border bg-background p-[0.6in] text-foreground shadow-sm max-sm:p-5 print:border-0" style={style}>
-      <table className="report-table w-full">
+      <table className="report-table w-full table-fixed">
         <tbody>
           <tr>
             <td className="align-top">
