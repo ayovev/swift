@@ -37,8 +37,6 @@ const marks: Tile[] = [
   { file: "swift-app-icon-512.png", label: "App icon", ground: "light", kind: "icon" },
 ];
 
-/* A hover is a ring outside the tile, not a border color: an ink
- * border vanished on the dark tile in light mode, and a white one on the white tiles in dark mode. */
 /* Fixed in both modes: each file is made for one ground. The app icon is a dark tile, so it sits on the light ground. */
 const ground = { light: "bg-white", dark: "bg-[#201e1d]" } as const;
 
@@ -111,7 +109,7 @@ const cross =
             <a href={brandFileHref(tile.file)} download class="group flex flex-col gap-3 rounded-xl">
               <span
                 class:list={[
-                  "flex h-36 items-center justify-center rounded-xl border border-border transition-shadow group-hover:ring-2 group-hover:ring-foreground group-hover:ring-offset-2 group-hover:ring-offset-background sm:h-48",
+                  "flex h-36 items-center justify-center rounded-xl border border-border sm:h-48",
                   ground[tile.ground],
                 ]}
               >
@@ -135,7 +133,7 @@ const cross =
             <a href={brandFileHref(tile.file)} download class="group flex flex-col gap-3 rounded-xl">
               <span
                 class:list={[
-                  "flex h-32 items-center justify-center rounded-xl border border-border transition-shadow group-hover:ring-2 group-hover:ring-foreground group-hover:ring-offset-2 group-hover:ring-offset-background sm:h-40",
+                  "flex h-32 items-center justify-center rounded-xl border border-border sm:h-40",
                   ground[tile.ground],
                 ]}
               >
