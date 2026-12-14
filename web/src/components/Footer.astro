@@ -2,10 +2,14 @@
 import Wordmark from "./Wordmark.astro";
 import { FOOTER_GROUPS, NOT_AFFILIATED, SOCIAL_LINKS, TAGLINE } from "../site";
 
+const current = Astro.url.pathname.replace(/\/$/, "") || "/";
+
 /**
  * The site map, in four labeled groups beside the wordmark, then the not-affiliated line on its own row. A link that
  * leaves this site (the app) carries a small arrow, so a visitor knows before clicking. The wordmark sits beside
  * the groups only from `lg` up: beside them at tablet width, the groups were squeezed until links broke over two lines.
+ * The link to the page being read is marked as the header's is (`aria-current`, ink and medium weight), so a page reached
+ * from the footer alone, such as Brand, still says where the reader is.
  */
 ---
 
@@ -50,7 +54,11 @@ import { FOOTER_GROUPS, NOT_AFFILIATED, SOCIAL_LINKS, TAGLINE } from "../site";
               <ul class="mt-4 space-y-3 text-sm" aria-labelledby={`footer-${i}`}>
                 {group.links.map((link) => (
                   <li>
-                    <a href={link.href} class="text-muted-foreground hover:text-foreground">
+                    <a
+                      href={link.href}
+                      aria-current={current === link.href ? "page" : undefined}
+                      class="text-muted-foreground hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground"
+                    >
                       {link.label}
                       {"external" in link && link.external && (
                         <span aria-hidden="true" class="ml-0.5">

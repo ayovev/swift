@@ -134,6 +134,16 @@ describe("built pages", () => {
     for (const route of routes) if (route !== "/" && route !== "/404") expect(linked, route).toContain(route);
   });
 
+  it("marks the footer site map's link to the page being read, and no other", () => {
+    for (const page of pages) {
+      const route = routeOf(page.path);
+      const footer = /<nav aria-label="Footer"[\s\S]*?<\/nav>/.exec(page.html)![0];
+      const marked = [...footer.matchAll(/<a\b[^>]*>/g)].map((m) => m[0]).filter((a) => a.includes('aria-current="page"'));
+      const linked = [...footer.matchAll(/<a\b[^>]*href="([^"]*)"/g)].some((m) => m[1] === route);
+      expect(marked.map((a) => /href="([^"]*)"/.exec(a)![1]), route).toEqual(linked ? [route] : []);
+    }
+  });
+
   it("animates the 404 only for a reader who has not asked for reduced motion", () => {
     const css = walk(DIST).filter((p) => p.endsWith(".css")).map((p) => readFileSync(p, "utf8")).join("\n");
     expect(css).toMatch(/animation:[^;}]*segment-on/);
