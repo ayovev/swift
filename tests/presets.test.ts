@@ -8,7 +8,7 @@ import { reportPeriod } from "@/lib/analytics/insights/reportPeriod";
 /**
  * One set of date presets everywhere. `PRESET_OPTIONS` (the Training date range) is the list; the Progress "last logged in" filter and the
  * reports' period control derive from it, and the analytics vocabulary names the same ids. A preset retyped in a second place drifts: the
- * Progress filter once lacked "Last 9 months" and said "All" where the range says "All time".
+ * Progress filter once said "All" where the range says "All time".
  */
 describe("date presets", () => {
   it("are the same ids, words and month counts in the Progress filter as in the Training date range, plus its own Custom", () => {
@@ -48,7 +48,7 @@ describe("reportPeriod", () => {
 
   it("starts a preset the app's own number of calendar months back and ends it today", () => {
     expect(reportPeriod("last_3_months", today)).toEqual({ start: "2026-06-11", end: today });
-    expect(reportPeriod("last_9_months", today)).toEqual({ start: "2025-12-11", end: today });
+    expect(reportPeriod("last_6_months", today)).toEqual({ start: "2026-03-11", end: today });
     expect(reportPeriod("last_year", today)).toEqual({ start: "2025-09-11", end: today });
   });
 

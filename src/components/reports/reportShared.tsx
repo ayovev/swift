@@ -93,7 +93,8 @@ function PeriodFields({ state, today, hint }: { state: ReportPeriodState; today:
   const ids = { from: useId(), to: useId() };
   const { preset, setPreset, custom, setCustom, invalid } = state;
   return (
-    <div className="flex flex-col gap-2">
+    // Full width on a phone: it is a shrink-to-fit item in the scope row, and the equal-cell grid inside it can only be as wide as this is.
+    <div className="flex flex-col gap-2 max-sm:w-full">
       <span id="report-period-label" className="text-xs font-medium text-muted-foreground">Period, for all four reports</span>
       <div className="flex flex-wrap items-center gap-3">
         <SegmentedControl value={preset} onChange={setPreset} options={PERIOD_OPTIONS} ariaLabel="Period, for all four reports" wrap evenOnPhone />

@@ -103,6 +103,8 @@ describe("what all four reports share sits above the panel (R-65)", () => {
     expect(within(scope).getByRole("group", { name: "Period, for all four reports" })).toBeInTheDocument();
     // On a phone the period's seven buttons are a grid of equal cells, not a ragged 3, 3 and 1 (R-71).
     expect(within(scope).getByRole("group", { name: "Period, for all four reports" }).className).toMatch(/max-sm:grid-cols-3/);
+    // ...across the full width: the block holding it is a shrink-to-fit item in the scope row, so it takes the width itself (measured: 279px at every phone width without it).
+    expect(within(scope).getByRole("group", { name: "Period, for all four reports" }).parentElement!.parentElement).toHaveClass("max-sm:w-full");
     expect(within(scope).getByLabelText(/^Athlete name/)).toBeInTheDocument();
     const panel = screen.getByRole("region", { name: "Report settings" });
     expect(within(panel).queryByRole("group", { name: /^Period/ })).toBeNull();

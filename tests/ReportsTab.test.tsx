@@ -70,7 +70,7 @@ describe("the Progress report", () => {
     renderReport();
     const group = screen.getByRole("group", { name: "Period, for all four reports" });
     expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual([
-      "All time", "Last month", "Last 3 months", "Last 6 months", "Last 9 months", "Last year", "Custom",
+      "All time", "Last month", "Last 3 months", "Last 6 months", "Last year", "Custom",
     ]);
   });
 
