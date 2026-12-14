@@ -19,22 +19,21 @@ import { sourceNames } from "../sources";
  */
 
 /*
- * Each tile is one file and the whole tile is its download link, picture and label together: the picture is what a reader
- * reaches for, and a small "SVG" link at the end of a caption was a 20px target away from it. So the app icon is two
- * tiles, one per format, rather than one tile with two links. The picture is decorative inside the link (alt=""), which
- * the label names.
+ * A tile with one file is its download link, picture and label together: the picture is what a reader reaches for, and a
+ * small "SVG" link at the end of a caption was a 20px target away from it. The app icon is one picture in two formats, so
+ * it is one tile whose picture is not a link, with a link per format under it, each at least 24px tall (WCAG 2.5.8). Two
+ * tiles of the same picture only repeated it to hold a second link. The picture is decorative (alt=""): the label names it.
  */
-type Tile = { file: BrandFileName; label: string; ground: "light" | "dark"; kind: "lockup" | "mark" | "icon" };
+type Tile = { files: BrandFileName[]; label: string; ground: "light" | "dark"; kind: "lockup" | "mark" | "icon" };
 
 const lockups: Tile[] = [
-  { file: "swift-lockup-ink.svg", label: "Lockup, for light backgrounds", ground: "light", kind: "lockup" },
-  { file: "swift-lockup-white.svg", label: "Lockup, for dark backgrounds", ground: "dark", kind: "lockup" },
+  { files: ["swift-lockup-ink.svg"], label: "Lockup, for light backgrounds", ground: "light", kind: "lockup" },
+  { files: ["swift-lockup-white.svg"], label: "Lockup, for dark backgrounds", ground: "dark", kind: "lockup" },
 ];
 const marks: Tile[] = [
-  { file: "swift-mark-ink.svg", label: "Mark, ink", ground: "light", kind: "mark" },
-  { file: "swift-mark-white.svg", label: "Mark, white", ground: "dark", kind: "mark" },
-  { file: "swift-app-icon.svg", label: "App icon", ground: "light", kind: "icon" },
-  { file: "swift-app-icon-512.png", label: "App icon", ground: "light", kind: "icon" },
+  { files: ["swift-mark-ink.svg"], label: "Mark, ink", ground: "light", kind: "mark" },
+  { files: ["swift-mark-white.svg"], label: "Mark, white", ground: "dark", kind: "mark" },
+  { files: ["swift-app-icon.svg", "swift-app-icon-512.png"], label: "App icon", ground: "light", kind: "icon" },
 ];
 
 /* Fixed in both modes: each file is made for one ground. The app icon is a dark tile, so it sits on the light ground. */
@@ -106,19 +105,19 @@ const cross =
       {
         lockups.map((tile) => (
           <li>
-            <a href={brandFileHref(tile.file)} download class="group flex flex-col gap-3 rounded-xl">
+            <a href={brandFileHref(tile.files[0]!)} download class="group flex flex-col gap-3 rounded-xl">
               <span
                 class:list={[
                   "flex h-36 items-center justify-center rounded-xl border border-border sm:h-48",
                   ground[tile.ground],
                 ]}
               >
-                <img src={brandFileHref(tile.file)} alt="" class={picture[tile.kind]} />
+                <img src={brandFileHref(tile.files[0]!)} alt="" class={picture[tile.kind]} />
               </span>
               <span class="flex justify-between gap-3 text-sm">
                 <span>{tile.label}<span class="sr-only">,</span></span>
                 <span class="underline underline-offset-4 group-hover:decoration-2">
-                  {fileType(tile.file)}<span aria-hidden="true"> ↓</span>
+                  {fileType(tile.files[0]!)}<span aria-hidden="true"> ↓</span>
                 </span>
               </span>
             </a>
@@ -126,28 +125,48 @@ const cross =
         ))
       }
     </ul>
-    <ul class="mt-5 grid grid-cols-2 gap-x-3 gap-y-5 sm:mt-4 sm:grid-cols-4 sm:gap-4">
+    <ul class="mt-5 grid grid-cols-2 gap-x-3 gap-y-5 sm:mt-4 sm:grid-cols-3 sm:gap-4">
       {
-        marks.map((tile) => (
-          <li>
-            <a href={brandFileHref(tile.file)} download class="group flex flex-col gap-3 rounded-xl">
-              <span
-                class:list={[
-                  "flex h-32 items-center justify-center rounded-xl border border-border sm:h-40",
-                  ground[tile.ground],
-                ]}
-              >
-                <img src={brandFileHref(tile.file)} alt="" class={picture[tile.kind]} />
+        marks.map((tile) => {
+          const box = ["flex h-32 items-center justify-center rounded-xl border border-border sm:h-40", ground[tile.ground]];
+          return tile.files.length === 1 ? (
+            <li>
+              <a href={brandFileHref(tile.files[0]!)} download class="group flex flex-col gap-3 rounded-xl">
+                <span class:list={box}>
+                  <img src={brandFileHref(tile.files[0]!)} alt="" class={picture[tile.kind]} />
+                </span>
+                <span class="flex flex-wrap justify-between gap-x-2 text-sm">
+                  <span>{tile.label}<span class="sr-only">,</span></span>
+                  <span class="underline underline-offset-4 group-hover:decoration-2">
+                    {fileType(tile.files[0]!)}<span aria-hidden="true"> ↓</span>
+                  </span>
+                </span>
+              </a>
+            </li>
+          ) : (
+            <li class="col-span-2 flex flex-col gap-3 sm:col-span-1">
+              <span class:list={box}>
+                <img src={brandFileHref(tile.files[0]!)} alt="" class={picture[tile.kind]} />
               </span>
-              <span class="flex flex-wrap justify-between gap-x-2 text-sm">
-                <span>{tile.label}<span class="sr-only">,</span></span>
-                <span class="underline underline-offset-4 group-hover:decoration-2">
-                  {fileType(tile.file)}<span aria-hidden="true"> ↓</span>
+              <span class="-my-0.5 flex flex-wrap justify-between gap-x-2 text-sm">
+                <span class="py-0.5">{tile.label}</span>
+                <span class="flex gap-4">
+                  {tile.files.map((file) => (
+                    <a
+                      href={brandFileHref(file)}
+                      download
+                      class="inline-flex min-h-6 items-center rounded-sm underline underline-offset-4 hover:decoration-2"
+                    >
+                      {fileType(file)}
+                      <span aria-hidden="true">&nbsp;↓</span>
+                      <span class="sr-only">, {tile.label.toLowerCase()}</span>
+                    </a>
+                  ))}
                 </span>
               </span>
-            </a>
-          </li>
-        ))
+            </li>
+          );
+        })
       }
     </ul>
     <p class="mt-5 text-sm text-muted-foreground">These are the files the app itself uses.</p>
