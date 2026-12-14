@@ -41,6 +41,7 @@ describe("built pages", () => {
       "/404",
       "/about",
       "/athletes",
+      "/brand",
       "/coaches",
       "/contact",
       "/export",
@@ -76,9 +77,11 @@ describe("built pages", () => {
     expect(decode(html)).toContain(NOT_AFFILIATED);
   });
 
-  it.each(pages)("$path links only to pages that exist", ({ html }) => {
+  it.each(pages)("$path links only to pages and files that exist", ({ html }) => {
     const internal = [...html.matchAll(/<a\b[^>]*\shref="(\/[^"#?]*)/g)].map((m) => m[1]!.replace(/\/$/, "") || "/");
-    expect(internal.filter((href) => !routes.has(href))).toEqual([]);
+    // A download (the Brand page's files) is a built file, not a page.
+    const exists = (href: string): boolean => routes.has(href) || (/\.\w+$/.test(href) && existsSync(join(DIST, href)));
+    expect(internal.filter((href) => !exists(href))).toEqual([]);
   });
 
   it("gives the contact address on the Contact and Privacy pages", () => {
@@ -129,6 +132,16 @@ describe("built pages", () => {
     const footer = /<footer[\s\S]*<\/footer>/.exec(home.html)![0];
     const linked = new Set([...footer.matchAll(/href="(\/[^"#?]*)"/g)].map((m) => m[1]!.replace(/\/$/, "") || "/"));
     for (const route of routes) if (route !== "/" && route !== "/404") expect(linked, route).toContain(route);
+  });
+
+  it("marks the footer site map's link to the page being read, and no other", () => {
+    for (const page of pages) {
+      const route = routeOf(page.path);
+      const footer = /<nav aria-label="Footer"[\s\S]*?<\/nav>/.exec(page.html)![0];
+      const marked = [...footer.matchAll(/<a\b[^>]*>/g)].map((m) => m[0]).filter((a) => a.includes('aria-current="page"'));
+      const linked = [...footer.matchAll(/<a\b[^>]*href="([^"]*)"/g)].some((m) => m[1] === route);
+      expect(marked.map((a) => /href="([^"]*)"/.exec(a)![1]), route).toEqual(linked ? [route] : []);
+    }
   });
 
   it("animates the 404 only for a reader who has not asked for reduced motion", () => {
