@@ -47,6 +47,8 @@ const picture = {
 
 const fileType = (name: BrandFileName): string => (name.endsWith(".png") ? "PNG, 512 px" : "SVG");
 
+/* A hex code selects whole (select-all), so one click, or one long press on a phone, selects all seven characters to copy.
+ * No copy button: it would be the site's first script, for a page used rarely. */
 const colors = [
   { name: "Ink", hex: "#201E1D", swatch: "bg-[#201e1d]", use: "The mark on light backgrounds, and the app icon's tile" },
   { name: "White", hex: "#FFFFFF", swatch: "bg-white", use: "The mark on dark backgrounds" },
@@ -166,7 +168,7 @@ const cross =
             />
             <span class="flex flex-col gap-0.5 sm:px-4 sm:py-3.5">
               <span class="text-sm font-semibold">
-                {color.name} <span class="font-mono text-[13px] font-normal">{color.hex}</span>
+                {color.name} <span class="select-all font-mono text-[13px] font-normal">{color.hex}</span>
               </span>
               <span class="text-[13px] leading-snug text-muted-foreground">{color.use}</span>
             </span>
