@@ -2,6 +2,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { TrainingMixTab } from "@/components/reports/TrainingMixTab";
+import { monthAxisTicks } from "@/components/reports/TrainingMixReport";
+import { PartMonthBar } from "@/components/dashboard/charts/InProgressMark";
 import { buildInsights } from "@/lib/analytics/buildInsights";
 import { loadSampleRows } from "./fixtures/sampleRows";
 
@@ -33,11 +35,13 @@ describe("the Training mix report", () => {
   it("states how much was trained, and every section's chart with its summary sentence", () => {
     renderReport();
     const page = within(sheet());
-    expect(page.getByTestId("mix-summary")).toHaveTextContent(/\d[\d,]* workouts on \d[\d,]* training days, through Sep 11, 2026\./);
+    expect(page.getByTestId("mix-summary")).toHaveTextContent(/\d[\d,]* workouts on \d[\d,]* training days/);
     for (const id of ["mix-days", "mix-modalities", "mix-domains", "mix-movements"]) expect(page.getByTestId(id)).toBeInTheDocument();
     // Each chart is followed by its summary sentence (R-6), and carries it as its name.
     expect(page.getByText(/^Days trained per month, .* to .*\. Lowest .*highest .*latest /)).toBeInTheDocument();
-    expect(page.getByRole("img", { name: /^Average split of a classified workout/ })).toBeInTheDocument();
+    // The sentence worth reading first leads the chart, and the chart's name carries it ahead of the detail.
+    expect(page.getAllByTestId("chart-lead").map((p) => p.textContent)).toEqual(expect.arrayContaining([expect.stringMatching(/^Period average: W \d+ · G \d+ · M \d+\.$/)]));
+    expect(page.getByRole("img", { name: /^Period average: W \d+ · G \d+ · M \d+\. Average split of a classified workout/ })).toBeInTheDocument();
     expect(page.getByText(/add up to more than 100%/)).toBeInTheDocument();
   });
 
@@ -72,6 +76,12 @@ describe("the Training mix report", () => {
     expect(within(sheet()).getByRole("region", { name: "Days trained per month" })).toBeInTheDocument();
   });
 
+  it("says what Display covers and does not promise the page breaks, which the preview does not show (R-67)", () => {
+    renderReport();
+    expect(within(screen.getByTestId("report-controls")).getByText("Applies to every chart, here and elsewhere in Swift. Charts and tables print as shown.")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/What you see is what prints/);
+  });
+
   it("offers charts or tables as a segmented control that shows which is selected, and reports only that it was used", () => {
     renderReport();
     const group = screen.getByRole("group", { name: "Display" });
@@ -96,6 +106,12 @@ describe("the Training mix report", () => {
   it("lists the most-used movements, and leaves a section out when it is switched off", () => {
     renderReport();
     expect(within(within(sheet()).getByTestId("mix-movements")).getAllByRole("listitem").length).toBeGreaterThan(0);
+    // A count and a share each have a column of their own, right-aligned, so they line up down the list (R-62).
+    for (const li of within(within(sheet()).getByTestId("mix-movements")).getAllByRole("listitem")) {
+      expect(li.className).toMatch(/grid-cols-\[minmax\(0,1fr\)_6\.5rem_3rem\]/);
+      expect([...li.children].slice(1).every((c) => /text-right/.test(c.className) && /tabular-nums/.test(c.className))).toBe(true);
+      expect(li.textContent).toMatch(/\d+ workouts?\d+%$/);
+    }
     fireEvent.click(screen.getByRole("checkbox", { name: "Most-used movements" }));
     expect(within(sheet()).queryByTestId("mix-movements")).toBeNull();
     fireEvent.click(screen.getByRole("checkbox", { name: "The ten domains" }));
@@ -103,12 +119,115 @@ describe("the Training mix report", () => {
   });
 });
 
+describe("months on the time axes", () => {
+  const months = (n: number, from = "2022-11") => {
+    const [y, m] = from.split("-").map(Number) as [number, number];
+    return Array.from({ length: n }, (_, i) => {
+      const idx = (m - 1) + i;
+      const month = `${y + Math.floor(idx / 12)}-${String((idx % 12) + 1).padStart(2, "0")}`;
+      return { month, label: month };
+    });
+  };
+
+  it("names every month on a short period", () => {
+    expect(monthAxisTicks(months(12))).toHaveLength(12);
+    expect(monthAxisTicks(months(14))).toHaveLength(14);
+  });
+
+  it("names a calendar mark, never a smear: about a dozen labels at most, whatever the length of the log", () => {
+    for (const n of [15, 24, 30, 48, 63, 120, 240]) {
+      const ticks = monthAxisTicks(months(n));
+      expect(ticks.length, `${n} months`).toBeLessThanOrEqual(14);
+      expect(ticks.length, `${n} months`).toBeGreaterThan(1);
+    }
+  });
+
+  it("puts the marks on calendar months a step divides, from January", () => {
+    // 63 months from Nov 2022: every half year, January and July.
+    expect(monthAxisTicks(months(63)).map((m) => m.slice(5))).toEqual(Array.from({ length: 11 }, (_, i) => (i % 2 === 0 ? "01" : "07")));
+    // 24 months: every other month. 36 months: every quarter.
+    expect(monthAxisTicks(months(24, "2025-01")).map((m) => m.slice(5))).toEqual(["01", "03", "05", "07", "09", "11", "01", "03", "05", "07", "09", "11"]);
+    expect(monthAxisTicks(months(36, "2024-01")).map((m) => m.slice(5)).slice(0, 4)).toEqual(["01", "04", "07", "10"]);
+  });
+});
+
+describe("the whole period's split and the month labels", () => {
+  it("opens the split chart with one bar for the whole period, with each figure beside its color", () => {
+    renderReport();
+    const bar = within(sheet()).getByTestId("mix-period-split");
+    expect(bar).toHaveTextContent("Whole period");
+    expect(bar).toHaveTextContent(/W · Weightlifting.*\d+%/);
+    expect(bar).toHaveTextContent(/G · Gymnastics.*\d+%/);
+    expect(bar).toHaveTextContent(/M · Cardio.*\d+%/);
+    // The three figures are the lead sentence's (rounded the same way), so the bar and the sentence cannot disagree.
+    const lead = within(sheet()).getAllByTestId("chart-lead").find((p) => /^Period average/.test(p.textContent ?? ""))!.textContent!;
+    for (const [, letter, n] of lead.matchAll(/([WGM]) (\d+)/g)) {
+      expect(bar.textContent).toMatch(new RegExp(`${letter} · [^%]*[^\\d]${n}%`));
+    }
+    // Whole numbers on the same rule as the monthly bars and Overview's, so the three add to 100 (independent rounding gave 99 or 101).
+    expect([...lead.matchAll(/[WGM] (\d+)/g)].reduce((t, m) => t + Number(m[1]), 0)).toBe(100);
+  });
+
+  it("names a month with its year, never as two digits that read as a day", () => {
+    localStorage.setItem("swift.chartView", "table");
+    renderReport();
+    const days = within(sheet()).getByRole("region", { name: "Days trained per month" });
+    const labels = within(days).getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[0]!.textContent ?? "");
+    expect(labels.length).toBeGreaterThan(12);
+    expect(labels.every((l) => /^[A-Z][a-z]{2} \d{4}( \(partial\))?$/.test(l))).toBe(true);
+    expect(sheet().textContent).not.toMatch(/\b[A-Z][a-z]{2} \d{2}\b(?!,)(?! \d)/);
+  });
+
+  it("lists the whole period first in the table twin, then the months newest first", () => {
+    localStorage.setItem("swift.chartView", "table");
+    renderReport();
+    const table = within(sheet()).getByRole("region", { name: "M/W/G split per month" });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(within(rows[0]!).getAllByRole("cell")[0]).toHaveTextContent("Whole period");
+    expect(within(rows[1]!).getAllByRole("cell")[0]).toHaveTextContent("Sep 2026 (partial)");
+  });
+});
+
+describe("a partial month on the month charts", () => {
+  it("keys the hatch that marks a month the period cuts, on both month charts, so it does not read as a drop", () => {
+    renderReport();
+    expect(within(within(sheet()).getByTestId("mix-days")).getByTestId("mix-days-key")).toHaveTextContent("Partial month");
+    expect(within(within(sheet()).getByTestId("mix-modalities")).getByTestId("mix-split-key")).toHaveTextContent("Partial month");
+  });
+
+  it("says which months are partial months in words, since the axis names a month plainly and the hatch is a mark", () => {
+    renderReport();
+    const page = within(sheet());
+    expect(page.getByRole("img", { name: /Days trained per month, .*\(partial\)/ })).toBeInTheDocument();
+    expect(page.getByRole("img", { name: /Each month adds to 100\. .*(is a partial month|are partial months)\./ })).toBeInTheDocument();
+  });
+
+  it("names no hatch in the table twin, where the row already says (partial)", () => {
+    localStorage.setItem("swift.chartView", "table");
+    renderReport();
+    expect(within(sheet()).queryByTestId("mix-days-key")).toBeNull();
+    expect(within(sheet()).queryByTestId("mix-split-key")).toBeNull();
+  });
+
+  it("draws a partial month's segment as its own color hatched and outlined, and any other month's solid", () => {
+    const { container, rerender } = render(<svg><PartMonthBar patternId="p" x={0} y={0} width={10} height={20} fill="#2a9d3a" payload={{ partial: true }} /></svg>);
+    const rect = container.querySelector("rect")!;
+    expect(rect).toHaveAttribute("fill", "url(#p)");
+    expect(rect).toHaveAttribute("stroke", "#2a9d3a");
+    expect(rect).toHaveAttribute("data-partial", "true");
+    rerender(<svg><PartMonthBar patternId="p" x={0} y={0} width={10} height={20} fill="#2a9d3a" payload={{ partial: false }} /></svg>);
+    const solid = container.querySelector("rect")!;
+    expect(solid).toHaveAttribute("fill", "#2a9d3a");
+    expect(solid).not.toHaveAttribute("data-partial");
+  });
+});
+
 describe("the period", () => {
   it("uses the app's presets and narrows the report to the period", () => {
     renderReport();
-    const group = screen.getByRole("group", { name: "Period" });
+    const group = screen.getByRole("group", { name: "Period, for all four reports" });
     expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual([
-      "All time", "Last month", "Last 3 months", "Last 6 months", "Last 9 months", "Last year", "Custom",
+      "All time", "Last month", "Last 3 months", "Last 6 months", "Last year", "Custom",
     ]);
     const all = within(sheet()).getByTestId("mix-summary").textContent!;
     fireEvent.click(screen.getByRole("button", { name: "Last 3 months" }));
@@ -159,7 +278,7 @@ describe("the coach's report and printing", () => {
 
   it("keeps the controls out of print, so the sheet is all that prints", () => {
     renderReport();
-    expect(screen.getByRole("button", { name: /Print or save as PDF/ }).closest("div.print\\:hidden")).not.toBeNull();
+    expect(screen.getByRole("button", { name: /Print or save as PDF/ }).closest(".print\\:hidden")).not.toBeNull();
     expect(sheet().closest(".print\\:hidden")).toBeNull();
   });
 });

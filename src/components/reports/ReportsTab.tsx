@@ -4,9 +4,9 @@ import type { InBodyRow } from "@/types/inbody";
 import type { SugarWodRow } from "@/types/sugarwod";
 import type { TimelineEntry } from "@/types/timeline";
 import type { WeighIn } from "@/types/weighIn";
-import { ProgressReport, type ProgressSections } from "./ProgressReport";
+import { PRS_SHOWN, ProgressReport, type ProgressSections } from "./ProgressReport";
 import { ReportSheet } from "./ReportSheet";
-import { CoachNoteField, PeriodControl, PrintRow, basisText, fmtDate, useReportContext, useReportPeriod } from "./reportShared";
+import { AthleteField, CoachNoteField, PeriodControl, PeriodPrompt, ReportControls, ReportLayout, SectionCheckbox, basisText, fmtDate, useReportAthlete, useReportContext, useReportPeriod } from "./reportShared";
 
 interface ReportsTabProps {
   workouts: readonly SugarWodRow[];
@@ -34,58 +34,57 @@ export function ReportsTab({ workouts, timeline = NO_ENTRIES, scans = NO_SCANS, 
   const { today, audience, sheetAccent } = useReportContext(asOf);
   const period = useReportPeriod(today);
   const { start: since, end, endsToday } = period;
-  const [sections, setSections] = useState<ProgressSections>({ since: true, prs: true, verdicts: true, changes: true, body: false, notJudged: false });
+  const [sections, setSections] = useState<ProgressSections>({ since: true, prs: true, allPrs: false, verdicts: true, changes: true, body: false, notJudged: false });
   const [note, setNote] = useState("");
+  const { athlete, setAthlete } = useReportAthlete();
 
   const data = useMemo(() => buildProgressReportData(workouts, end, since, { timeline, scans, weighIns }), [workouts, end, since, timeline, scans, weighIns]);
   const periodLabel = since ? `${fmtDate(since)} – ${fmtDate(end)}` : `All time, through ${fmtDate(end)}`;
   const toggle = (key: keyof ProgressSections) => setSections((s) => ({ ...s, [key]: !s[key] }));
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-5 rounded-lg border border-border p-4 print:hidden">
-        <PeriodControl
-          state={period}
-          today={today}
-          hint="All time prints Progress as of today. A period prints Progress as of its end and what changed since its start. Verdicts always use your full history up to the end."
-        />
+    <ReportLayout
+      today={today}
+      controls={
+        <ReportControls kind="progress" audience={audience}>
+          <PeriodControl
+            state={period}
+            today={today}
+            hint="All time prints Progress as of today. A period prints it as of its end, with what changed since its start. Verdicts use the full history."
+          />
 
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-xs font-medium text-muted-foreground">Sections</legend>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={sections.verdicts} onChange={() => toggle("verdicts")} />
-            Lifts and benchmarks
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={sections.since} onChange={() => toggle("since")} disabled={since === null} />
-            What changed in the period{since === null ? " (choose a period first)" : ""}
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={sections.prs} onChange={() => toggle("prs")} disabled={since === null} />
-            PRs in the period{since === null ? " (choose a period first)" : ""}
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={sections.changes} onChange={() => toggle("changes")} disabled={timeline.length === 0} />
-            Changes you made (Timeline entries){timeline.length === 0 ? " (none on your Timeline)" : ""}
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={sections.body} onChange={() => toggle("body")} disabled={timeline.length === 0 || !data.hasBodyReadings} />
-            Body weight over each entry{!data.hasBodyReadings ? " (needs InBody scans or weigh-ins)" : ""}
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={sections.notJudged} onChange={() => toggle("notJudged")} />
-            Not judged (too few sessions, or not recent)
-          </label>
-        </fieldset>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 text-xs font-medium text-muted-foreground">Sections</legend>
+            <SectionCheckbox checked={sections.verdicts} onChange={() => toggle("verdicts")}>Lifts and benchmarks</SectionCheckbox>
+            <SectionCheckbox checked={sections.since} onChange={() => toggle("since")} disabled={since === null}>
+              What changed in the period{since === null ? " (choose a period first)" : ""}
+            </SectionCheckbox>
+            <SectionCheckbox checked={sections.prs} onChange={() => toggle("prs")} disabled={since === null}>
+              PRs in the period{since === null ? " (choose a period first)" : ""}
+            </SectionCheckbox>
+            {since !== null && data.prs.length > PRS_SHOWN ? (
+              <SectionCheckbox className="ml-6" checked={sections.allPrs} onChange={() => toggle("allPrs")} disabled={!sections.prs}>
+                Every PR, not only the newest {PRS_SHOWN} ({data.prs.length})
+              </SectionCheckbox>
+            ) : null}
+            <SectionCheckbox checked={sections.changes} onChange={() => toggle("changes")} disabled={timeline.length === 0}>
+              Changes made (Timeline entries){timeline.length === 0 ? " (none on your Timeline)" : ""}
+            </SectionCheckbox>
+            <SectionCheckbox checked={sections.body} onChange={() => toggle("body")} disabled={timeline.length === 0 || !data.hasBodyReadings}>
+              Body weight over each entry{!data.hasBodyReadings ? " (needs InBody scans or weigh-ins)" : ""}
+            </SectionCheckbox>
+            <SectionCheckbox checked={sections.notJudged} onChange={() => toggle("notJudged")}>Not judged (too few sessions, or not recent)</SectionCheckbox>
+          </fieldset>
 
-        {audience === "coach" ? <CoachNoteField value={note} onChange={setNote} /> : null}
-
-        <PrintRow kind="progress" audience={audience} />
-      </div>
-
-      <ReportSheet title="Progress report" period={periodLabel} audience={audience} today={today} basis={basisText(data.lastLogged, end, endsToday)} note={audience === "coach" ? note : ""} style={sheetAccent}>
+          <AthleteField value={athlete} onChange={setAthlete} />
+          {audience === "coach" ? <CoachNoteField value={note} onChange={setNote} /> : null}
+        </ReportControls>
+      }
+    >
+      <PeriodPrompt start={since}>Showing All time, so there is no comparison. Choose a period to add what changed since its start.</PeriodPrompt>
+      <ReportSheet title="Progress report" period={periodLabel} audience={audience} today={today} basis={basisText(data.lastLogged, end, endsToday)} note={audience === "coach" ? note : ""} athlete={athlete} style={sheetAccent}>
         <ProgressReport data={data} since={since} endsToday={endsToday} sections={sections} />
       </ReportSheet>
-    </div>
+    </ReportLayout>
   );
 }

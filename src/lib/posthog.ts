@@ -103,7 +103,6 @@ type SwiftEvent =
           | "last_1_month"
           | "last_3_months"
           | "last_6_months"
-          | "last_9_months"
           | "last_year"
           | "all_time"
           | "custom";

@@ -526,6 +526,24 @@ describe("App — local persistence", () => {
     expect(screen.getByRole("button", { name: /last 3 months/i })).toBeInTheDocument();
   });
 
+  it("restores All time when the saved preset is one that no longer exists", async () => {
+    // "Last 9 months" was a preset once. A browser that saved it must open on All time, not on a range of nothing.
+    await saveWorkoutRows((await loadSampleRows()).slice(0, 5));
+    await saveViewPreferences({
+      granularity: "weekly",
+      rangePreset: "last_9_months" as never,
+      customRange: null,
+    });
+
+    renderApp();
+    await findRangeView();
+
+    expect(screen.getByRole("button", { name: "Grouped by week" })).toBeInTheDocument();
+    // The trigger reads "all time" for an unknown id either way, so the proof is the menu: All time is the marked option.
+    fireEvent.click(screen.getByRole("button", { name: /all time/i }));
+    expect(await screen.findByRole("button", { name: "All time" })).toHaveClass("bg-accent-subtle");
+  });
+
   it("persists granularity and date-range changes made in the UI across a remount", async () => {
     // Two entries a couple of years apart, as in the daily-gating tests below —
     // "Last month" narrows the effective range enough for Daily to be selectable.

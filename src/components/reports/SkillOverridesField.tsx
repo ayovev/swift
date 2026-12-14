@@ -83,7 +83,7 @@ export function SkillOverridesField({
         <p className="clear-both text-xs text-muted-foreground">Skills the log does not show yet. Each counts as done in the report. Not saved: gone when you leave this page.</p>
       </div>
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+      <div className="flex flex-col gap-2 @md:flex-row @md:items-end">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <label htmlFor={ids.skill} className="text-xs text-muted-foreground">Skill</label>
           <select
@@ -105,7 +105,7 @@ export function SkillOverridesField({
             <input id={ids.date} type="date" max={end} value={date} onChange={(e) => setDate(e.target.value)} aria-invalid={dateInvalid} className={FIELD} />
           </div>
         ) : null}
-        <Button type="button" size="sm" onClick={add} disabled={!key || dateInvalid} className="sm:self-end max-sm:w-full">Add skill</Button>
+        <Button type="button" size="sm" onClick={add} disabled={!key || dateInvalid} className="w-full @md:w-auto @md:self-end">Add skill</Button>
       </div>
       {withDate ? null : (
         <p className="-mt-1 text-xs text-muted-foreground">
@@ -128,7 +128,7 @@ export function SkillOverridesField({
                   {used ? <SquareCheckBig className="size-4 shrink-0 text-accent-link" aria-hidden="true" /> : <CircleAlert className="size-4 shrink-0 text-partial" aria-hidden="true" />}
                   <span className="min-w-[8rem] flex-1 font-medium">{labelOf(o.key)}</span>
                   {used || late ? (
-                    <label className="order-last flex w-full items-center gap-1.5 pl-7 text-xs text-muted-foreground sm:order-none sm:w-auto sm:pl-0">
+                    <label className="order-last flex w-full items-center gap-1.5 pl-7 text-xs text-muted-foreground @md:order-none @md:w-auto @md:pl-0">
                       <span>Done</span>
                       <input
                         type="date"
@@ -141,7 +141,7 @@ export function SkillOverridesField({
                     </label>
                   ) : null}
                   {!used ? (
-                    <span className="order-last w-full pl-7 text-xs text-muted-foreground sm:order-none sm:w-auto sm:pl-0">{why}</span>
+                    <span className="order-last w-full pl-7 text-xs text-muted-foreground @md:order-none @md:w-auto @md:pl-0">{why}</span>
                   ) : null}
                   <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${labelOf(o.key)}`} onClick={() => remove(o.key)}>
                     <X className="size-4" aria-hidden="true" />

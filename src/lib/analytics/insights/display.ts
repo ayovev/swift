@@ -18,6 +18,21 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const MINUS = "−";
 
 const monthOf = (iso: string): string => MONTHS[Number(iso.slice(5, 7)) - 1] as string;
+/**
+ * A workout title as a PR line prints it. SugarWOD keeps a title as typed, so a benchmark can be "GRACE" in one place and "Grace" in
+ * another, and a list that mixes both reads as two kinds of thing. A title with no lowercase letter at all is set in title case; one
+ * the athlete typed with any lowercase is left exactly as logged.
+ */
+export function displayPrTitle(title: string): string {
+  // Inter draws "5 x 3" as "5 × 3", so an x between numbers is not a lowercase letter here.
+  const letters = title.replace(/(\d\s*)x(?=\s*\d)/g, "$1");
+  if (!/[A-Z]/.test(letters) || /[a-z]/.test(letters)) return title;
+  return title
+    .toLowerCase()
+    .replace(/(^|[\s(/-])([a-z])/g, (_m, edge: string, c: string) => edge + c.toUpperCase())
+    .replace(/(\d\s*)X(?=\s*\d)/g, "$1x");
+}
+
 export const monthYear = (iso: string): string => `${monthOf(iso)} ${iso.slice(0, 4)}`;
 
 /** "Aug 2026" inside one month, "Mar to Aug 2026" inside one year, "Mar 2024 to Mar 2025" across years. */
@@ -73,6 +88,8 @@ function formatBare(subject: ProgressSubject, session: ProgressSession): string 
 
 export interface VerdictText {
   windows: string;
+  /** The same two windows, one per entry: how many sessions each holds and the months they span. A sheet prints them on lines of their own. */
+  windowParts: { count: number; span: string }[];
   change: string;
   /** "Recent sessions span 26 months (Jan 2024 to Mar 2026)." when the recent window is long, else null. */
   longGap: string | null;
@@ -82,7 +99,12 @@ export interface VerdictText {
 export function verdictText(subject: ProgressSubject, v: ProgressVerdict): VerdictText {
   const first = (list: ProgressSession[]): string => (list[0] as ProgressSession).date;
   const last = (list: ProgressSession[]): string => (list[list.length - 1] as ProgressSession).date;
-  const windows = `Last ${v.window}: ${monthSpan(first(v.recent), last(v.recent))} · Previous ${v.window}: ${monthSpan(first(v.previous), last(v.previous))}`;
+  const windowParts = [
+    { count: v.window, span: monthSpan(first(v.recent), last(v.recent)) },
+    { count: v.window, span: monthSpan(first(v.previous), last(v.previous)) },
+  ];
+  const [recentWindow, previousWindow] = windowParts as [(typeof windowParts)[number], (typeof windowParts)[number]];
+  const windows = `Last ${recentWindow.count}: ${recentWindow.span} · Previous ${previousWindow.count}: ${previousWindow.span}`;
   const a = formatBare(subject, v.previousBest);
   const b = formatBare(subject, v.recentBest);
   let change: string;
@@ -107,7 +129,7 @@ export function verdictText(subject: ProgressSubject, v: ProgressVerdict): Verdi
   }
   const months = Math.round(v.recentSpanDays / 30.4375);
   const longGap = v.recentSpanDays > PV_LONG_GAP_DAYS ? `Recent sessions span ${months} months (${monthSpan(first(v.recent), last(v.recent))}).` : null;
-  return { windows, change, longGap };
+  return { windows, windowParts, change, longGap };
 }
 
 /**

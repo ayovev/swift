@@ -132,6 +132,7 @@ a phone.
       Two windows in one panel made the mix and the attendance hard to read together.
     - The current month is not hatched here: a partial month's split is a share, not an amount, so it is as valid as
       a full month's. Its tooltip still says "so far".
+    - The split prints whole numbers that add to 100 (`wholeShares`), the same figures the Training mix report prints for a month both cover completely (R-57 in `docs/reports.md`). The report does hatch a partial month, because its period can cut one at either end.
     - No most-trained (or least-trained) domain list. It was tried and removed; domain detail lives in Training.
 34. A month with no classified workout has no bar. With none in all 12 months, the chart is replaced by *"No
     classified workouts in the last 12 months."*

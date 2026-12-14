@@ -10,7 +10,6 @@ export type DateRangePreset =
   | "last_1_month"
   | "last_3_months"
   | "last_6_months"
-  | "last_9_months"
   | "last_year"
   | "all_time"
   | "custom";
@@ -33,13 +32,20 @@ export const PRESET_OPTIONS: PresetOption[] = [
   { id: "last_1_month", label: "Last month", months: 1 },
   { id: "last_3_months", label: "Last 3 months", months: 3 },
   { id: "last_6_months", label: "Last 6 months", months: 6 },
-  { id: "last_9_months", label: "Last 9 months", months: 9 },
   { id: "last_year", label: "Last year", months: 12 },
 ];
 
 /**
+ * A preset id read back from storage, as a preset that still exists. A saved choice outlives the build that wrote it ("last_9_months" was
+ * removed), and an id with no option would restore a range of nothing under a button that is not there, so it reads as All time.
+ */
+export function restorePreset(stored: string): DateRangePreset {
+  return stored === "custom" || PRESET_OPTIONS.some((o) => o.id === stored) ? (stored as DateRangePreset) : "all_time";
+}
+
+/**
  * Whether the uploaded log's own span (not "today") actually covers this
- * preset's window — e.g. a 4-month-old log can't meaningfully offer "Last 9
+ * preset's window — e.g. a 4-month-old log can't meaningfully offer "Last 6
  * months" even though the preset itself is always computable. All-time
  * (`months: null`) is always available.
  */
