@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BRAND_FILES, markExample, markFromLockup } from "../src/brandFiles";
 
@@ -43,5 +43,28 @@ describe("brand files", () => {
     expect(recolored).not.toContain("#EB3B2B");
     expect(recolored).toContain('aria-hidden="true"');
     expect(markExample({ stretch: true, size: 64 })).toContain('preserveAspectRatio="none"');
+  });
+});
+
+/**
+ * The page itself, as built: it types the colors' codes out and offers each file by hand, so neither can follow a change to the
+ * files on its own. `npm test` builds the site before these run.
+ */
+describe("the built Brand page", () => {
+  const pagePath = new URL("../dist/brand/index.html", import.meta.url);
+  if (!existsSync(pagePath)) throw new Error("dist/ is missing: run `npm test`, which builds the site first.");
+  const page = readFileSync(pagePath, "utf8");
+
+  it("prints exactly the colors the lockup files are drawn in", () => {
+    const fills = (svg: string): string[] => [...svg.matchAll(/fill="(#[0-9a-fA-F]{6})"/g)].map((m) => m[1]!.toUpperCase());
+    const drawn = new Set([...fills(appFile("src/assets/wordmark-dark.svg")), ...fills(appFile("src/assets/wordmark-light.svg"))]);
+    const printed = new Set([...page.matchAll(/>(#[0-9A-F]{6})</g)].map((m) => m[1]!));
+    expect(drawn.size).toBe(3);
+    expect([...printed].sort()).toEqual([...drawn].sort());
+  });
+
+  it("offers every file as a download, once", () => {
+    const offered = [...page.matchAll(/<a href="\/brand\/([^"]+)" download\b/g)].map((m) => m[1]!);
+    expect(offered.sort()).toEqual(BRAND_FILES.map((f) => f.name).sort());
   });
 });
