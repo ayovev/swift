@@ -779,6 +779,7 @@ added after the app initially held everything in memory only.
   so the one write in `viewPreferencesStorage.ts` never observes one without the other. A Dayjs
   instance also doesn't survive IndexedDB's structured clone with its prototype methods intact,
   so a custom range's dates are stored as ISO strings and rehydrated with `dayjs(...)` on load.
+  A saved preset id outlives the build that wrote it, so restore reads it through `restorePreset()` (`dateRange.ts`): an id no longer in `PRESET_OPTIONS` ("Last 9 months" was removed) opens as All time, never as a range under a button that is gone. Removing a preset means that fallback already covers it; do not add a migration.
 - **Clear point**: `reset()` calls `idbClearAll()` alongside its existing state resets. This
   isn't just UX — without it, "Start over" would only reset in-memory state, and a reload would
   silently restore the data the button just appeared to discard. This also clears `range` and
