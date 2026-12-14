@@ -17,25 +17,35 @@ import { sourceNames } from "../sources";
  * light or dark ground in both modes, because each file is made for one of them.
  */
 
-type Tile = { file: BrandFileName; label: string; alt: string; ground: "light" | "dark" | "muted"; also?: BrandFileName };
+/*
+ * Each tile is one file and the whole tile is its download link, picture and label together: the picture is what a reader
+ * reaches for, and a small "SVG" link at the end of a caption was a 20px target away from it. So the app icon is two
+ * tiles, one per format, rather than one tile with two links. The picture is decorative inside the link (alt=""), which
+ * the label names.
+ */
+type Tile = { file: BrandFileName; label: string; ground: "light" | "dark"; kind: "lockup" | "mark" | "icon" };
 
 const lockups: Tile[] = [
-  { file: "swift-lockup-ink.svg", label: "Lockup, for light backgrounds", alt: "Swift lockup in ink", ground: "light" },
-  { file: "swift-lockup-white.svg", label: "Lockup, for dark backgrounds", alt: "Swift lockup in white", ground: "dark" },
+  { file: "swift-lockup-ink.svg", label: "Lockup, for light backgrounds", ground: "light", kind: "lockup" },
+  { file: "swift-lockup-white.svg", label: "Lockup, for dark backgrounds", ground: "dark", kind: "lockup" },
 ];
 const marks: Tile[] = [
-  { file: "swift-mark-ink.svg", label: "Mark, ink", alt: "Swift mark in ink", ground: "light" },
-  { file: "swift-mark-white.svg", label: "Mark, white", alt: "Swift mark in white", ground: "dark" },
-  { file: "swift-app-icon.svg", label: "App icon", alt: "Swift app icon", ground: "muted", also: "swift-app-icon-512.png" },
+  { file: "swift-mark-ink.svg", label: "Mark, ink", ground: "light", kind: "mark" },
+  { file: "swift-mark-white.svg", label: "Mark, white", ground: "dark", kind: "mark" },
+  { file: "swift-app-icon.svg", label: "App icon", ground: "light", kind: "icon" },
+  { file: "swift-app-icon-512.png", label: "App icon", ground: "light", kind: "icon" },
 ];
 
-const ground = {
-  light: "bg-white",
-  dark: "bg-[#201e1d]",
-  muted: "bg-muted",
+/* Fixed in both modes: each file is made for one ground. The app icon is a dark tile, so it sits on the light ground. */
+const ground = { light: "bg-white", dark: "bg-[#201e1d]" } as const;
+
+const picture = {
+  lockup: "h-10 w-auto sm:h-12",
+  mark: "h-13 w-auto sm:h-16",
+  icon: "size-18 rounded-[16px] sm:size-20 sm:rounded-[18px]",
 } as const;
 
-const fileType = (name: BrandFileName): string => (name.endsWith(".png") ? "PNG 512" : "SVG");
+const fileType = (name: BrandFileName): string => (name.endsWith(".png") ? "PNG, 512 px" : "SVG");
 
 const colors = [
   { name: "Ink", hex: "#201E1D", swatch: "bg-[#201e1d]", use: "The mark on light backgrounds, and the app icon's tile" },
@@ -46,11 +56,11 @@ const colors = [
 const space = [
   {
     term: "Clear space",
-    line: "Leave free space around the lockup equal to the gap between the mark and SWIFT, on every side. Nothing else sits inside it.",
+    line: "Leave free space around the lockup equal to the gap between the mark and SWIFT, marked x, on every side. Nothing else sits inside it.",
   },
   {
     term: "Size",
-    line: "One drawing at every size. The mark alone holds up at 16 px, where the favicon's point grows so it stays visible.",
+    line: "One drawing at every size. The mark works down to 16 px.",
   },
   {
     term: "Beside a gym's logo",
@@ -58,11 +68,12 @@ const space = [
   },
 ];
 
+/* Each caption starts with "Don't", next to its cross: a cross alone in a card's top corner read as a close button. */
 const donts = [
-  { caption: "Recolor the point, or the mark", art: markExample({ point: "#2563eb", size: 64 }), busy: false, retyped: false },
-  { caption: "Stretch, slant or rotate it", art: markExample({ stretch: true, size: 64 }), busy: false, retyped: false },
-  { caption: "Retype SWIFT in another font", art: markExample({ size: 40 }), busy: false, retyped: true },
-  { caption: "Place it on a busy or low-contrast background", art: markExample({ size: 64 }), busy: true, retyped: false },
+  { caption: "recolor the point, or the mark", art: markExample({ point: "#2563eb", size: 64 }), busy: false, retyped: false },
+  { caption: "stretch, slant or rotate it", art: markExample({ stretch: true, size: 64 }), busy: false, retyped: false },
+  { caption: "retype SWIFT in another font", art: markExample({ size: 40 }), busy: false, retyped: true },
+  { caption: "place it on a busy or low-contrast background", art: markExample({ size: 64 }), busy: true, retyped: false },
 ];
 
 const writing = [
@@ -75,7 +86,7 @@ const writing = [
 ];
 
 const cross =
-  '<svg viewBox="0 0 24 24" aria-hidden="true" class="size-5"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+  '<svg viewBox="0 0 24 24" aria-hidden="true" class="mt-0.5 size-4 shrink-0"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
 ---
 
 <Base
@@ -91,42 +102,47 @@ const cross =
     <ul class="grid gap-5 sm:grid-cols-2 sm:gap-4">
       {
         lockups.map((tile) => (
-          <li class="flex flex-col gap-3">
-            <div class:list={["flex h-36 items-center justify-center rounded-xl border border-border sm:h-48", ground[tile.ground]]}>
-              <img src={brandFileHref(tile.file)} alt={tile.alt} class="h-10 w-auto sm:h-12" />
-            </div>
-            <p class="flex justify-between gap-3 text-sm">
-              <span>{tile.label}</span>
-              <a href={brandFileHref(tile.file)} download class="underline underline-offset-4 hover:decoration-2">
-                SVG<span class="sr-only">, {tile.label.toLowerCase()}</span>
-              </a>
-            </p>
+          <li>
+            <a href={brandFileHref(tile.file)} download class="group flex flex-col gap-3 rounded-xl">
+              <span
+                class:list={[
+                  "flex h-36 items-center justify-center rounded-xl border border-border transition-colors group-hover:border-foreground sm:h-48",
+                  ground[tile.ground],
+                ]}
+              >
+                <img src={brandFileHref(tile.file)} alt="" class={picture[tile.kind]} />
+              </span>
+              <span class="flex justify-between gap-3 text-sm">
+                <span>{tile.label}<span class="sr-only">,</span></span>
+                <span class="underline underline-offset-4 group-hover:decoration-2">
+                  {fileType(tile.file)}<span aria-hidden="true"> ↓</span>
+                </span>
+              </span>
+            </a>
           </li>
         ))
       }
     </ul>
-    <ul class="mt-5 grid grid-cols-2 gap-x-3 gap-y-5 sm:mt-4 sm:grid-cols-3 sm:gap-4">
+    <ul class="mt-5 grid grid-cols-2 gap-x-3 gap-y-5 sm:mt-4 sm:grid-cols-4 sm:gap-4">
       {
         marks.map((tile) => (
-          <li class:list={["flex flex-col gap-3", tile.also && "col-span-2 sm:col-span-1"]}>
-            <div class:list={["flex h-32 items-center justify-center rounded-xl border border-border sm:h-40", ground[tile.ground]]}>
-              <img
-                src={brandFileHref(tile.file)}
-                alt={tile.alt}
-                class:list={[tile.also ? "size-20 rounded-[18px] sm:size-22" : "h-13 w-auto sm:h-16"]}
-              />
-            </div>
-            <p class="flex justify-between gap-2 text-sm">
-              <span>{tile.label}</span>
-              <span class="flex gap-3">
-                {[tile.file, ...(tile.also ? [tile.also] : [])].map((file) => (
-                  <a href={brandFileHref(file)} download class="underline underline-offset-4 hover:decoration-2">
-                    {fileType(file)}
-                    <span class="sr-only">, {tile.label.toLowerCase()}</span>
-                  </a>
-                ))}
+          <li>
+            <a href={brandFileHref(tile.file)} download class="group flex flex-col gap-3 rounded-xl">
+              <span
+                class:list={[
+                  "flex h-32 items-center justify-center rounded-xl border border-border transition-colors group-hover:border-foreground sm:h-40",
+                  ground[tile.ground],
+                ]}
+              >
+                <img src={brandFileHref(tile.file)} alt="" class={picture[tile.kind]} />
               </span>
-            </p>
+              <span class="flex flex-wrap justify-between gap-x-2 text-sm">
+                <span>{tile.label}<span class="sr-only">,</span></span>
+                <span class="underline underline-offset-4 group-hover:decoration-2">
+                  {fileType(tile.file)}<span aria-hidden="true"> ↓</span>
+                </span>
+              </span>
+            </a>
           </li>
         ))
       }
@@ -162,17 +178,36 @@ const cross =
 
   <Section label="Space and size" id="space">
     <div class="flex flex-col gap-8 lg:flex-row lg:items-center lg:gap-12">
-      <div class="flex h-44 items-center justify-center rounded-xl border border-border bg-white sm:h-64 lg:flex-1">
+      {/*
+        The clear space drawn to its rule. --u is one unit of the lockup's 64-unit grid (1px at the 64px lockup, 41/64 on a
+        phone). The mark is 48 units wide and SWIFT starts 28 units after it, so the gap and the padding are both 28 units:
+        two brackets of that width, each marked x, one under the gap and one under the left padding.
+      */}
+      <figure class="flex h-48 items-center justify-center rounded-xl border border-border bg-white text-[#201e1d] sm:h-64 lg:flex-1">
         <div
-          class="bg-[repeating-linear-gradient(45deg,transparent_0_6px,rgb(0_0_0/0.05)_6px_7px)] p-[18px] outline outline-1 outline-dashed outline-neutral-500 sm:p-7"
+          class="relative bg-[repeating-linear-gradient(45deg,transparent_0_6px,rgb(0_0_0/0.05)_6px_7px)] p-[calc(var(--u)*28)] outline outline-1 outline-dashed outline-neutral-500 [--u:0.640625px] sm:[--u:1px]"
         >
           <img
             src={brandFileHref("swift-lockup-ink.svg")}
-            alt="Swift lockup inside its clear space, which is shaded and outlined"
-            class="block h-[41px] w-auto bg-white sm:h-16"
+            alt="The Swift lockup inside its clear space. The space on each side is as wide as the gap between the mark and SWIFT, and both are marked x."
+            class="block h-[calc(var(--u)*64)] w-auto bg-white"
           />
+          {
+            [0, 28 + 48].map((left) => (
+              <span
+                aria-hidden="true"
+                class:list={[
+                  "absolute top-[calc(var(--u)*93)] flex w-[calc(var(--u)*28)] flex-col items-center",
+                  left === 0 ? "left-0" : "left-[calc(var(--u)*76)]",
+                ]}
+              >
+                <span class="block h-1 w-full border-x border-b border-current" />
+                <span class="mt-px font-mono text-[10px] leading-none">x</span>
+              </span>
+            ))
+          }
         </div>
-      </div>
+      </figure>
       <dl class="flex flex-col gap-5 lg:flex-1">
         {
           space.map((item) => (
@@ -194,19 +229,17 @@ const cross =
             <figure class="flex flex-col gap-3">
               <div
                 class:list={[
-                  "relative flex h-30 items-center justify-center gap-2 rounded-xl border border-border sm:h-38",
-                  item.busy
-                    ? "bg-[repeating-linear-gradient(135deg,#8a8a8a_0_10px,#3d3d3d_10px_20px)] text-white"
-                    : "bg-white text-neutral-500",
+                  "flex h-30 items-center justify-center gap-2 rounded-xl border border-border sm:h-38",
+                  item.busy ? "bg-[repeating-linear-gradient(135deg,#8a8a8a_0_10px,#3d3d3d_10px_20px)]" : "bg-white",
                 ]}
               >
                 <Fragment set:html={item.art} />
-                {item.retyped && <span class="font-serif text-2xl text-[#201e1d] italic sm:text-3xl">Swift</span>}
-                <span class="absolute right-2.5 top-2.5">
-                  <Fragment set:html={cross} />
-                </span>
+                {item.retyped && <span aria-hidden="true" class="font-serif text-2xl text-[#201e1d] italic sm:text-3xl">Swift</span>}
               </div>
-              <figcaption class="text-sm leading-snug">{item.caption}</figcaption>
+              <figcaption class="flex gap-1.5 text-sm leading-snug">
+                <Fragment set:html={cross} />
+                <span><span class="font-semibold">Don't</span> {item.caption}</span>
+              </figcaption>
             </figure>
           </li>
         ))
