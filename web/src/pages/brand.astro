@@ -1,0 +1,234 @@
+---
+import Base from "../layouts/Base.astro";
+import Closing from "../components/Closing.astro";
+import PageHeading from "../components/PageHeading.astro";
+import Section from "../components/Section.astro";
+import { brandFileHref, markExample, type BrandFileName } from "../brandFiles";
+import { NOT_AFFILIATED } from "../site";
+import { sourceNames } from "../sources";
+
+/*
+ * The public short form of the Swift Brand Guidelines (a design canvas outside this repo, which keeps the construction and
+ * the reasons). Only what someone placing the mark needs: the files, the three colors, space and size, what not to do and
+ * how to write the name. Every fact here is also in CLAUDE.md's "Architecture: branding"; change the two together.
+ *
+ * The page stays monotone like the rest of the site. The only color is the mark's own LED red, inside the files, and the
+ * color swatches and the "Please don't" examples, which show colors as the subject. Tiles that show a file keep a fixed
+ * light or dark ground in both modes, because each file is made for one of them.
+ */
+
+type Tile = { file: BrandFileName; label: string; alt: string; ground: "light" | "dark" | "muted"; also?: BrandFileName };
+
+const lockups: Tile[] = [
+  { file: "swift-lockup-ink.svg", label: "Lockup, for light backgrounds", alt: "Swift lockup in ink", ground: "light" },
+  { file: "swift-lockup-white.svg", label: "Lockup, for dark backgrounds", alt: "Swift lockup in white", ground: "dark" },
+];
+const marks: Tile[] = [
+  { file: "swift-mark-ink.svg", label: "Mark, ink", alt: "Swift mark in ink", ground: "light" },
+  { file: "swift-mark-white.svg", label: "Mark, white", alt: "Swift mark in white", ground: "dark" },
+  { file: "swift-app-icon.svg", label: "App icon", alt: "Swift app icon", ground: "muted", also: "swift-app-icon-512.png" },
+];
+
+const ground = {
+  light: "bg-white",
+  dark: "bg-[#201e1d]",
+  muted: "bg-muted",
+} as const;
+
+const fileType = (name: BrandFileName): string => (name.endsWith(".png") ? "PNG 512" : "SVG");
+
+const colors = [
+  { name: "Ink", hex: "#201E1D", swatch: "bg-[#201e1d]", use: "The mark on light backgrounds, and the app icon's tile" },
+  { name: "White", hex: "#FFFFFF", swatch: "bg-white", use: "The mark on dark backgrounds" },
+  { name: "LED red", hex: "#EB3B2B", swatch: "bg-[#eb3b2b]", use: "The decimal point, in every file and on every background" },
+];
+
+const space = [
+  {
+    term: "Clear space",
+    line: "Leave free space around the lockup equal to the gap between the mark and SWIFT, on every side. Nothing else sits inside it.",
+  },
+  {
+    term: "Size",
+    line: "One drawing at every size. The mark alone holds up at 16 px, where the favicon's point grows so it stays visible.",
+  },
+  {
+    term: "Beside a gym's logo",
+    line: "Put the two side by side with clear space between them, as the app does in a coach's reports. Never merge them into one.",
+  },
+];
+
+const donts = [
+  { caption: "Recolor the point, or the mark", art: markExample({ point: "#2563eb", size: 64 }), busy: false, retyped: false },
+  { caption: "Stretch, slant or rotate it", art: markExample({ stretch: true, size: 64 }), busy: false, retyped: false },
+  { caption: "Retype SWIFT in another font", art: markExample({ size: 40 }), busy: false, retyped: true },
+  { caption: "Place it on a busy or low-contrast background", art: markExample({ size: 64 }), busy: true, retyped: false },
+];
+
+const writing = [
+  { term: "The name", line: "Swift, with a capital S, in a sentence. SWIFT in capitals appears only in the logo." },
+  {
+    term: "What it does",
+    line: `Swift reads the files athletes export from ${sourceNames()}, in the browser. It reads files; it doesn't integrate with those apps.`,
+  },
+  { term: "Other companies", line: NOT_AFFILIATED },
+];
+
+const cross =
+  '<svg viewBox="0 0 24 24" aria-hidden="true" class="size-5"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+---
+
+<Base
+  title="Brand"
+  description="The Swift mark, its files and the few rules for using it: the lockup and mark to download, the three colors, clear space and how to write the name."
+>
+  <PageHeading
+    title="Brand"
+    lead="The Swift mark, its files and the few rules for using it. A seven-segment 5, the digit on the gym clock, with its decimal point lit."
+  />
+
+  <Section label="Files" id="files">
+    <ul class="grid gap-5 sm:grid-cols-2 sm:gap-4">
+      {
+        lockups.map((tile) => (
+          <li class="flex flex-col gap-3">
+            <div class:list={["flex h-36 items-center justify-center rounded-xl border border-border sm:h-48", ground[tile.ground]]}>
+              <img src={brandFileHref(tile.file)} alt={tile.alt} class="h-10 w-auto sm:h-12" />
+            </div>
+            <p class="flex justify-between gap-3 text-sm">
+              <span>{tile.label}</span>
+              <a href={brandFileHref(tile.file)} download class="underline underline-offset-4 hover:decoration-2">
+                SVG<span class="sr-only">, {tile.label.toLowerCase()}</span>
+              </a>
+            </p>
+          </li>
+        ))
+      }
+    </ul>
+    <ul class="mt-5 grid grid-cols-2 gap-x-3 gap-y-5 sm:mt-4 sm:grid-cols-3 sm:gap-4">
+      {
+        marks.map((tile) => (
+          <li class:list={["flex flex-col gap-3", tile.also && "col-span-2 sm:col-span-1"]}>
+            <div class:list={["flex h-32 items-center justify-center rounded-xl border border-border sm:h-40", ground[tile.ground]]}>
+              <img
+                src={brandFileHref(tile.file)}
+                alt={tile.alt}
+                class:list={[tile.also ? "size-20 rounded-[18px] sm:size-22" : "h-13 w-auto sm:h-16"]}
+              />
+            </div>
+            <p class="flex justify-between gap-2 text-sm">
+              <span>{tile.label}</span>
+              <span class="flex gap-3">
+                {[tile.file, ...(tile.also ? [tile.also] : [])].map((file) => (
+                  <a href={brandFileHref(file)} download class="underline underline-offset-4 hover:decoration-2">
+                    {fileType(file)}
+                    <span class="sr-only">, {tile.label.toLowerCase()}</span>
+                  </a>
+                ))}
+              </span>
+            </p>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="mt-5 text-sm text-muted-foreground">These are the files the app itself uses.</p>
+  </Section>
+
+  <Section label="Color" id="color">
+    <p class="max-w-2xl text-xl leading-snug tracking-tight">
+      Black and white, and one fixed red for the point. The red is never used for anything else.
+    </p>
+    <ul class="mt-6 border-t border-border sm:mt-8 sm:grid sm:grid-cols-3 sm:gap-4 sm:border-t-0">
+      {
+        colors.map((color) => (
+          <li class="flex items-center gap-4 border-b border-border py-3.5 sm:block sm:overflow-hidden sm:rounded-xl sm:border sm:p-0">
+            <span
+              class:list={[
+                "block size-14 shrink-0 rounded-lg border border-border sm:h-24 sm:w-full sm:rounded-none sm:border-0 sm:border-b",
+                color.swatch,
+              ]}
+            />
+            <span class="flex flex-col gap-0.5 sm:px-4 sm:py-3.5">
+              <span class="text-sm font-semibold">
+                {color.name} <span class="font-mono text-[13px] font-normal">{color.hex}</span>
+              </span>
+              <span class="text-[13px] leading-snug text-muted-foreground">{color.use}</span>
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </Section>
+
+  <Section label="Space and size" id="space">
+    <div class="flex flex-col gap-8 lg:flex-row lg:items-center lg:gap-12">
+      <div class="flex h-44 items-center justify-center rounded-xl border border-border bg-white sm:h-64 lg:flex-1">
+        <div
+          class="bg-[repeating-linear-gradient(45deg,transparent_0_6px,rgb(0_0_0/0.05)_6px_7px)] p-[18px] outline outline-1 outline-dashed outline-neutral-500 sm:p-7"
+        >
+          <img
+            src={brandFileHref("swift-lockup-ink.svg")}
+            alt="Swift lockup inside its clear space, which is shaded and outlined"
+            class="block h-[41px] w-auto bg-white sm:h-16"
+          />
+        </div>
+      </div>
+      <dl class="flex flex-col gap-5 lg:flex-1">
+        {
+          space.map((item) => (
+            <div>
+              <dt class="font-semibold">{item.term}</dt>
+              <dd class="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">{item.line}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </Section>
+
+  <Section label="Please don't" id="dont">
+    <ul class="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-4 sm:gap-4">
+      {
+        donts.map((item) => (
+          <li>
+            <figure class="flex flex-col gap-3">
+              <div
+                class:list={[
+                  "relative flex h-30 items-center justify-center gap-2 rounded-xl border border-border sm:h-38",
+                  item.busy
+                    ? "bg-[repeating-linear-gradient(135deg,#8a8a8a_0_10px,#3d3d3d_10px_20px)] text-white"
+                    : "bg-white text-neutral-500",
+                ]}
+              >
+                <Fragment set:html={item.art} />
+                {item.retyped && <span class="font-serif text-2xl text-[#201e1d] italic sm:text-3xl">Swift</span>}
+                <span class="absolute right-2.5 top-2.5">
+                  <Fragment set:html={cross} />
+                </span>
+              </div>
+              <figcaption class="text-sm leading-snug">{item.caption}</figcaption>
+            </figure>
+          </li>
+        ))
+      }
+    </ul>
+  </Section>
+
+  <Section label="Writing about Swift" id="writing">
+    <dl class="border-t border-border">
+      {
+        writing.map((item) => (
+          <div class="border-b border-border py-5 sm:grid sm:grid-cols-[15rem_minmax(0,1fr)] sm:gap-6">
+            <dt class="font-semibold">{item.term}</dt>
+            <dd class="mt-1.5 leading-relaxed text-muted-foreground sm:mt-0">{item.line}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </Section>
+
+  <Closing
+    text="Ask before you use the mark in a way this page doesn't show."
+    primary={{ href: "/contact", label: "Get in touch" }}
+  />
+</Base>

@@ -41,6 +41,7 @@ describe("built pages", () => {
       "/404",
       "/about",
       "/athletes",
+      "/brand",
       "/coaches",
       "/contact",
       "/export",
@@ -76,9 +77,11 @@ describe("built pages", () => {
     expect(decode(html)).toContain(NOT_AFFILIATED);
   });
 
-  it.each(pages)("$path links only to pages that exist", ({ html }) => {
+  it.each(pages)("$path links only to pages and files that exist", ({ html }) => {
     const internal = [...html.matchAll(/<a\b[^>]*\shref="(\/[^"#?]*)/g)].map((m) => m[1]!.replace(/\/$/, "") || "/");
-    expect(internal.filter((href) => !routes.has(href))).toEqual([]);
+    // A download (the Brand page's files) is a built file, not a page.
+    const exists = (href: string): boolean => routes.has(href) || (/\.\w+$/.test(href) && existsSync(join(DIST, href)));
+    expect(internal.filter((href) => !exists(href))).toEqual([]);
   });
 
   it("gives the contact address on the Contact and Privacy pages", () => {

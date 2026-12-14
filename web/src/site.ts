@@ -91,6 +91,7 @@ export const FOOTER_GROUPS = [
     links: [
       { href: "/about", label: "About" },
       { href: "/faq", label: "FAQ" },
+      { href: "/brand", label: "Brand" },
       { href: "/contact", label: "Contact" },
     ],
   },
