@@ -10,7 +10,8 @@ import { sourceNames } from "../sources";
 /*
  * The public short form of the Swift Brand Guidelines (a design canvas outside this repo, which keeps the construction and
  * the reasons). Only what someone placing the mark needs: the files, the three colors, space and size, what not to do and
- * how to write the name. Every fact here is also in CLAUDE.md's "Architecture: branding"; change the two together.
+ * how to write the name. The facts about the mark itself are also in CLAUDE.md's "Architecture: branding"; change the two
+ * together. The usage rules (a colored background, writing the name) were set for this page and belong in the canvas too.
  *
  * The page stays monotone like the rest of the site. The only color is the mark's own LED red, inside the files, and the
  * color swatches and the "Please don't" examples, which show colors as the subject. Tiles that show a file keep a fixed
@@ -36,6 +37,8 @@ const marks: Tile[] = [
   { file: "swift-app-icon-512.png", label: "App icon", ground: "light", kind: "icon" },
 ];
 
+/* A hover is a ring outside the tile, not a border color: an ink
+ * border vanished on the dark tile in light mode, and a white one on the white tiles in dark mode. */
 /* Fixed in both modes: each file is made for one ground. The app icon is a dark tile, so it sits on the light ground. */
 const ground = { light: "bg-white", dark: "bg-[#201e1d]" } as const;
 
@@ -108,7 +111,7 @@ const cross =
             <a href={brandFileHref(tile.file)} download class="group flex flex-col gap-3 rounded-xl">
               <span
                 class:list={[
-                  "flex h-36 items-center justify-center rounded-xl border border-border transition-colors group-hover:border-foreground sm:h-48",
+                  "flex h-36 items-center justify-center rounded-xl border border-border transition-shadow group-hover:ring-2 group-hover:ring-foreground group-hover:ring-offset-2 group-hover:ring-offset-background sm:h-48",
                   ground[tile.ground],
                 ]}
               >
@@ -132,7 +135,7 @@ const cross =
             <a href={brandFileHref(tile.file)} download class="group flex flex-col gap-3 rounded-xl">
               <span
                 class:list={[
-                  "flex h-32 items-center justify-center rounded-xl border border-border transition-colors group-hover:border-foreground sm:h-40",
+                  "flex h-32 items-center justify-center rounded-xl border border-border transition-shadow group-hover:ring-2 group-hover:ring-foreground group-hover:ring-offset-2 group-hover:ring-offset-background sm:h-40",
                   ground[tile.ground],
                 ]}
               >
@@ -176,6 +179,13 @@ const cross =
         ))
       }
     </ul>
+    <div class="mt-8 max-w-2xl">
+      <p class="font-semibold">On a colored background</p>
+      <p class="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">
+        Use the ink or the white version, whichever stands out more. Avoid backgrounds close to the point's red, where the
+        point disappears.
+      </p>
+    </div>
   </Section>
 
   <Section label="Space and size" id="space">
@@ -236,7 +246,7 @@ const cross =
                 ]}
               >
                 <Fragment set:html={item.art} />
-                {item.retyped && <span aria-hidden="true" class="font-serif text-2xl text-[#201e1d] italic sm:text-3xl">Swift</span>}
+                {item.retyped && <span aria-hidden="true" class="font-serif text-xl text-[#201e1d] italic sm:text-2xl">SWIFT</span>}
               </div>
               <figcaption class="flex gap-1.5 text-sm leading-snug">
                 <Fragment set:html={cross} />
