@@ -1,29 +1,21 @@
 import dayjs from "dayjs";
-import { Square, SquareCheckBig, SquareMinus } from "lucide-react";
+import { Square, SquareCheckBig } from "lucide-react";
 import { modalityKeyLabel } from "@/components/dashboard/charts/chartUtils";
-import { SKILL_LEVEL_LABEL, highestNewSkills, type CheckState, type SkillGroup, type SkillResult, type SkillsData } from "@/lib/analytics/skills";
+import { HEADLINE_FIGURE_CLASS, HEADLINE_LABEL_CLASS } from "./reportShared";
+import { SKILL_LEVEL_LABEL, highestNewSkills, type SkillGroup, type SkillResult, type SkillsData } from "@/lib/analytics/skills";
 
 const day = (iso: string): string => dayjs(iso).format("MMM D, YYYY");
 
 /**
- * A mark that never rests on color: a checked box and "Done", an empty one and "Not yet", and for a skill with variants a box with a dash
- * and "Partly done" when some but not all of its variants are checked. A skill with variants is only a summary of them. The dash is amber
- * (`--partial`), not the accent, so it reads apart from the checked box at a glance and a brand color never makes it look done.
+ * A mark that never rests on color: a checked box and "Done", or an empty one and "Not yet". Only a box that counts gets one: a skill with
+ * variants is a sub-header over its variants (`SkillRow`), because a box on it was a ninth of the rows that no count included.
  */
-function Mark({ state }: { state: CheckState }) {
-  if (state === "all") {
+function Mark({ done }: { done: boolean }) {
+  if (done) {
     return (
       <span className="inline-flex items-center text-accent-link">
         <SquareCheckBig className="size-4" aria-hidden="true" />
         <span className="sr-only">Done</span>
-      </span>
-    );
-  }
-  if (state === "some") {
-    return (
-      <span className="inline-flex items-center text-partial">
-        <SquareMinus className="size-4" aria-hidden="true" />
-        <span className="sr-only">Partly done</span>
       </span>
     );
   }
@@ -35,15 +27,21 @@ function Mark({ state }: { state: CheckState }) {
   );
 }
 
-/** One skill's row: its name, level, marks and the workout (or the coach's claim) behind it. A variant is indented under its skill. */
+/**
+ * One row: a box, the skill's name, its movement level, and the date of the first workout (or the coach's claim) behind it. A variant is
+ * indented under its skill. A skill that has variants is not a box of its own but a sub-header over them with "2 of 3 variants", so every
+ * box on the sheet is one unit in the counts ("25 of 31" and 31 boxes) and the variants carry the dates and the "New" chip.
+ */
 function SkillRow({ r, child = false }: { r: SkillResult; child?: boolean }) {
+  const parent = r.children.length > 0;
   const variantsDone = r.children.filter((c) => c.through).length;
+  const level = SKILL_LEVEL_LABEL[r.skill.level];
   return (
-    <tr className="report-row border-b border-border align-top" data-testid={child ? "skill-variant" : undefined}>
-      <td className="py-1.5 pr-2 text-center"><Mark state={r.throughState} /></td>
+    <tr className={`report-row border-b border-border align-top ${parent ? "bg-muted/50" : ""}`} data-testid={child ? "skill-variant" : parent ? "skill-parent" : undefined}>
+      <td className="py-1.5 pr-2 text-center">{parent ? null : <Mark done={r.through} />}</td>
       <th scope="row" className={`py-1.5 pr-2 ${child ? "pl-5 font-normal" : "font-medium"}`}>
         {r.skill.label}
-        {r.isNew ? (
+        {r.isNew && !parent ? (
           // A small chip in the sheet's accent (the brand color for a coach who set one). "New" is all that shows; the rest is for a screen reader.
           <span
             data-testid="skill-new"
@@ -52,20 +50,20 @@ function SkillRow({ r, child = false }: { r: SkillResult; child?: boolean }) {
             New<span className="sr-only"> in this period</span>
           </span>
         ) : null}
-        {r.children.length > 0 ? (
+        {parent ? (
           <span className="ml-2 text-xs font-normal text-muted-foreground" data-testid="skill-variant-count">
             {variantsDone} of {r.children.length} variants
           </span>
         ) : null}
         {/* On a phone the level and the first workout sit under the name instead of in columns that would not fit. */}
         <span className="block text-xs font-normal text-muted-foreground break-words sm:hidden">
-          {SKILL_LEVEL_LABEL[r.skill.level]}
-          {r.first ? ` · ${day(r.first.date)}` : r.override ? ` · Manually added, ${day(r.override.date)}` : ""}
+          {level} movement
+          {parent ? "" : r.first ? ` · ${day(r.first.date)}` : r.override ? ` · Manually added, ${day(r.override.date)}` : ""}
         </span>
       </th>
-      <td className="hidden py-1.5 pr-2 text-muted-foreground sm:table-cell">{SKILL_LEVEL_LABEL[r.skill.level]}</td>
+      <td className="hidden py-1.5 pr-2 text-muted-foreground sm:table-cell">{level}</td>
       <td className="hidden py-1.5 text-muted-foreground break-words sm:table-cell">
-        {r.first ? day(r.first.date) : r.override ? <span data-testid="skill-added">Manually added, {day(r.override.date)}</span> : ""}
+        {parent ? null : r.first ? day(r.first.date) : r.override ? <span data-testid="skill-added">Manually added, {day(r.override.date)}</span> : ""}
       </td>
     </tr>
   );
@@ -77,11 +75,7 @@ function Group({ group, data, showOpen }: { group: SkillGroup; data: SkillsData;
   const hasStart = data.start !== null;
   return (
     <section data-testid={`skills-${group.modality}`}>
-      <h3 className="report-heading text-lg font-semibold">{modalityKeyLabel(group.modality)}</h3>
-      <p className="mt-0.5 text-sm text-muted-foreground">
-        {group.done} of {group.total} done as prescribed{hasStart ? `, ${group.newCount} new in this period` : ""}.
-      </p>
-      <table className="mt-2 w-full table-fixed border-collapse text-left text-sm">
+      <table className="w-full table-fixed border-collapse text-left text-sm">
         <caption className="sr-only">{modalityKeyLabel(group.modality)} skills and whether each was done as prescribed</caption>
         {/* The mark leads, as on a checklist. Fixed widths, the same in M, W and G, so the columns line up from one group's table to the next. A skill first done inside the period carries the "New" chip beside its name; there is no separate "before" column, since checked without the chip means done before the start. */}
         <colgroup>
@@ -90,11 +84,20 @@ function Group({ group, data, showOpen }: { group: SkillGroup; data: SkillsData;
           <col className="hidden w-28 sm:table-column" />
           <col className="hidden w-32 sm:table-column" />
         </colgroup>
+        {/* The group's name and count are the table's first header row, so a group that runs onto another printed page is named at the top of it (a page used to open on "Front squat" with no heading above). */}
         <thead>
+          <tr>
+            <td colSpan={4} className="pb-1">
+              <h3 className="report-heading inline text-lg font-semibold">{modalityKeyLabel(group.modality)}</h3>
+              <span className="ml-2 text-sm text-muted-foreground">
+                {group.done} of {group.total} done as prescribed{hasStart ? `, ${group.newCount} new in this period` : ""}.
+              </span>
+            </td>
+          </tr>
           <tr className="border-b border-border text-xs text-muted-foreground">
             <th scope="col" className="py-1 pr-2 text-center font-medium">Done</th>
             <th scope="col" className="py-1 pr-2 font-medium">Skill</th>
-            <th scope="col" className="hidden py-1 pr-2 font-medium sm:table-cell">Level</th>
+            <th scope="col" className="hidden py-1 pr-2 font-medium sm:table-cell">Movement level</th>
             <th scope="col" className="hidden py-1 font-medium sm:table-cell">First done</th>
           </tr>
         </thead>
@@ -102,7 +105,7 @@ function Group({ group, data, showOpen }: { group: SkillGroup; data: SkillsData;
         {rows.map((r) => (
           <tbody key={r.skill.key} className="report-family">
             <SkillRow r={r} />
-            {/* A variant is its own check under its skill. With "Show skills not yet done" off, only the variants done are printed. */}
+            {/* A variant is its own check under its skill (the skill itself is a sub-header, not a box). With "Show skills not yet done" off, only the variants done are printed. */}
             {(showOpen ? r.children : r.children.filter((c) => c.through)).map((c) => (
               <SkillRow key={c.skill.key} r={c} child />
             ))}
@@ -118,7 +121,7 @@ const plural = (n: number, one: string, many: string): string => (n === 1 ? one 
 /**
  * The headline band: the change first (the report is about movement between two dates), then the total, one bar that draws the same
  * counts, a row per modality and the highest-level new skills. Counts only, in plain words; every mark in the bar is also written as a
- * number beside it, so nothing rests on color. The big number is the sheet's accent.
+ * number beside it, so nothing rests on color. The big number and a modality's new count are the sheet's accent, and only while they are above zero.
  */
 function Headline({ data }: { data: SkillsData }) {
   const hasStart = data.start !== null;
@@ -130,19 +133,19 @@ function Headline({ data }: { data: SkillsData }) {
     <section className="report-card border-b border-border pb-4" data-testid="skills-summary">
       {hasStart && data.newCount > 0 ? (
         <p className="flex flex-wrap items-baseline gap-x-3">
-          <span className="text-5xl leading-none font-semibold tracking-tight text-accent-link" data-testid="skills-headline-number">{data.newCount}</span>{" "}
-          <span className="text-xl font-semibold">new {plural(data.newCount, "skill", "skills")}</span>{" "}
+          <span className={`${HEADLINE_FIGURE_CLASS} text-accent-link`} data-testid="skills-headline-number">{data.newCount}</span>{" "}
+          <span className={HEADLINE_LABEL_CLASS}>new {plural(data.newCount, "skill", "skills")}</span>{" "}
           <span className="text-sm text-muted-foreground">since {day(data.start!)}</span>
         </p>
       ) : hasStart ? (
         <p className="flex flex-wrap items-baseline gap-x-3">
-          <span className="text-xl font-semibold" data-testid="skills-headline-number">No new skills in this period</span>{" "}
+          <span className={HEADLINE_LABEL_CLASS} data-testid="skills-headline-number">No new skills in this period</span>{" "}
           <span className="text-sm text-muted-foreground">since {day(data.start!)}</span>
         </p>
       ) : (
         <p className="flex flex-wrap items-baseline gap-x-3">
-          <span className="text-5xl leading-none font-semibold tracking-tight text-accent-link" data-testid="skills-headline-number">{data.done}</span>{" "}
-          <span className="text-xl font-semibold">of {data.total} skills done as prescribed</span>
+          <span className={`${HEADLINE_FIGURE_CLASS} text-accent-link`} data-testid="skills-headline-number">{data.done}</span>{" "}
+          <span className={HEADLINE_LABEL_CLASS}>of {data.total} skills done as prescribed</span>
         </p>
       )}
       {hasStart ? (
@@ -162,7 +165,8 @@ function Headline({ data }: { data: SkillsData }) {
         {hasStart ? (
           <>
             <li className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-accent-border" aria-hidden="true" />{before} done before</li>
-            <li className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-primary" aria-hidden="true" />{data.newCount} new</li>
+            {/* A key names a mark that is drawn; with nothing new the bar has no such segment, so the entry goes too. */}
+            {data.newCount > 0 ? <li className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-primary" aria-hidden="true" />{data.newCount} new</li> : null}
           </>
         ) : (
           <li className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-primary" aria-hidden="true" />{data.done} done</li>
@@ -180,7 +184,8 @@ function Headline({ data }: { data: SkillsData }) {
           <div key={g.modality} className="max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-3">
             <dt className="text-xs font-medium text-muted-foreground">{modalityKeyLabel(g.modality)}</dt>
             <dd className="text-sm">
-              {hasStart ? <><span className="font-semibold text-accent-link">{g.newCount}</span> new · </> : null}
+              {/* The accent marks a count that is something; a zero is a plain number, so a row of "0 new" does not read as the page's news. */}
+              {hasStart ? <><span data-testid="skills-modality-new" className={g.newCount > 0 ? "font-semibold text-accent-link" : "text-muted-foreground"}>{g.newCount}</span> new · </> : null}
               {g.done} of {g.total}
             </dd>
           </div>
@@ -189,10 +194,15 @@ function Headline({ data }: { data: SkillsData }) {
 
       {top ? (
         <p className="mt-3 text-sm" data-testid="skills-newest">
-          <span className="text-muted-foreground">Newest at {SKILL_LEVEL_LABEL[top.level]}:</span> {top.labels.join(", ")}
+          <span className="text-muted-foreground">Newest {SKILL_LEVEL_LABEL[top.level]} movements:</span> {top.labels.join(", ")}
           {top.more > 0 ? ` and ${top.more} more` : ""}
         </p>
       ) : null}
+
+      {/* Said here, with the figures it qualifies, not at the foot of the last page. */}
+      <p className="mt-3 text-xs text-muted-foreground" data-testid="skills-note">
+        A check means a workout that includes the movement was logged RX in SugarWOD. The RX flag covers the whole workout, and movements are read from the workout&apos;s text, so a check can be wrong either way. No check means none was logged RX, not that the athlete cannot do it. Movement level is the movement&apos;s, not the athlete&apos;s.
+      </p>
     </section>
   );
 }
@@ -210,8 +220,8 @@ export function SkillsReport({ data, showOpen }: { data: SkillsData; showOpen: b
         <Group key={g.modality} group={g} data={data} showOpen={showOpen} />
       ))}
 
-      <p className="text-xs text-muted-foreground" data-testid="skills-note">
-        A check means a workout that includes the movement was logged RX in SugarWOD. The RX flag covers the whole workout, and movements are read from the workout&apos;s text, so a check can be wrong either way. No check means none was logged RX, not that the athlete cannot do it. Where a workout names no variant (plain pull-ups, or chest-to-bar), it is read as the kipping one, the sport&apos;s default.
+      <p className="text-xs text-muted-foreground" data-testid="skills-footnote">
+        Where a workout names no variant (plain pull-ups, or chest-to-bar), it is read as the kipping one, the sport&apos;s default. A skill with variants counts as its variants, each once.
         {data.claimedCount > 0 ? " Skills marked Manually added were not read from the log." : ""}
       </p>
     </>

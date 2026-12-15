@@ -59,7 +59,7 @@ export const NAV = [
  * The footer's links, in four groups: what Swift is, how to start, data and the legal pages, and who's behind it (headed
  * Company; headed Swift, it repeated the wordmark beside it). Every page in src/pages appears here, so the footer is also
  * the site map. Labels are short enough to stay on one line in a two-column phone grid (hence "Export guide", the home
- * page's own words for it). External links (the app, GitHub) say so in `external`.
+ * page's own words for it). External links (the app) say so in `external`.
  */
 export const FOOTER_GROUPS = [
   {
@@ -91,10 +91,19 @@ export const FOOTER_GROUPS = [
     links: [
       { href: "/about", label: "About" },
       { href: "/faq", label: "FAQ" },
+      { href: "/brand", label: "Brand" },
       { href: "/contact", label: "Contact" },
-      { href: GITHUB_URL, label: "GitHub", external: true },
     ],
   },
+] as const;
+
+/**
+ * Where Swift is elsewhere, shown as a row of icons under the footer's tagline (Footer.astro) rather than as a link in a
+ * group: GitHub sat in Company, and an X page joined it. `icon` names the glyph Footer.astro draws, so a new entry needs one there.
+ */
+export const SOCIAL_LINKS = [
+  { href: "https://x.com/_tryswift", label: "Swift on X", icon: "x" },
+  { href: GITHUB_URL, label: "Swift on GitHub", icon: "github" },
 ] as const;
 
 /** Printed in every page's footer. The names are other companies' trademarks; Swift reads their files and nothing more. */
