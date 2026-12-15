@@ -94,6 +94,26 @@ describe("NutritionTab — a file", () => {
     expect(rows.at(-1)!.slice(1, 4)).toEqual(["3", "2", "2,500"]);
   });
 
+  it("draws a month resting on fewer than three counted days apart from the line, and names the mark", () => {
+    // January has 2 counted days, February and March 1 each: every point is thin.
+    renderTab();
+    const keys = document.querySelectorAll("[data-thin-key]");
+    expect(keys).toHaveLength(4);
+    expect(keys[0]).toHaveTextContent("Fewer than 3 counted days, not joined to the line");
+    expect(screen.getByRole("img", { name: /^Calories over time.*3 of 3 points drawn apart: fewer than 3 counted days/ })).toBeInTheDocument();
+  });
+
+  it("never marks a day as thin under daily grouping", () => {
+    renderTab({ granularity: "daily" });
+    expect(document.querySelectorAll("[data-thin-key]")).toHaveLength(0);
+  });
+
+  it("marks nothing when every month rests on enough counted days", () => {
+    const full = ["2025-01", "2025-02"].flatMap((m) => [10, 11, 12].map((d) => day(`${m}-${d}`, 2500)));
+    render(<NutritionTab state={{ status: "ready", days: full }} granularity="monthly" range={null} onFile={vi.fn()} />);
+    expect(document.querySelectorAll("[data-thin-key]")).toHaveLength(0);
+  });
+
   it("says so when no day falls in the range", () => {
     renderTab({ range: { start: dayjs("2026-01-01"), end: dayjs("2026-01-31") } });
     expect(screen.getByText(/^No days logged in this date range\./)).toBeInTheDocument();

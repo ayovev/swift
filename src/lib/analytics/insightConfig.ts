@@ -128,6 +128,16 @@ export const NUTRITION_PARTIAL_DAY_SHARE = 0.5;
 export const NUTRITION_IMPLAUSIBLE_DAY_MULTIPLE = 2;
 
 /**
+ * A Nutrition chart point resting on fewer counted days than this is "thin": drawn as a hollow dot, apart from the line, as a
+ * share chart draws a bucket of fewer than five workouts. A counted day can be anywhere from half to
+ * twice the athlete's median (the two rules above), so the average of one or two days says little about the week or month it
+ * stands for, and joined to the line it reads as a dip or a spike. Never more than the days the bucket can hold inside the
+ * chart (`thinNutritionBucket`), so daily grouping and a week the range cuts short are not all thin. A judgment, not a
+ * measurement: at three, one odd day is a third of the average rather than half or all of it.
+ */
+export const NUTRITION_THIN_BUCKET_DAYS = 3;
+
+/**
  * The Protein and Intake and weight views group a period this long or shorter by week, and a longer one by month. A month
  * has too few points to chart over the shortest presets (one point for "Last month", three for "Last 3 months"), and a week
  * over a year is about 52 noisy points where a diary is logged on half its days. 92 days covers "Last 3 months" whatever

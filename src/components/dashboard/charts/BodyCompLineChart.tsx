@@ -1,6 +1,6 @@
 import { useRef } from "react";
-import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
-import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import { CartesianGrid, Line, LineChart, XAxis, YAxis, type TooltipContentProps } from "recharts";
+import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart";
 import { AXIS_PROPS, NUM_AXIS_WIDTH, niceAxisTicks, TIME_AXIS_PROPS } from "./chartUtils";
 import { RangeBand, useRangeDrag } from "./RangeDrag";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,7 @@ import {
 } from "@/lib/analytics/granularity";
 
 interface BodyCompLineChartProps {
-  data: { bucket: string; value: number | null }[];
+  data: LinePoint[];
   seriesLabel: string;
   /** e.g. "lb" or "%" — appended to axis ticks and the tooltip value. */
   unit: string;
@@ -28,6 +28,19 @@ interface BodyCompLineChartProps {
   /** The least the y axis extends past the data on each side, in the series' unit. 1 suits pounds and percent; a ratio near 1 g/lb needs a
    * fraction of that, or its line sits flat in the middle of an axis five times its range. */
   minPad?: number | undefined;
+  /** What the key under the chart says a hollow dot is, shown when any point is `thin` ("Fewer than 3 counted days, not joined to the line"). */
+  thinLabel?: string | undefined;
+}
+
+/** One bucket of a line chart. */
+export interface LinePoint {
+  bucket: string;
+  /** Null where nothing was measured: the bucket is not drawn (a gap, never a zero). */
+  value: number | null;
+  /** Resting on too little to join the line: a hollow dot of its own, as a share chart draws a thin bucket. */
+  thin?: boolean | undefined;
+  /** A line under the value in the tooltip, saying what it rests on ("2 counted days"). */
+  detail?: string | undefined;
 }
 
 const oneDecimal = (v: number) => v.toFixed(1);
@@ -54,11 +67,19 @@ export function withUnit(value: string, unit: string): string {
  * already excludes it from the average); `connectNulls={false}` draws a gap
  * there instead of a false zero dip.
  */
-export function BodyCompLineChart({ data, seriesLabel, unit, granularity, coverage, onRangeSelect, formatValue = oneDecimal, unitOnAxis = true, minPad = 1 }: BodyCompLineChartProps) {
+export function BodyCompLineChart({ data, seriesLabel, unit, granularity, coverage, onRangeSelect, formatValue = oneDecimal, unitOnAxis = true, minPad = 1, thinLabel }: BodyCompLineChartProps) {
   const plotRef = useRef<HTMLDivElement>(null);
+  // `solid` is the line (null at a thin point, so the line breaks there rather than dipping to it); `thinValue` is a thin
+  // point's hollow dot. A whole point between two thin ones keeps its filled dot, so it is never lost.
   const rows = data
-    .filter((d): d is { bucket: string; value: number } => d.value !== null)
-    .map((d) => ({ ...d, label: formatBucketLabel(d.bucket, granularity) }));
+    .filter((d): d is LinePoint & { value: number } => d.value !== null)
+    .map((d) => ({
+      ...d,
+      label: formatBucketLabel(d.bucket, granularity),
+      solid: d.thin ? null : d.value,
+      thinValue: d.thin ? d.value : null,
+    }));
+  const anyThin = rows.some((r) => r.thin);
 
   // Only the buckets a scan measured are drawn, so a drag maps over these rows, not every bucket.
   const range = useRangeDrag({ containerRef: plotRef, buckets: rows.map((r) => r.bucket), granularity, coverage, layout: { kind: "points", inset: X_PADDING }, onSelect: onRangeSelect });
@@ -74,7 +95,9 @@ export function BodyCompLineChart({ data, seriesLabel, unit, granularity, covera
   // Each point is the average of the scans in its bucket (buildBodyCompData), so the header says so: "latest 181.0" beside
   // Overview's "180.9 lb" (the latest single reading) read as two answers to one question.
   const headline = `${last.label} average ${withUnit(formatValue(latest), unit)}`;
-  const config: ChartConfig = { value: { label: seriesLabel, color: "var(--primary)" } };
+  const config: ChartConfig = { solid: { label: seriesLabel, color: "var(--primary)" } };
+  const thinCount = rows.filter((r) => r.thin).length;
+  const thinNote = thinCount > 0 && thinLabel ? `, ${thinCount} of ${rows.length} points drawn apart: ${thinLabel.charAt(0).toLowerCase()}${thinLabel.slice(1)}` : "";
 
   return (
     <div>
@@ -94,7 +117,7 @@ export function BodyCompLineChart({ data, seriesLabel, unit, granularity, covera
         config={config}
         className="h-[200px] w-full min-w-0"
         role="img"
-        aria-label={`${seriesLabel} over time, ${granularityLabel(granularity).toLowerCase()} by ${granularityLabel(granularity).toLowerCase()}, ${headline}`}
+        aria-label={`${seriesLabel} over time, ${granularityLabel(granularity).toLowerCase()} by ${granularityLabel(granularity).toLowerCase()}, ${headline}${thinNote}`}
       >
         <LineChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--border)" />
@@ -114,16 +137,21 @@ export function BodyCompLineChart({ data, seriesLabel, unit, granularity, covera
             {...AXIS_PROPS}
           />
           <ChartTooltip
-            content={
-              <ChartTooltipContent
-                formatter={(value) => (
-                  <span className="font-medium tabular">{withUnit(formatValue(Number(value)), unit)}</span>
-                )}
-              />
-            }
+            content={(props: TooltipContentProps) => {
+              const p = props.payload?.[0]?.payload as (typeof rows)[number] | undefined;
+              if (!props.active || !p) return null;
+              return (
+                <div className="grid min-w-[8rem] gap-0.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl">
+                  <span className="font-medium">{p.label}</span>
+                  <span className="font-medium tabular">{withUnit(formatValue(p.value), unit)}</span>
+                  {p.detail ? <span className="text-muted-foreground tabular">{p.detail}</span> : null}
+                  {p.thin ? <span className="text-muted-foreground">Too few to join the line</span> : null}
+                </div>
+              );
+            }}
           />
           <Line
-            dataKey="value"
+            dataKey="solid"
             type="monotone"
             stroke="var(--primary)"
             strokeWidth={2}
@@ -131,10 +159,28 @@ export function BodyCompLineChart({ data, seriesLabel, unit, granularity, covera
             connectNulls={false}
             isAnimationActive={false}
           />
+          {anyThin ? (
+            <Line
+              dataKey="thinValue"
+              stroke="none"
+              dot={{ r: 3.5, fill: "var(--card)", stroke: "var(--primary)", strokeWidth: 1.5 }}
+              activeDot={false}
+              legendType="none"
+              isAnimationActive={false}
+            />
+          ) : null}
         </LineChart>
       </ChartContainer>
       <RangeBand drag={range.drag} />
       </div>
+      {anyThin && thinLabel ? (
+        <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-muted-foreground" data-thin-key>
+          <svg width="10" height="10" aria-hidden>
+            <circle cx="5" cy="5" r="3.5" fill="none" stroke="var(--primary)" strokeWidth="1.5" />
+          </svg>
+          {thinLabel}
+        </p>
+      ) : null}
       </div>
   );
 }
