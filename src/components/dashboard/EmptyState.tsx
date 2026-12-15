@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, type DragEvent, type ReactNode } from "r
 import { AlertCircle, ChevronDown, Loader2, Lock, PersonStanding, Upload } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { capturePointer } from "@/lib/pointerCapture";
 import { cn } from "@/lib/utils";
 
 /** The part of an optional upload's state an empty state reads (`BodyCompState`, `NutritionState`). */
@@ -382,7 +383,7 @@ function useSketchPointer(count: number, layout: "bars" | "points"): SketchPoint
       const i = slotAt(e, count, layout);
       anchor.current = i;
       setBand([i, i]);
-      e.currentTarget.setPointerCapture?.(e.pointerId);
+      capturePointer(e.currentTarget, e.pointerId);
     },
     [count, layout]
   );

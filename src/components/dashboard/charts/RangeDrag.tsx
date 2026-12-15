@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
+import { capturePointer, releasePointer } from "@/lib/pointerCapture";
 import { bucketBounds, formatBucketLabel, type Granularity } from "@/lib/analytics/granularity";
 import { formatDate as formatDay } from "./chartUtils";
 
@@ -194,7 +195,7 @@ function useRangeGesture<P>({
     const start = latest.current.locate(e.clientX, measured);
     gesture.current = { id: e.pointerId, start, startX: e.clientX, engaged: immediate, measured };
     if (immediate) {
-      e.currentTarget.setPointerCapture?.(e.pointerId);
+      capturePointer(e.currentTarget, e.pointerId);
       setDrag(draw(start, start, measured.span));
     }
   };
@@ -205,7 +206,7 @@ function useRangeGesture<P>({
     if (!g.engaged) {
       if (Math.abs(e.clientX - g.startX) < DRAG_START_PX) return;
       g.engaged = true;
-      e.currentTarget.setPointerCapture?.(e.pointerId);
+      capturePointer(e.currentTarget, e.pointerId);
     }
     setDrag(draw(g.start, latest.current.locate(e.clientX, g.measured), g.measured.span));
   };
@@ -215,7 +216,7 @@ function useRangeGesture<P>({
     const g = gesture.current;
     if (!g || e.pointerId !== g.id) return false;
     gesture.current = null;
-    e.currentTarget.releasePointerCapture?.(e.pointerId);
+    releasePointer(e.currentTarget, e.pointerId);
     setDrag(null);
     if (!g.engaged) return false;
     const to = latest.current.locate(e.clientX, g.measured);
