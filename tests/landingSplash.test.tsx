@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Landing } from "@/components/landing/Landing";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { readAudience } from "@/lib/audience";
@@ -25,7 +25,14 @@ function renderLanding(over: { loading?: boolean; error?: string | null } = {}) 
 }
 
 describe("Landing splash", () => {
-  beforeEach(() => localStorage.removeItem("swift.audience"));
+  // jsdom 31.2 added matchMedia, so the splash no longer treats jsdom as "no animation to wait for".
+  // These tests are about the choice itself, so ask for reduced motion, which applies it at once;
+  // the takeover's timing has its own block below.
+  beforeEach(() => {
+    localStorage.removeItem("swift.audience");
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+  });
+  afterEach(() => vi.unstubAllGlobals());
 
   it("shows both sides on a first visit", () => {
     renderLanding();
