@@ -34,6 +34,11 @@ export function entryShortfallBrief(v: EntryVerdict): string {
   return `No before and after yet: ${v.counted} of the ${PV_HEADLINE_MIN_COUNTED} lifts or benchmarks it needs ${verb} enough sessions on both sides. The Timeline shows what is missing.`;
 }
 
+/** The same shortfall as one short line, for a list of entries that carry no result (the Progress report's "No before and after"). */
+export function entryShortfallLine(v: EntryVerdict): string {
+  return `Not enough sessions on both sides to compare: ${v.counted} of the ${PV_HEADLINE_MIN_COUNTED} lifts or benchmarks it needs.`;
+}
+
 /** The sentence under "No before and after yet". */
 export function entryShortfall(v: EntryVerdict): string {
   const gate = `Needs ${PV_HEADLINE_MIN_COUNTED} lifts or benchmarks with at least ${PV_MIN_SESSIONS_PER_SIDE} sessions during this entry and ${PV_MIN_SESSIONS_PER_SIDE} before it, has ${v.counted}.`;

@@ -7,6 +7,7 @@ import {
   getDateBounds,
   presetFitsDataSpan,
   PRESET_OPTIONS,
+  restorePreset,
 } from "@/lib/analytics/dateRange";
 import { logRow } from "./fixtures/rows";
 
@@ -26,12 +27,9 @@ describe("computePresetRange", () => {
     expect(range?.end.format("YYYY-MM-DD")).toBe("2026-09-16");
   });
 
-  it("anchors last_1_month and last_9_months the same way", () => {
+  it("anchors last_1_month the same way", () => {
     expect(computePresetRange("last_1_month", today)?.start.format("YYYY-MM-DD")).toBe(
       "2026-08-16"
-    );
-    expect(computePresetRange("last_9_months", today)?.start.format("YYYY-MM-DD")).toBe(
-      "2025-12-16"
     );
   });
 
@@ -91,7 +89,7 @@ describe("PRESET_OPTIONS", () => {
 
 describe("presetFitsDataSpan", () => {
   const allTime = PRESET_OPTIONS.find((o) => o.id === "all_time")!;
-  const last9Months = PRESET_OPTIONS.find((o) => o.id === "last_9_months")!;
+  const last6Months = PRESET_OPTIONS.find((o) => o.id === "last_6_months")!;
   const last1Month = PRESET_OPTIONS.find((o) => o.id === "last_1_month")!;
 
   it("all_time always fits, regardless of how little data there is", () => {
@@ -103,12 +101,25 @@ describe("presetFitsDataSpan", () => {
   });
 
   it("disables a preset longer than the uploaded log's own span", () => {
-    // A 4-month-old log can't meaningfully offer "Last 9 months".
+    // A 4-month-old log can't meaningfully offer "Last 6 months".
     const bounds = {
       start: dayjs("2026-05-01", "YYYY-MM-DD"),
       end: dayjs("2026-09-01", "YYYY-MM-DD"),
     };
-    expect(presetFitsDataSpan(last9Months, bounds)).toBe(false);
+    expect(presetFitsDataSpan(last6Months, bounds)).toBe(false);
     expect(presetFitsDataSpan(last1Month, bounds)).toBe(true);
+  });
+});
+
+describe("restorePreset", () => {
+  it("keeps a preset that exists, and custom", () => {
+    for (const o of PRESET_OPTIONS) expect(restorePreset(o.id)).toBe(o.id);
+    expect(restorePreset("custom")).toBe("custom");
+  });
+
+  it("reads a preset an earlier build saved and this one removed as All time", () => {
+    // "Last 9 months" was a preset once. A browser that saved it must not restore a range of nothing under a button that is gone.
+    expect(restorePreset("last_9_months")).toBe("all_time");
+    expect(restorePreset("")).toBe("all_time");
   });
 });

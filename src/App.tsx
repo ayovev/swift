@@ -6,7 +6,7 @@ import { Landing } from "@/components/landing/Landing";
 import { ChunkFailedNotice, LazyView } from "@/components/ui/LazyView";
 import { lazyComponent } from "@/components/ui/lazyComponent";
 import { getPipeline, loadPipeline } from "@/lib/analytics/pipeline";
-import { computePresetRange, type DateRange, type DateRangePreset } from "@/lib/analytics/dateRange";
+import { computePresetRange, restorePreset, type DateRange, type DateRangePreset } from "@/lib/analytics/dateRange";
 import type { Granularity } from "@/lib/analytics/granularity";
 import { CsvValidationError, parseSugarWodCsv } from "@/lib/csv/parseCsv";
 import { parseInBodyCsv } from "@/lib/csv/parseInBodyCsv";
@@ -179,14 +179,15 @@ export default function App() {
       }
       if (viewPrefs) {
         setGranularity(viewPrefs.granularity);
-        setRangePreset(viewPrefs.rangePreset);
-        if (viewPrefs.rangePreset === "custom" && viewPrefs.customRange) {
+        const preset = restorePreset(viewPrefs.rangePreset);
+        setRangePreset(preset);
+        if (preset === "custom" && viewPrefs.customRange) {
           setRange({
             start: dayjs(viewPrefs.customRange.start),
             end: dayjs(viewPrefs.customRange.end),
           });
-        } else if (viewPrefs.rangePreset !== "custom") {
-          setRange(computePresetRange(viewPrefs.rangePreset, dayjs()));
+        } else if (preset !== "custom") {
+          setRange(computePresetRange(preset, dayjs()));
         }
       }
     })();

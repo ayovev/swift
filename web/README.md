@@ -1,7 +1,7 @@
 # Swift's marketing site
 
 The static pages at tryswift.io: what Swift does, pages for athletes and coaches, how to get an export,
-pricing, an FAQ, how data is handled, about, privacy, terms and contact.
+pricing, an FAQ, how data is handled, about, the brand assets, privacy, terms and contact.
 The app itself lives at the repo root. Why the two are split, and why they share a repo, is in
 [ADR 0001](../docs/decisions/0001-marketing-site-and-app-split.md).
 
@@ -25,7 +25,8 @@ npm run trace:wordmark  # re-trace the wordmark in each page's HTML source (src/
   directory. The app's install, build and tests at the repo root don't see it.
 - **The app's look, not a copy of it.** `src/styles/global.css` imports the app's `src/index.css` (tokens, dark mode,
   base layer). The site is monotone: filled buttons, links and the keyboard focus outline are ink (`--foreground`),
-  never the accent, so it loads no accent stylesheet. The wordmark, favicons and screenshots are read from the app's
+  never the accent, so it loads no accent stylesheet. The Brand page shows color only as its subject: the LED red
+  swatch and the "Don't" examples (a blue point, a busy background) are meant to be there, and its links are ink like every other page's. The wordmark, favicons and screenshots are read from the app's
   folders and the README's `docs/images`. Change them there. Its own images are the printed Progress report on
   For coaches (`src/assets/report-progress.png`) and Intake and weight on For athletes (`src/assets/intake-weight-light.png` and
   `-dark.png`), because the README has neither.

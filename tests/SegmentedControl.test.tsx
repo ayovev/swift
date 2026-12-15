@@ -72,4 +72,20 @@ describe("SegmentedControl", () => {
     const enabledButton = screen.getByRole("button", { name: "A" });
     expect(enabledButton.closest("span[tabindex]")).toBeNull();
   });
+
+  it("lays options out as equal cells on a phone only when asked, and not otherwise (R-71)", () => {
+    // Seven options of different widths wrapped as 3, 3 and 1 with a ragged edge. jsdom has no layout; the classes are what Chromium measured at 320 and 375px.
+    const { rerender } = render(<SegmentedControl value="a" onChange={vi.fn()} options={OPTIONS} ariaLabel="Choice" wrap />);
+    expect(screen.getByRole("group", { name: "Choice" }).className).not.toMatch(/max-sm:grid/);
+    expect(screen.getByRole("button", { name: "A" }).className).not.toMatch(/max-sm:w-full/);
+
+    rerender(<SegmentedControl value="a" onChange={vi.fn()} options={OPTIONS} ariaLabel="Choice" wrap evenOnPhone />);
+    const group = screen.getByRole("group", { name: "Choice" });
+    expect(group.className).toMatch(/max-sm:grid/);
+    expect(group.className).toMatch(/max-sm:grid-cols-3/);
+    expect(group.className).toMatch(/max-sm:w-full/);
+    expect(screen.getByRole("button", { name: "A" }).className).toMatch(/max-sm:w-full/);
+    // The disabled option's tooltip wrapper fills its cell too.
+    expect(screen.getByRole("button", { name: "B" }).closest("span[tabindex]")).toHaveClass("max-sm:flex");
+  });
 });

@@ -9,6 +9,7 @@ import { SectionLinks, SubNav, pageSubtitleOf, pageTitleOf, sectionOf } from "./
 import { SettingsButton, SettingsPage, type RemovableDataset } from "./SettingsPage";
 import type { BodyCompState } from "./BodyCompTab";
 import { OverviewTab } from "./OverviewTab";
+import { ReportSessionProvider } from "@/components/reports/reportSession";
 import { BodyCompTab, BodyTrainingTab, DomainTab, LiftHistoryTab, LiftsTab, ModalityTab, MovementsTab, NutritionTab, ProteinTab, IntakeWeightTab, RelativeStrengthTab, ReportsTab, SkillsTab, TimelineTab, TrainingMixTab, WorkoutsTab, preloadViews } from "./lazyViews";
 import { LazyView } from "@/components/ui/LazyView";
 import { capturePick } from "./charts/ChartPick";
@@ -351,8 +352,9 @@ export function Dashboard({
         </div>
       </header>
 
-      <main id="content" tabIndex={-1} className={cn("mx-auto w-full max-w-7xl px-5 py-8 outline-none sm:px-8 sm:py-12", reportPage && "print:max-w-none print:p-0")}>
-        <div className={cn("mb-8 flex flex-col gap-6", reportPage && "print:hidden")}>
+      <main id="content" tabIndex={-1} className={cn("mx-auto w-full max-w-7xl px-5 py-8 outline-none sm:px-8 sm:py-12", reportPage && "sm:py-8 print:max-w-none print:p-0")}>
+        {/* A report's controls and sheet are the page, so its heading block is tighter than a view's (R-61): the sheet starts higher. */}
+        <div className={cn("mb-8 flex flex-col gap-6", reportPage && "mb-5 gap-4 print:hidden")}>
           <div className="flex flex-col gap-3">
             <h1 id={VIEW_TITLE_ID} className="text-3xl font-semibold tracking-[-0.03em] break-words sm:text-[44px] sm:leading-[1.05]">
               {pageTitleOf(tab)}
@@ -363,7 +365,8 @@ export function Dashboard({
           </div>
           {/* A ruled row of its own: what the page is (heading, definition)
               ends above the line; how you're viewing it starts below. */}
-          {settingsPage ? null : (
+          {/* A report page has no scope row: its period is in the controls, labeled "for all four reports", so a sentence here only repeated it (R-63). */}
+          {settingsPage || (reportPage && source !== "upload") ? null : (
           <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-border pt-5">
             {usesRange && insights.dateBounds ? (
               <ScopeLine
@@ -376,12 +379,10 @@ export function Dashboard({
                 dailyDisabled={dailyDisabled}
                 covers={summary.total_logged > 0 ? `${formatDate(summary.date_start)} – ${formatDate(summary.date_end)}` : null}
               />
-            ) : sectionOf(tab) === "Overview" ? (
+            ) : reportPage ? null : sectionOf(tab) === "Overview" ? (
               // Overview is where things stand now. The last logged date explains
               // low recent numbers on an old export without a stat of its own.
               <p className="text-base text-muted-foreground">{overviewScopeSentence(insights.allRows, today)}</p>
-            ) : reportPage ? (
-              <p className="text-base text-muted-foreground">Each report sets its own comparison. The Training date range doesn't apply here.</p>
             ) : (
               // Progress and Timeline are computed in App.tsx
               // from the full, unfiltered history as of today — saying so
@@ -397,7 +398,7 @@ export function Dashboard({
             )}
             {/* Sample mode already says so in the strip above the header. */}
             {source === "upload" ? (
-              <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+              <div className="ml-auto flex items-center gap-2 font-mono text-xs text-muted-foreground">
                 <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
                 Stored in this browser only
               </div>
@@ -536,29 +537,32 @@ export function Dashboard({
             />
           </ViewPanel>
 
-          <ViewPanel value={REPORTS_TAB}>
-            <LazyView>
-              <ReportsTab workouts={workoutRows} timeline={timeline} scans={bodyComp.status === "ready" ? bodyComp.rows : []} weighIns={weighIns} />
-            </LazyView>
-          </ViewPanel>
+          {/* The four reports share a period and an athlete name for as long as this log is loaded (reportSession.tsx); a replaced log starts them over. */}
+          <ReportSessionProvider resetKey={workoutRows}>
+            <ViewPanel value={REPORTS_TAB}>
+              <LazyView>
+                <ReportsTab workouts={workoutRows} timeline={timeline} scans={bodyComp.status === "ready" ? bodyComp.rows : []} weighIns={weighIns} />
+              </LazyView>
+            </ViewPanel>
 
-          <ViewPanel value={TRAINING_MIX_REPORT_TAB}>
-            <LazyView>
-              <TrainingMixTab parsedRows={insights.allRows} />
-            </LazyView>
-          </ViewPanel>
+            <ViewPanel value={TRAINING_MIX_REPORT_TAB}>
+              <LazyView>
+                <TrainingMixTab parsedRows={insights.allRows} />
+              </LazyView>
+            </ViewPanel>
 
-          <ViewPanel value={BODY_TRAINING_REPORT_TAB}>
-            <LazyView>
-              <BodyTrainingTab parsedRows={insights.allRows} scans={bodyComp.status === "ready" ? bodyComp.rows : NO_SCANS} weighIns={weighIns} timeline={timeline} onBodyCompFile={onBodyCompFile} onOpenBody={() => onTabChange(BODY_COMP_TAB)} />
-            </LazyView>
-          </ViewPanel>
+            <ViewPanel value={BODY_TRAINING_REPORT_TAB}>
+              <LazyView>
+                <BodyTrainingTab parsedRows={insights.allRows} scans={bodyComp.status === "ready" ? bodyComp.rows : NO_SCANS} weighIns={weighIns} timeline={timeline} onBodyCompFile={onBodyCompFile} onOpenBody={() => onTabChange(BODY_COMP_TAB)} />
+              </LazyView>
+            </ViewPanel>
 
-          <ViewPanel value={SKILLS_REPORT_TAB}>
-            <LazyView>
-              <SkillsTab parsedRows={insights.allRows} />
-            </LazyView>
-          </ViewPanel>
+            <ViewPanel value={SKILLS_REPORT_TAB}>
+              <LazyView>
+                <SkillsTab parsedRows={insights.allRows} />
+              </LazyView>
+            </ViewPanel>
+          </ReportSessionProvider>
 
           <ViewPanel value={RELATIVE_STRENGTH_TAB}>
             <LazyView>

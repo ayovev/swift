@@ -239,6 +239,24 @@ export function sharesTo100(weights: Record<Modality, number>, total: number): M
 }
 
 /**
+ * A split as whole numbers that still add to 100: each is floored and the points left over go to the largest remainders (the
+ * rule `sharesTo100` uses, here on the tenths the split already carries), so no figure is more than a point from the table's and a month's
+ * three never read 99 or 101 under "Each month adds to 100". Overview's monthly split and the Training mix report both print it, so the two show the same numbers for
+ * a month (independent `Math.round` read 101 for 8.6 / 59.5 / 31.9 and put the report a point off Overview).
+ */
+export function wholeShares(split: Record<Modality, number>): Record<Modality, number> {
+  const floored = Object.fromEntries(MODALITY_LIST.map((m) => [m, Math.floor(split[m] + 1e-9)])) as Record<Modality, number>;
+  let left = 100 - MODALITY_LIST.reduce((n, m) => n + floored[m], 0);
+  const byRemainder = [...MODALITY_LIST].sort((a, b) => split[b] - floored[b] - (split[a] - floored[a]));
+  for (const m of byRemainder) {
+    if (left <= 0) break;
+    floored[m] += 1;
+    left -= 1;
+  }
+  return floored;
+}
+
+/**
  * Classify one workout's proportional composition across M/W/G.
  *
  * Each distinct movement contributes equal weight to its modality. A workout

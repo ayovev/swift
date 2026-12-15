@@ -61,14 +61,28 @@ describe("the Skills report", () => {
     expect([...levels].sort()).toEqual(["Advanced", "Beginner", "Intermediate"]);
   });
 
+  it("says what a check means under the headline, before any table, and labels the column as the movement's level", () => {
+    renderReport();
+    const page = within(sheet());
+    const note = page.getByTestId("skills-note");
+    expect(page.getByTestId("skills-summary").contains(note)).toBe(true);
+    expect(note.compareDocumentPosition(page.getByTestId("skills-M")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(note).toHaveTextContent("a check can be wrong either way");
+    expect(note).toHaveTextContent("Movement level is the movement's, not the athlete's.");
+    expect(page.getAllByRole("columnheader", { name: "Movement level" })).toHaveLength(3);
+    expect(page.queryByRole("columnheader", { name: "Level" })).toBeNull();
+  });
+
   it("checks a skill for an RX workout only, with the date of the first workout behind it (not its title), and not a scaled one", () => {
     renderReport();
     // The bare pull-up is read as kipping, so Pull-ups is partly done (one of its three variants) and Kipping pull-ups is done.
     const pull = rowOf("Pull-ups");
-    expect(within(pull).getByText("Partly done")).toBeInTheDocument();
-    expect(pull).toHaveTextContent("Jan 10, 2025");
-    expect(pull).not.toHaveTextContent("Old pull");
-    expect(within(rowOf("Kipping pull-ups")).getByText("Done")).toBeInTheDocument();
+    expect(pull).toHaveTextContent("1 of 3 variants");
+    expect(within(pull).queryByText(/^(Done|Partly done|Not yet)$/)).toBeNull();
+    const kipping = rowOf("Kipping pull-ups");
+    expect(kipping).toHaveTextContent("Jan 10, 2025");
+    expect(kipping).not.toHaveTextContent("Old pull");
+    expect(within(kipping).getByText("Done")).toBeInTheDocument();
     expect(within(rowOf("Strict pull-ups")).getByText("Not yet")).toBeInTheDocument();
     const rope = rowOf("Rope climbs");
     expect(within(rope).getByText("Not yet")).toBeInTheDocument();
@@ -101,11 +115,12 @@ describe("the Skills report", () => {
     expect(page.queryByRole("columnheader", { name: /^(Before|Through) / })).toBeNull();
 
     const pull = rowOf("Pull-ups");
-    expect(within(pull).getAllByText("Partly done")).toHaveLength(1);
     expect(within(pull).queryByTestId("skill-new")).toBeNull();
 
-    const t2b = rowOf("Toes-to-bar");
-    expect(within(t2b).getAllByText(/^(Done|Partly done|Not yet)$/).map((e) => e.textContent)).toEqual(["Partly done"]);
+    // The new chip sits on the variant that is new, never on the sub-header over it.
+    const t2b = rowOf("Kipping toes-to-bar");
+    expect(within(t2b).getAllByText(/^(Done|Partly done|Not yet)$/).map((e) => e.textContent)).toEqual(["Done"]);
+    expect(within(rowOf("Toes-to-bar")).queryByTestId("skill-new")).toBeNull();
     const chip = within(t2b).getByTestId("skill-new");
     // A terse chip: "New" is what shows, the rest is for a screen reader, and it takes the sheet's accent.
     expect(chip).toHaveTextContent("New in this period");
@@ -114,7 +129,7 @@ describe("the Skills report", () => {
     expect(chip.className).toMatch(/text-accent-link/);
 
     // Done after the end, so not counted.
-    expect(within(rowOf("Chest-to-bar pull-ups")).getAllByText("Not yet")).toHaveLength(1);
+    expect(within(rowOf("Kipping chest-to-bar")).getAllByText("Not yet")).toHaveLength(1);
     const summary = page.getByTestId("skills-summary");
     // The change leads, as a large accent number; the total follows in words, then the bar's key, a row per modality and the highest new level.
     expect(page.getByTestId("skills-headline-number")).toHaveTextContent("1");
@@ -124,8 +139,33 @@ describe("the Skills report", () => {
     expect(page.getByTestId("skills-bar-key")).toHaveTextContent(/1 new/);
     expect(page.getByTestId("skills-bar-key")).toHaveTextContent(/1 done before/);
     expect(page.getByTestId("skills-by-modality")).toHaveTextContent(/1 new/);
-    expect(page.getByTestId("skills-newest")).toHaveTextContent("Newest at Intermediate: Kipping toes-to-bar");
+    // The accent marks a count above zero; a modality with nothing new reads as a plain, muted 0 (R-69).
+    const counts = page.getAllByTestId("skills-modality-new");
+    expect(counts.length).toBeGreaterThan(1);
+    for (const c of counts) {
+      if (c.textContent === "0") {
+        expect(c.className).toMatch(/text-muted-foreground/);
+        expect(c.className).not.toMatch(/accent/);
+      } else expect(c.className).toMatch(/text-accent-link/);
+    }
+    expect(counts.some((c) => c.textContent === "0")).toBe(true);
+    expect(counts.some((c) => c.textContent !== "0")).toBe(true);
+    expect(page.getByTestId("skills-newest")).toHaveTextContent("Newest Intermediate movements: Kipping toes-to-bar");
     expect(page.getByText(/Report covers through Jun 30, 2025\./)).toBeInTheDocument();
+  });
+
+  it("names no new mark when nothing is new: the key drops its entry and every modality's 0 is plain (R-69)", () => {
+    renderReport();
+    // Everything checked here was done before April, so the period adds nothing.
+    closedPeriod("2025-04-01", "2025-06-30");
+    const page = within(sheet());
+    expect(page.getByTestId("skills-headline-number")).toHaveTextContent("No new skills in this period");
+    // A key names a mark that is drawn, and the bar has no new segment, so the key has no "new" entry.
+    const key = page.getByTestId("skills-bar-key");
+    expect(key).not.toHaveTextContent(/new/);
+    expect(key).toHaveTextContent(/done before/);
+    expect(key).toHaveTextContent(/not yet/);
+    for (const c of page.getAllByTestId("skills-modality-new")) expect(c).toHaveTextContent("0");
   });
 
   it("prints only what was done when 'Show skills not yet done' is off, and leaves out an empty group", () => {
@@ -141,7 +181,7 @@ describe("the Skills report", () => {
 
   it("gives a mark as a shape and words, never color alone, and keeps the one note on what a check means", () => {
     renderReport();
-    const marks = within(sheet()).getAllByText(/^(Done|Partly done|Not yet)$/).filter((m) => !m.closest("thead"));
+    const marks = within(sheet()).getAllByText(/^(Done|Not yet)$/).filter((m) => !m.closest("thead"));
     expect(marks.length).toBeGreaterThan(0);
     for (const m of marks) expect(m.parentElement!.querySelector("svg")).not.toBeNull();
     expect(within(sheet()).getByTestId("skills-note")).toHaveTextContent("No check means none was logged RX, not that the athlete cannot do it.");
@@ -173,7 +213,7 @@ describe("the coach's report and printing", () => {
 
   it("keeps the controls out of print, so the sheet is all that prints", () => {
     renderReport();
-    expect(screen.getByRole("button", { name: /Print or save as PDF/ }).closest("div.print\\:hidden")).not.toBeNull();
+    expect(screen.getByRole("button", { name: /Print or save as PDF/ }).closest(".print\\:hidden")).not.toBeNull();
     expect(sheet().closest(".print\\:hidden")).toBeNull();
   });
 });
@@ -214,28 +254,27 @@ describe("variants under a skill", () => {
     expect(rowOf("Strict pull-ups").closest("tbody")).toBe(group);
   });
 
-  it("draws the partly done box as a dashed box in the amber token, not the accent", () => {
+  it("draws a skill with variants as a sub-header with a count, not a box, so every box is one unit in the counts", () => {
     withVariants();
-    const mark = within(rowOf("Pull-ups")).getByText("Partly done").parentElement!;
-    expect(mark.className).toMatch(/text-partial/);
-    expect(mark.className).not.toMatch(/accent/);
-    // A box with a dash, not a tick: lucide's minus has one horizontal line and no check path.
-    const svg = mark.querySelector("svg")!;
-    expect(svg.querySelector("rect")).not.toBeNull();
-    expect(svg.querySelector("path")!.getAttribute("d")).toBe("M8 12h8");
-    // The checked and empty boxes keep their own colors.
+    const pull = rowOf("Pull-ups");
+    expect(pull.getAttribute("data-testid")).toBe("skill-parent");
+    expect(pull).toHaveTextContent("2 of 3 variants");
+    // No box, no mark words, no amber: only a variant or a skill without variants is checkable.
+    expect(pull.querySelector("svg")).toBeNull();
+    expect(within(pull).queryByText(/^(Done|Partly done|Not yet)$/)).toBeNull();
     expect(within(rowOf("Kipping pull-ups")).getByText("Done").parentElement!.className).toMatch(/text-accent-link/);
     expect(within(rowOf("Strict pull-ups")).getByText("Not yet").parentElement!.className).toMatch(/text-muted-foreground/);
+    expect(within(rowOf("Chest-to-bar pull-ups")).queryByText("Not yet")).toBeNull();
+    expect(rowOf("Kipping chest-to-bar")).toHaveTextContent("Not yet");
   });
 
-  it("marks a skill with variants as partly done when some are done, done when all are, and not yet when none", () => {
+  it("reconciles the header's count with the boxes on the page", () => {
     withVariants();
-    // Kipping and butterfly are logged, strict is not: the parent is in between, in words and in shape.
-    const pull = rowOf("Pull-ups");
-    expect(within(pull).getByText("Partly done")).toBeInTheDocument();
-    expect(within(pull).getByText("Partly done").parentElement!.querySelector("svg")).not.toBeNull();
-    expect(within(rowOf("Chest-to-bar pull-ups")).getByText("Not yet")).toBeInTheDocument();
-    for (const l of ["Strict pull-ups", "Kipping pull-ups", "Butterfly pull-ups"]) expect(rowOf(l)).toBeInTheDocument();
+    const page = within(sheet());
+    const marks = page.getAllByText(/^(Done|Not yet)$/).filter((m) => !m.closest("thead"));
+    expect(marks).toHaveLength(boxes());
+    expect(marks.filter((m) => m.textContent === "Done")).toHaveLength(2);
+    expect(page.getByTestId("skills-summary")).toHaveTextContent(new RegExp(`2 of ${boxes()} skills done as prescribed`));
   });
 
   it("prints only the variants done when 'Show skills not yet done' is off", () => {
@@ -252,7 +291,7 @@ describe("variants under a skill", () => {
     fireEvent.click(within(field).getByRole("button", { name: "Add skill" }));
     expect(within(rowOf("Butterfly pull-ups")).getByTestId("skill-added")).toBeInTheDocument();
     expect(within(sheet()).getByTestId("skills-added-count")).toHaveTextContent("Includes 1 added manually");
-    expect(within(sheet()).getByTestId("skills-note")).toHaveTextContent("Skills marked Manually added were not read from the log.");
+    expect(within(sheet()).getByTestId("skills-footnote")).toHaveTextContent("Skills marked Manually added were not read from the log.");
   });
 });
 
@@ -289,7 +328,7 @@ describe("overrides on the coach's report", () => {
     expect(within(row).getByTestId("skill-added")).toHaveTextContent("Manually added, Sep 11, 2026");
     expect(within(sheet()).getByTestId("skills-added-count")).toHaveTextContent("Includes 1 added manually, not read from the log.");
     expect(within(sheet()).getByTestId("skills-summary").textContent).not.toBe(before);
-    expect(within(sheet()).getByTestId("skills-note")).toHaveTextContent("Skills marked Manually added were not read from the log.");
+    expect(within(sheet()).getByTestId("skills-footnote")).toHaveTextContent("Skills marked Manually added were not read from the log.");
     // Added, so it is no longer offered.
     expect(within(within(field()).getByLabelText("Skill")).queryByRole("option", { name: "Pistols" })).toBeNull();
   });

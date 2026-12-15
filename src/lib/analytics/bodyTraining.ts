@@ -103,3 +103,24 @@ export function weightChangeSentence(data: BodyTrainingData): string | null {
 export function bandSentence(bandLb: number): string {
   return `A change of ${lb(bandLb)} lb or less between readings is within normal variation.`;
 }
+
+/** A mass series (lean or fat) in the period: the readings that report it, oldest first. Scans only: a weigh-in has weight alone. */
+export function massPoints(data: BodyTrainingData, key: "leanLb" | "fatLb"): { date: string; value: number }[] {
+  return data.readings.flatMap((r) => (r[key] === undefined ? [] : [{ date: r.date, value: r[key] }]));
+}
+
+/**
+ * "Lean mass, first scan to last in this period: 150 lb to 152 lb, up 2 lb." Plain arithmetic: lean and fat mass have no noise band (only
+ * weight is estimated, CLAUDE.md, "Architecture: the weight noise band"), so no sentence calls a change normal variation, and none says why.
+ * Null with fewer than two scans.
+ */
+export function massChangeSentence(data: BodyTrainingData, key: "leanLb" | "fatLb", name: string): string | null {
+  const points = massPoints(data, key);
+  const first = points[0];
+  const last = points.at(-1);
+  if (!first || !last || points.length < 2) return null;
+  const span = `${lb(first.value)} lb to ${lb(last.value)} lb`;
+  const delta = Number((last.value - first.value).toFixed(1));
+  if (delta === 0) return `${name}, first scan to last in this period: ${span}, no change.`;
+  return `${name}, first scan to last in this period: ${span}, ${delta > 0 ? "up" : "down"} ${lb(Math.abs(delta))} lb.`;
+}

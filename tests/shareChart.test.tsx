@@ -72,7 +72,7 @@ describe("ShareAreaChart", () => {
       <ShareAreaChart data={thinAndPartial} color="red" label="x" seriesLabel="Strength" granularity="monthly" coverage={{ start: "2024-01-01", end: "2024-04-12" }} />
     );
     expect(screen.getByText(`Fewer than ${THIN_BUCKET_WORKOUTS} workouts, not joined to the line`)).toBeInTheDocument();
-    expect(screen.getByText("Part of a month only: the range or the log starts or ends inside it")).toBeInTheDocument();
+    expect(screen.getByText("Partial month: the range or the log starts or ends inside it")).toBeInTheDocument();
     unmount();
     const whole = [point("2024-01", 80, 20), point("2024-02", 90, 20), point("2024-03", 70, 20)];
     const { container } = render(<ShareAreaChart data={whole} color="red" label="x" seriesLabel="Strength" granularity="monthly" />);

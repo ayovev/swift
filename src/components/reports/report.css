@@ -26,6 +26,11 @@
   break-after: avoid;
 }
 
+/* A lead-in line under a heading ("Entries from the Timeline..."): it stays with what follows, so a heading and its intro are never left at the foot of a page. */
+.report-keep-next {
+  break-after: avoid;
+}
+
 @page {
   size: letter;
   margin: 0.6in 0.6in 0.8in 0.6in;

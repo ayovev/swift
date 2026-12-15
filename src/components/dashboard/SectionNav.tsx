@@ -92,7 +92,7 @@ function labelOf(value: string): string {
 /**
  * The view's page heading. Tabs use short labels to fit a row ("Cardio",
  * "Lifts"); the heading has room for the full name, so domains and
- * modalities use theirs.
+ * modalities use theirs. The reports share one heading, "Reports".
  */
 export function pageTitleOf(value: string): string {
   const domain = DOMAIN_LIST.find((d) => value === `domain:${d}`);
@@ -101,6 +101,8 @@ export function pageTitleOf(value: string): string {
   if (modality) return MODALITY_NAMES[modality];
   if (value === LIFT_HISTORY_TAB) return "Lifts and benchmarks";
   if (value === SETTINGS_TAB) return "Settings";
+  // The four reports are one page with a row of tabs and each sheet carries its own title, so the heading stays put as the tab changes (R-64).
+  if (ALL_TABS.find((t) => t.value === value)?.group === "Reports") return "Reports";
   return labelOf(value);
 }
 

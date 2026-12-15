@@ -223,7 +223,7 @@ export function ShareAreaChart({ data, color, label, seriesLabel, granularity, c
               <svg width="18" height="10" aria-hidden>
                 <line x1="1" y1="5" x2="17" y2="5" stroke={color} strokeWidth="2" strokeDasharray="4 3" />
               </svg>
-              Part of a {noun} only: the range or the log starts or ends inside it
+              Partial {noun}: the range or the log starts or ends inside it
             </span>
           ) : null}
         </p>
