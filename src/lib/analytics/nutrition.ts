@@ -11,7 +11,7 @@
  * new upload. Nothing here relates intake to training or body weight.
  */
 import type { NutritionDay } from "@/types/nutrition";
-import { NUTRITION_IMPLAUSIBLE_DAY_MULTIPLE, NUTRITION_PARTIAL_DAY_SHARE } from "./insightConfig";
+import { NUTRITION_IMPLAUSIBLE_DAY_MULTIPLE, NUTRITION_PARTIAL_DAY_SHARE, NUTRITION_THIN_BUCKET_DAYS } from "./insightConfig";
 import { isIsoDay } from "./scanParsing";
 
 export type NutritionDayStatus = "counted" | "partial" | "implausible";
@@ -163,4 +163,21 @@ export function buildNutritionData(
     buckets,
     lastLogged: days.length > 0 ? days.reduce((m, d) => (d.date > m ? d.date : m), days[0]!.date) : null,
   };
+}
+
+/**
+ * Whether a bucket's average rests on too few counted days to join a chart's line (`NUTRITION_THIN_BUCKET_DAYS`). The bar is
+ * never more than the days the bucket can hold: `bounds` is the bucket's first and last day and `coverage` the days the chart
+ * covers, so a daily bucket (one day) is never thin, and neither is a last week the range ends two days into when both days
+ * count. Days are YYYY-MM-DD, so this stays free of a clock.
+ */
+export function thinNutritionBucket(
+  countedDays: number,
+  bounds: { start: string; end: string },
+  coverage?: { start: string; end: string } | null
+): boolean {
+  const start = coverage && coverage.start > bounds.start ? coverage.start : bounds.start;
+  const end = coverage && coverage.end < bounds.end ? coverage.end : bounds.end;
+  const span = Math.max(1, Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000) + 1);
+  return countedDays < Math.min(NUTRITION_THIN_BUCKET_DAYS, span);
 }

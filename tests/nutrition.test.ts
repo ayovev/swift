@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildNutritionData, judgeNutritionDays, validateNutritionList } from "@/lib/analytics/nutrition";
-import { NUTRITION_IMPLAUSIBLE_DAY_MULTIPLE, NUTRITION_PARTIAL_DAY_SHARE } from "@/lib/analytics/insightConfig";
+import { buildNutritionData, judgeNutritionDays, thinNutritionBucket, validateNutritionList } from "@/lib/analytics/nutrition";
+import { NUTRITION_IMPLAUSIBLE_DAY_MULTIPLE, NUTRITION_PARTIAL_DAY_SHARE, NUTRITION_THIN_BUCKET_DAYS } from "@/lib/analytics/insightConfig";
 import type { NutritionDay } from "@/types/nutrition";
 
 const day = (date: string, kcal: number): NutritionDay => ({ date, kcal, proteinG: kcal / 16, carbsG: kcal / 10, fatG: kcal / 36 });
@@ -111,5 +111,35 @@ describe("buildNutritionData", () => {
   it("has nothing to average in a range with no logged day", () => {
     const data = buildNutritionData(all, { start: "2026-01-01", end: "2026-12-31" }, month);
     expect(data).toMatchObject({ logged: 0, counted: 0, averages: null, buckets: [], lastLogged: null });
+  });
+});
+
+describe("thinNutritionBucket", () => {
+  const march = { start: "2025-03-01", end: "2025-03-31" };
+  const week = { start: "2025-03-03", end: "2025-03-09" };
+
+  it("is three counted days, a judgment pinned on purpose", () => {
+    expect(NUTRITION_THIN_BUCKET_DAYS).toBe(3);
+  });
+
+  it("marks a week or month resting on fewer than three counted days", () => {
+    expect(thinNutritionBucket(2, march)).toBe(true);
+    expect(thinNutritionBucket(3, march)).toBe(false);
+    expect(thinNutritionBucket(1, week)).toBe(true);
+    expect(thinNutritionBucket(7, week)).toBe(false);
+  });
+
+  it("never asks for more days than the bucket holds, so a day is never thin", () => {
+    expect(thinNutritionBucket(1, { start: "2025-03-04", end: "2025-03-04" })).toBe(false);
+  });
+
+  it("asks only for the days the chosen range leaves in a bucket it cuts", () => {
+    // The range ends two days into the week: two counted days are all it can hold.
+    expect(thinNutritionBucket(2, week, { start: "2025-01-01", end: "2025-03-04" })).toBe(false);
+    expect(thinNutritionBucket(1, week, { start: "2025-01-01", end: "2025-03-04" })).toBe(true);
+    // A range starting on the month's 30th leaves two days of March.
+    expect(thinNutritionBucket(2, march, { start: "2025-03-30", end: "2025-06-30" })).toBe(false);
+    // A range that holds the whole bucket changes nothing.
+    expect(thinNutritionBucket(2, march, { start: "2025-01-01", end: "2025-12-31" })).toBe(true);
   });
 });

@@ -8,9 +8,10 @@ import { ConsistencyChart } from "./charts/ConsistencyChart";
 import { RangeStrip, useRangeDrag } from "./charts/RangeDrag";
 import { ChartViewToggle, DataTable, useChartView } from "./charts/ChartTable";
 import { FilePickerButton } from "./FilePickerButton";
-import { buildNutritionData, type NutritionAverages, type NutritionDayStatus } from "@/lib/analytics/nutrition";
+import { buildNutritionData, thinNutritionBucket, type NutritionAverages, type NutritionDayStatus } from "@/lib/analytics/nutrition";
+import { NUTRITION_THIN_BUCKET_DAYS } from "@/lib/analytics/insightConfig";
 import type { DateRange } from "@/lib/analytics/dateRange";
-import { bucketKey, formatBucketLabel, GRANULARITY_NOUN, type Granularity } from "@/lib/analytics/granularity";
+import { bucketBounds, bucketKey, formatBucketLabel, GRANULARITY_NOUN, type Granularity } from "@/lib/analytics/granularity";
 import { longDate } from "@/lib/analytics/insights/display";
 import { NUTRITION_FILE_ACCEPT, type NutritionState } from "@/types/nutrition";
 
@@ -110,6 +111,15 @@ export function NutritionTab({ state, granularity, range, coverage, onSelectRang
   const leftOut = data.partial + data.implausible;
   const leftOutDays = data.days.filter((d) => d.status !== "counted").reverse();
   const hasTrend = data.buckets.length >= 2;
+  // A point resting on too few counted days is drawn apart from the line (NUTRITION_THIN_BUCKET_DAYS), as a share chart draws a
+  // bucket of few workouts; daily grouping never is, since a day holds one day. Held to the date range the athlete chose, not
+  // `coverage`: at all time that is the workout log's span, which says nothing about the diary's first or last week.
+  const chosen = range ? { start: range.start.format("YYYY-MM-DD"), end: range.end.format("YYYY-MM-DD") } : null;
+  const thin = new Set(
+    data.buckets
+      .filter((b) => b.averages && thinNutritionBucket(b.countedDays, bucketBounds(b.bucket, granularity), chosen))
+      .map((b) => b.bucket)
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -221,7 +231,13 @@ export function NutritionTab({ state, granularity, range, coverage, onSelectRang
                     coverage={coverage}
                     onRangeSelect={onSelectRange}
                     formatValue={whole}
-                    data={data.buckets.map((b) => ({ bucket: b.bucket, value: b.averages ? b.averages[m.key] : null }))}
+                    thinLabel={`Fewer than ${NUTRITION_THIN_BUCKET_DAYS} counted days, not joined to the line`}
+                    data={data.buckets.map((b) => ({
+                      bucket: b.bucket,
+                      value: b.averages ? b.averages[m.key] : null,
+                      thin: thin.has(b.bucket),
+                      detail: plural(b.countedDays, "counted day"),
+                    }))}
                   />
                 ))}
               </div>
