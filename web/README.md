@@ -16,6 +16,7 @@ npm run build           # static build into dist/
 npm test                # builds, then checks the built pages and the CSP
 npm run typecheck       # astro check
 npm run render:og       # re-render the link-preview image (src/assets/og-image.png)
+npm run render:readme   # re-render the repo README's header (docs/images/header-*.png)
 npm run trace:wordmark  # re-trace the wordmark in each page's HTML source (src/wordmarkTrace.ts)
 ```
 

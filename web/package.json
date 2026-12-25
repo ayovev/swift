@@ -12,6 +12,7 @@
     "typecheck": "astro check",
     "test": "astro build && vitest run",
     "render:og": "node scripts/renderOgImage.ts",
+    "render:readme": "node scripts/renderReadmeHeader.ts",
     "trace:wordmark": "node scripts/traceWordmark.ts"
   },
   "dependencies": {
