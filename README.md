@@ -1,13 +1,20 @@
-# Swift
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="src/assets/wordmark-light.svg">
+    <img alt="Swift" src="src/assets/wordmark-dark.svg" width="320">
+  </picture>
+</h1>
 
-*Athlete insights, no strings attached.*
+<p align="center"><em>Athlete insights, no strings attached.</em></p>
 
 <!-- The tagline was "Training insights, no strings attached." until body scans and a food diary joined the log. The reason and every place to restore it are in the comment above TAGLINE in web/src/site.ts. -->
 
-[![CI](https://github.com/ayovev/swift/actions/workflows/ci.yml/badge.svg)](https://github.com/ayovev/swift/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
-![No backend](https://img.shields.io/badge/backend-none-brightgreen)
+<p align="center">
+  <a href="https://github.com/ayovev/swift/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ayovev/swift/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6">
+  <img alt="No backend" src="https://img.shields.io/badge/backend-none-brightgreen">
+</p>
 
 Swift turns a SugarWOD training-history CSV into a dashboard you can read in
 a minute. It runs entirely in your browser: **[app.tryswift.io](https://app.tryswift.io)**,
