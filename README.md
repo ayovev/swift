@@ -1,6 +1,9 @@
-# Swift
-
-*Athlete insights, no strings attached.*
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/header-dark.png">
+    <img alt="Swift. Athlete insights, no strings attached." src="docs/images/header-light.png" width="440">
+  </picture>
+</h1>
 
 <!-- The tagline was "Training insights, no strings attached." until body scans and a food diary joined the log. The reason and every place to restore it are in the comment above TAGLINE in web/src/site.ts. -->
 

@@ -21,7 +21,8 @@ export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
 
 /**
  * The positioning line, repeated in the app (index.html, Landing.tsx, Splash.tsx's screen-reader heading, public/manifest.webmanifest),
- * the README and the link-preview image (scripts/renderOgImage.ts). Change them together, then run `npm run render:og`.
+ * the README's header image (its alt text, and the image, from scripts/renderReadmeHeader.ts) and the
+ * link-preview image (scripts/renderOgImage.ts). Change them together, then run `npm run render:og` and `npm run render:readme`.
  *
  * It was "Training insights, no strings attached." until the app also read body scans and a food diary beside the log. "Training"
  * named only the log; "athlete" names the person all three files describe, and implies no cause between them. To go back, restore
